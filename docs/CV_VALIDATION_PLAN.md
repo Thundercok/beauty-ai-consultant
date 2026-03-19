@@ -3,6 +3,8 @@
 **Status:** Proposed protocol; no population-level validation results are claimed.
 **Scope:** Skin and lip color measurement, illumination robustness, season/face-shape estimates, and quality warnings.
 
+For the current controlled-light color study, use the [real-capture pilot protocol](REAL_CAPTURE_PILOT_PROTOCOL.md) and its blank [capture](../data/templates/exp04_capture_manifest.csv) and [reference measurement](../data/templates/exp04_reference_measurements.csv) templates.
+
 ## 1. Principles
 
 - Participation must be informed and opt-in. Do not commit identifiable face images to the public repository.
