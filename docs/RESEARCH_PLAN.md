@@ -1,5 +1,7 @@
 # Research Plan: Illumination-Invariant Skin Colorimetry & Chromophore Separation
 
+> **Research continuation (2026-11):** Before implementing `exp03`, see [the hypothesis audit and revised protocol](RESEARCH_CONTINUATION_2026-11.md). It narrows the invariance claim to the tested linear image-formation model and treats chromophore semantics as unproven until independently validated.
+
 ## 1. Practical & Scientific Goal
 
 Buying accurate cosmetic shades (foundation, blush, lipstick) from a casual smartphone selfie fails primarily because indoor room lighting (2700K warm LEDs, 4000K office fluorescents, mixed window light) shifts perceived skin chromaticity far beyond the human just-noticeable difference ($\Delta E_{00} \approx 2.0$).
@@ -23,12 +25,15 @@ Our goal is to design and verify a **physically grounded, deterministic optical 
 ## 3. Experimental Roadmap (Incremental & Falsifiable)
 
 ### Phase 1 — Illumination-Invariant Relative Chromophore Maps (`exp03`)
-- **Hypothesis:** In linear-RGB optical density space $\mathbf{d}(x) = -\log \mathbf{I}(x)$, projecting centered log-chromaticity $\tilde{\mathbf{d}}(x) - \bar{\tilde{\mathbf{d}}}_{\text{skin}}$ onto fixed physiological melanin/hemoglobin basis vectors $(\mathbf{v}_M, \mathbf{v}_H)$ yields spatial pigmentation/erythema maps that are invariant to arbitrary linear diagonal illuminants $\mathbf{E}$ and shading $s(x)$ (zero sign ambiguity, unlike unconstrained FastICA).
-- **Falsification Criterion:** Measure pixel-wise correlation ($r$) and RMSE of extracted $\Delta c_M(x), \Delta c_H(x)$ maps between 2700K and 6500K relit portraits; compare directly against non-linear sRGB `log10` and unconstrained FastICA.
+- **Narrow hypothesis:** For linear, unclipped RGB and a shared diagonal channel-gain transform, ROI-centered log-linear-RGB features are invariant to the transform, apart from quantization/noise. Scalar shading is canceled by chromaticity projection.
+- **Semantic requirement:** These features are not melanin/hemoglobin estimates unless their maps are independently validated against chromophore references. See [the `exp03` audit and synthetic run](RESEARCH_CONTINUATION_2026-11.md).
+- **Falsification criterion:** Measure per-pixel correlation ($r$), RMSE, bias, and retained-pixel coverage under scalar shading, shared diagonal gains, and measured spectral relighting as separate conditions. Compare linear-RGB log features with raw sRGB-log features and the current basis projection.
 
 ### Phase 2 — Constrained Illuminant Estimation for Absolute Skin Tone (`exp04`)
 - **Hypothesis:** Restricting candidate illuminants to the 1D Planckian/daylight locus (2500K–9000K) combined with a physiological skin-chromaticity prior reduces absolute $\Delta E_{00}$ and $ITA^\circ$ drift below both `No WB` and `Non-Skin SoG` without erasing warm/cool undertone.
 - **Validation:** Multi-portrait synthetic relighting suite + small real-world validation set captured under 3 controlled lights with a physical gray card / ColorChecker reference (kept local under `data/private/`).
+- **Spectral prerequisite:** [A first linear-sensor simulation](RESEARCH_CONTINUATION_2026-11.md) shows residual ΔE under standard LED spectra after ideal neutral white balance. It does not validate the hypothesis on JPEG selfies; camera/ISP and real-scene measurements remain outstanding.
+- **Estimator benchmark:** Current Shades-of-Gray and Grey-Edge implementations were compared in the linear spectral patch simulator. Grey-Edge + Planckian projection performed best on average among the app's estimators, with meaningful per-source variation and a D65 overcorrection case; see the [benchmark results and limits](RESEARCH_CONTINUATION_2026-11.md).
 
 ### Phase 3 — End-to-End Cosmetic Matching Validation
 - Verify whether improved D65 skin & lip recovery stabilizes top-3 K-beauty SKU recommendations ($\Delta E_{00}$ rank stability / Jaccard overlap across 2700K, 4000K, 6500K).
