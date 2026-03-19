@@ -1,5 +1,6 @@
 import { FaceLandmarker, FilesetResolver } from "@mediapipe/tasks-vision";
 import { enhancePortraitForLandmarks, type EnhancementStats } from "./imageEnhancement";
+import { canonicalFloat, hashRgbaInput } from "./seededPrng";
 
 export const SKIN_LANDMARKS = [
   10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378,
@@ -20,6 +21,30 @@ let landmarkerPromise: Promise<FaceLandmarker> | null = null;
 let landmarkerReady = false;
 let tfliteConsoleFilterInstalled = false;
 
+interface CachedLandmarkEntry {
+  landmarks: Array<[number, number, number]> | null;
+  enhancement: EnhancementStats;
+  faceCount: number;
+}
+
+const MAX_LANDMARK_CACHE_ENTRIES = 8;
+const landmarkResultCache = new Map<string, CachedLandmarkEntry>();
+
+/**
+ * Quantize landmark coordinates to fixed decimal precision to eliminate sub-ULP WASM jitter
+ * and normalize -0 before hull/mask rasterization.
+ */
+export function canonicalizeLandmarks(
+  landmarks: Array<[number, number, number]>,
+  decimals = 4
+): Array<[number, number, number]> {
+  return landmarks.map(([x, y, z]) => [
+    canonicalFloat(x, decimals),
+    canonicalFloat(y, decimals),
+    canonicalFloat(z, decimals),
+  ]);
+}
+
 export function isFaceLandmarkerReady(): boolean {
   return landmarkerReady;
 }
@@ -27,6 +52,7 @@ export function isFaceLandmarkerReady(): boolean {
 export function resetFaceLandmarkerCache(): void {
   landmarkerPromise = null;
   landmarkerReady = false;
+  landmarkResultCache.clear();
 }
 
 function ensureTfliteInfoConsoleFilter(): void {
@@ -104,6 +130,16 @@ export async function detectNeuralFaceLandmarks(
   enhancement: EnhancementStats;
   faceCount: number;
 }> {
+  const frameKey = hashRgbaInput(rgba, width, height).hex;
+  const cached = landmarkResultCache.get(frameKey);
+  if (cached) {
+    return {
+      landmarks: cached.landmarks ? cached.landmarks.map(([x, y, z]) => [x, y, z]) : null,
+      enhancement: { ...cached.enhancement },
+      faceCount: cached.faceCount,
+    };
+  }
+
   // Preprocess with bilateral denoising, adaptive low-light contrast, and luma sharpening
   // ONLY for landmark inference — colorimetry continues to use untouched raw/WB pixels.
   const { enhancedRgba, stats } = enhancePortraitForLandmarks(rgba, width, height);
@@ -120,19 +156,32 @@ export async function detectNeuralFaceLandmarks(
 
   const result = landmarker.detect(canvas);
   const faceCount = result.faceLandmarks?.length ?? 0;
+
+  let entry: CachedLandmarkEntry;
   if (faceCount > 1) {
-    return { landmarks: null, enhancement: stats, faceCount };
+    entry = { landmarks: null, enhancement: stats, faceCount };
+  } else {
+    const face = result.faceLandmarks?.[0];
+    if (!face || face.length < 468) {
+      entry = { landmarks: null, enhancement: stats, faceCount: 0 };
+    } else {
+      const landmarks = canonicalizeLandmarks(
+        face.map((lm) => [lm.x * width, lm.y * height, lm.z * width])
+      );
+      entry = { landmarks, enhancement: stats, faceCount: 1 };
+    }
   }
 
-  const face = result.faceLandmarks?.[0];
-  if (!face || face.length < 468) {
-    return { landmarks: null, enhancement: stats, faceCount: 0 };
+  if (landmarkResultCache.size >= MAX_LANDMARK_CACHE_ENTRIES) {
+    const oldestKey = landmarkResultCache.keys().next().value;
+    if (oldestKey !== undefined) landmarkResultCache.delete(oldestKey);
   }
+  landmarkResultCache.set(frameKey, entry);
 
   return {
-    landmarks: face.map((lm) => [lm.x * width, lm.y * height, lm.z * width]),
-    enhancement: stats,
-    faceCount: 1,
+    landmarks: entry.landmarks ? entry.landmarks.map(([x, y, z]) => [x, y, z]) : null,
+    enhancement: { ...entry.enhancement },
+    faceCount: entry.faceCount,
   };
 }
 

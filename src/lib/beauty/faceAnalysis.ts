@@ -76,7 +76,7 @@ export function classifyFaceShapeFromRatios(r1: number, r2: number, r3: number):
   });
 
   const ranked = (Object.keys(probabilities) as FaceShapeName[]).sort(
-    (a, b) => probabilities[b] - probabilities[a]
+    (a, b) => probabilities[b] - probabilities[a] || a.localeCompare(b)
   );
 
   return {
@@ -216,7 +216,7 @@ export function classifySeason(
   });
 
   const ranked = (Object.keys(probabilities) as SeasonName[]).sort(
-    (a, b) => probabilities[b] - probabilities[a]
+    (a, b) => probabilities[b] - probabilities[a] || a.localeCompare(b)
   );
   const primary = ranked[0];
   const secondary = ranked[1];

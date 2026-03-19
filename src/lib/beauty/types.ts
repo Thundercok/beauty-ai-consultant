@@ -68,11 +68,31 @@ export interface FaceLandmarksBox {
   lipWidth: number; // normalized [0, 1]
 }
 
+export type LightingConditionLabel =
+  | "daylight"
+  | "warm_indoor"
+  | "cool_fluorescent"
+  | "mixed_cast"
+  | "side_lit"
+  | "dim";
+
 export interface WhiteBalanceDiagnostics {
   method: WhiteBalanceMethod;
   estimatedCctK: number | null;
   offLocusDeg: number | null;
   illuminantLinear: [number, number, number];
+  /** Signed CIE 1960 UCS Duv distance from Planckian locus (+Green above, -Magenta below). */
+  signedDuv?: number | null;
+  /** Green/magenta residual relative to the Planckian locus (fluorescent/LED cast). */
+  duvTint?: "green" | "magenta" | "neutral";
+  /** True when a bounded Duv green-magenta adjustment was applied to colorimetric measurement. */
+  duvCorrectionApplied?: boolean;
+  /** Left-vs-right facial luminance asymmetry [0..1] measured inside the face hull. */
+  sideShadowAsymmetry?: number;
+  /** True when strong directional shadow triggered illuminated-hemisphere skin weighting. */
+  shadowSideFiltered?: boolean;
+  /** Classified real-world lighting environment for diagnostics and confidence guidance. */
+  lightingCondition?: LightingConditionLabel;
 }
 
 export interface SkinMetrics {
@@ -186,6 +206,16 @@ export interface SkinEvidence {
   usedRegionFallback: boolean;
 }
 
+/** Deterministic execution & seeded PRNG provenance for reproducible debugging. */
+export interface PipelineDeterminismMetadata {
+  prngAlgorithm: "mulberry32";
+  seed: number;
+  seedSource: "explicit" | "content_hash";
+  inputHash: string;
+  outputHash: string;
+  randomDraws: number;
+}
+
 export interface ConsultationReport {
   whiteBalance: WhiteBalanceDiagnostics;
   faceShape: FaceShapeResult;
@@ -220,6 +250,7 @@ export interface ConsultationReport {
   landmarkSource: "mediapipe_468" | "fallback_box";
   landmarkCount: number;
   skinEvidence: SkinEvidence;
+  determinism?: PipelineDeterminismMetadata;
   neuralLandmarks: Array<[number, number, number]> | null;
   skinMask: Uint8Array;
   faceHullMask: Uint8Array;
