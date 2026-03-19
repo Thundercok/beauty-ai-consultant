@@ -486,7 +486,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               Thêm ra màn hình chính
             </h2>
             <p className="text-xs text-[#666666] leading-relaxed">
-              Cài ứng dụng để mở nhanh như app thường. Danh mục 217 sản phẩm và dữ liệu đã lưu vẫn xem được khi mất mạng.
+              Cài ứng dụng để mở nhanh như app thường. Danh mục hơn 300 sản phẩm và dữ liệu đã lưu vẫn xem được khi mất mạng.
             </p>
             <div className="pt-1">
               <PWAInstallButton variant="card" />
