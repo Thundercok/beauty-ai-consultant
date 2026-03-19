@@ -105,6 +105,15 @@ class Basics(unittest.TestCase):
         with self.assertRaises(ValueError):
             captures_from([row("c1", "none", light="3000K")])
 
+    def test_capture_with_chart_mask_over_face_is_excluded_from_every_arm(self) -> None:
+        rows = [row(cid, arm) for cid in ("c1", "c2") for arm in pa.PIPELINE_ARMS]
+        for r in rows:
+            if r["capture_id"] == "c2":
+                r["notes"] = "face=found;chart_mask_covers_landmarks=4;validity=ok"
+        result = pa.analyse(captures_from(rows), resamples=200)
+        self.assertEqual(result["failed_captures_excluded"], 1)
+        self.assertEqual(result["captures_in"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()
