@@ -22,10 +22,11 @@ test("Express API serves healthy catalog, enforces extended texture filter valid
       catalogWarnings: number;
     };
     assert.equal(healthJson.status, "ok");
-    assert.equal(healthJson.products, 312);
+    assert.equal(healthJson.products, 465);
     assert.equal(healthJson.schemaVersion, "extended");
     assert.equal(healthJson.catalogErrors, 0);
-    assert.equal(healthJson.catalogWarnings, 0);
+    // 153 blank best_seasons + 55 blank undertones on imported foundation rows; see productCatalog.test.ts.
+    assert.equal(healthJson.catalogWarnings, 208);
 
     // Extended schema filtering: matte lipsticks
     const matteLipRes = await fetch(`${baseUrl}/api/products?type=lipstick&texture=matte`);
