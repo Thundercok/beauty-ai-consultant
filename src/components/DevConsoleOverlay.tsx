@@ -989,26 +989,6 @@ export const DevConsoleOverlay: React.FC<DevConsoleOverlayProps> = ({
                   {measurements.season} ({measurements.resolutionLevel})
                 </div>
               </div>
-              {measurements.vnBeautyIdealLab && measurements.vnBeautyDeltas && (
-                <div
-                  data-testid="dev-console-vn-lab-transform"
-                  className="col-span-2 pt-1.5 mt-0.5 border-t border-[#24242D] flex flex-wrap items-center justify-between gap-2 text-[10px]"
-                >
-                  <span className="text-emerald-300">
-                    VN Ideal Lab: [
-                    {measurements.vnBeautyIdealLab.map((v) => v.toFixed(1)).join(", ")}]
-                  </span>
-                  <span className="text-zinc-300">
-                    ΔL {measurements.vnBeautyDeltas.deltaL >= 0 ? "+" : ""}
-                    {measurements.vnBeautyDeltas.deltaL.toFixed(1)} · Δb{" "}
-                    {measurements.vnBeautyDeltas.deltaB >= 0 ? "+" : ""}
-                    {measurements.vnBeautyDeltas.deltaB.toFixed(1)} · ΔC{" "}
-                    {measurements.vnBeautyDeltas.deltaChroma >= 0 ? "+" : ""}
-                    {measurements.vnBeautyDeltas.deltaChroma.toFixed(1)} · −
-                    {measurements.vnBeautyDeltas.sallowReductionPct.toFixed(0)}% sallow
-                  </span>
-                </div>
-              )}
               <div className="col-span-2 flex items-center justify-between pt-1.5 mt-0.5 border-t border-[#24242D] text-[10px]">
                 <span className="text-zinc-400">
                   Source: <strong className="text-zinc-200">{measurements.landmarkSource}</strong> (
