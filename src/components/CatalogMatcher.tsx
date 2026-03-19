@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ExternalLink, Heart, Search } from "lucide-react";
+import { ExternalLink, Heart, Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import { labToRgb, rgbToHex } from "../lib/beauty/bradfordCat";
 import {
   CIEDE2000_SIMILARITY_THRESHOLDS,
@@ -14,6 +14,7 @@ import {
   catalogProductToBrowseItem,
   evaluateRecommendationEligibility,
 } from "../lib/beauty/recommendationIntegrity";
+import { canQuickTryOnProduct } from "../lib/beauty/quickTryOn";
 import {
   buildVnShopLinks,
   estimateProductPriceVn,
@@ -63,6 +64,7 @@ interface CatalogMatcherProps {
   onToggleSave: (id: number) => void;
   onInspectProduct: (product: MatchedProduct) => void;
   onTryLipstick: (product: MatchedProduct) => void;
+  onQuickTryOn?: (product: MatchedProduct) => void;
   onRequestAnalysis?: () => void;
 }
 
@@ -119,15 +121,12 @@ const VN_POPULAR_BRANDS = new Set([
 ]);
 
 const CATEGORY_TABS: Array<{ id: CatalogFilterId; label: string }> = [
-  { id: "vn_popular", label: "Ưu tiên túi tiền sinh viên" },
+  { id: "vn_popular", label: "Gợi ý" },
   { id: "lipstick", label: "Son môi" },
   { id: "blush", label: "Má hồng" },
   { id: "eyeshadow", label: "Phấn mắt" },
-  { id: "foundation", label: "Cushion / Nền" },
+  { id: "foundation", label: "Nền & Cushion" },
   { id: "saved", label: "Đã lưu" },
-  { id: "contour", label: "Tạo khối" },
-  { id: "concealer", label: "Che khuyết điểm" },
-  { id: "glasses", label: "Gọng kính" },
   { id: "all", label: "Tất cả" },
 ];
 
@@ -152,6 +151,7 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
   onToggleSave,
   onInspectProduct,
   onTryLipstick,
+  onQuickTryOn,
   onRequestAnalysis,
 }) => {
   const hasPortraitData = Boolean(blendedTargets && lipBaseLab && skinMetrics && userSeason);
@@ -169,6 +169,7 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
   const hasPortraitProfile = eligibility.canPersonalize && hasPortraitData;
 
   const [activeType, setActiveType] = useState<CatalogFilterId>(initialCategory);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [budgetTier, setBudgetTier] = useState<PriceTierId>("all");
   const [selectedBrand, setSelectedBrand] = useState<string>("all");
   const [selectedUndertone, setSelectedUndertone] = useState<UndertoneFilterId>("all");
@@ -177,6 +178,24 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
   const [onlyTeethBright, setOnlyTeethBright] = useState(false);
   const [query, setQuery] = useState("");
   const [visibleCount, setVisibleCount] = useState(12);
+
+  const activeFilterCount =
+    (budgetTier !== "all" ? 1 : 0) +
+    (selectedBrand !== "all" ? 1 : 0) +
+    (selectedUndertone !== "all" ? 1 : 0) +
+    (selectedTexture !== "all" ? 1 : 0) +
+    (onlyBareFace ? 1 : 0) +
+    (onlyTeethBright ? 1 : 0);
+
+  const resetSecondaryFilters = () => {
+    setBudgetTier("all");
+    setSelectedBrand("all");
+    setSelectedUndertone("all");
+    setSelectedTexture("all");
+    setOnlyBareFace(false);
+    setOnlyTeethBright(false);
+    setVisibleCount(12);
+  };
 
   useEffect(() => {
     setActiveType(initialCategory);
@@ -399,34 +418,51 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
         </div>
       )}
 
-      {/* Header + Search */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3.5">
+      {/* Header + Search + Single Clean Filter Toggle */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-[30px] font-bold tracking-[-0.03em] text-[#111111] leading-tight">
-            {hasPortraitProfile ? "Mỹ phẩm gợi ý" : "Danh mục mỹ phẩm"}
+          <h1 className="text-2xl sm:text-[28px] font-bold tracking-[-0.03em] text-[#111111] leading-tight">
+            {hasPortraitProfile ? "Mỹ phẩm hợp tông da" : "Danh mục mỹ phẩm"}
           </h1>
           <p className="text-xs sm:text-sm text-[#666666] mt-0.5">
-            Lọc theo hãng, tông màu hoặc tầm giá tham khảo tại Việt Nam
+            Chạm &ldquo;Thử nhanh&rdquo; trên bất kỳ thỏi son hoặc má hồng nào để xem ngay trên mặt
           </p>
         </div>
 
-        <div className="relative w-full md:w-72 shrink-0">
-          <Search className="w-4 h-4 text-[#737373] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setVisibleCount(12);
-            }}
-            placeholder="Tìm Fwee, Romand, Hince, Laka, Lemonade..."
-            aria-label="Tìm tên son, hãng hoặc mã màu"
-            className="w-full min-h-[40px] md:min-h-[38px] pl-10 pr-3 py-2 text-sm md:text-xs bg-white border border-[#D4D4D4] rounded-[4px] text-[#111111] placeholder:text-[#8C8C8C] focus:outline-none focus:border-[#111111]"
-          />
+        <div className="flex items-center gap-2 w-full md:w-auto shrink-0">
+          <div className="relative flex-1 md:w-64">
+            <Search className="w-4 h-4 text-[#737373] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setVisibleCount(12);
+              }}
+              placeholder="Tìm Romand, Fwee, Laka, son lì..."
+              aria-label="Tìm tên son, hãng hoặc mã màu"
+              className="w-full min-h-[40px] pl-9 pr-3 py-2 text-sm md:text-xs bg-white border border-[#D4D4D4] rounded-xl text-[#111111] placeholder:text-[#8C8C8C] focus:outline-none focus:border-[#111111]"
+            />
+          </div>
+
+          <button
+            type="button"
+            data-testid="catalog-filter-toggle"
+            aria-expanded={filtersOpen}
+            onClick={() => setFiltersOpen((v) => !v)}
+            className={`min-h-[40px] px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+              filtersOpen || activeFilterCount > 0
+                ? "bg-[#111111] text-white border-[#111111]"
+                : "bg-white text-[#111111] border-[#D4D4D4] hover:border-[#111111]"
+            }`}
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span>{activeFilterCount > 0 ? `Bộ lọc (${activeFilterCount})` : "Bộ lọc"}</span>
+          </button>
         </div>
       </div>
 
-      {/* Category Filter Row */}
+      {/* Concise Category Row */}
       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 -mx-4 px-4 sm:mx-0 sm:px-0 snap-x">
         {CATEGORY_TABS.map((tab) => {
           const isActive = activeType === tab.id;
@@ -442,7 +478,7 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
                 setActiveType(tab.id);
                 setVisibleCount(12);
               }}
-              className={`min-h-[36px] sm:min-h-[34px] px-3.5 py-1.5 text-xs font-medium rounded-[4px] whitespace-nowrap shrink-0 snap-start border transition-colors cursor-pointer ${
+              className={`min-h-[38px] sm:min-h-[36px] px-3.5 py-1.5 text-xs font-medium rounded-xl whitespace-nowrap shrink-0 snap-start border transition-colors cursor-pointer ${
                 isActive
                   ? "bg-[#111111] text-white border-[#111111]"
                   : "bg-white text-[#525252] border-[#E5E5E5] hover:border-[#111111] hover:text-[#111111]"
@@ -454,158 +490,185 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
         })}
       </div>
 
-      {/* Budget Tier, Brand, Undertone & Student Quick Filter Bar */}
-      <div
-        data-testid="budget-filter-bar"
-        className="py-3 border-y border-[#E5E5E5] space-y-2.5"
-      >
-        <div className="space-y-2 sm:space-y-0 sm:flex sm:items-center sm:justify-between sm:gap-3">
-          {/* Price Tier Segmented Buttons */}
-          <div className="grid grid-cols-4 sm:flex sm:items-center gap-1.5">
-            {BUDGET_OPTIONS.map((opt) => {
-              const active = budgetTier === opt.id;
-              return (
+      {/* Collapsible Secondary Filter Panel (Hidden by Default for Clean Visual Hierarchy) */}
+      {filtersOpen && (
+        <div
+          data-testid="budget-filter-bar"
+          className="bg-[#FAFAFA] border border-[#E5E5E5] rounded-2xl p-4 space-y-3.5"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-[#111111]">Tùy chọn lọc</span>
+            <div className="flex items-center gap-3">
+              {activeFilterCount > 0 && (
                 <button
-                  key={opt.id}
                   type="button"
-                  data-testid={`budget-btn-${opt.id}`}
-                  aria-pressed={active}
-                  onClick={() => {
-                    setBudgetTier(opt.id);
+                  onClick={resetSecondaryFilters}
+                  className="text-xs font-medium text-[#DC2626] hover:text-[#B91C1C] cursor-pointer"
+                >
+                  Đặt lại
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setFiltersOpen(false)}
+                aria-label="Đóng bộ lọc"
+                className="p-1 text-[#666666] hover:text-[#111111] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            {/* Price Tier */}
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-medium text-[#666666]">Tầm giá</div>
+              <div className="flex flex-wrap gap-1.5">
+                {BUDGET_OPTIONS.map((opt) => {
+                  const active = budgetTier === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      data-testid={`budget-btn-${opt.id}`}
+                      aria-pressed={active}
+                      onClick={() => {
+                        setBudgetTier(opt.id);
+                        setVisibleCount(12);
+                      }}
+                      className={`min-h-[34px] px-2.5 py-1 text-xs font-medium rounded-lg whitespace-nowrap border transition-colors cursor-pointer ${
+                        active
+                          ? "bg-[#111111] text-white border-[#111111]"
+                          : "bg-white text-[#525252] border-[#E5E5E5] hover:border-[#111111]"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Texture (Matte / Satin / Glossy) */}
+            <div className="space-y-1.5" data-testid="texture-filter-group">
+              <div className="text-[11px] font-medium text-[#666666]">Chất sản phẩm</div>
+              <div className="flex flex-wrap gap-1.5">
+                {TEXTURE_FILTER_OPTIONS.map((opt) => {
+                  const active = selectedTexture === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      data-testid={`texture-filter-${opt.id}`}
+                      aria-pressed={active}
+                      onClick={() => {
+                        setSelectedTexture(opt.id);
+                        setVisibleCount(12);
+                      }}
+                      className={`min-h-[34px] px-2.5 py-1 text-xs font-medium rounded-lg whitespace-nowrap border transition-colors cursor-pointer ${
+                        active
+                          ? "bg-[#111111] text-white border-[#111111]"
+                          : "bg-white text-[#525252] border-[#E5E5E5] hover:border-[#111111]"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Undertone */}
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-medium text-[#666666]">Tông màu</div>
+              <div className="flex flex-wrap gap-1.5">
+                {UNDERTONE_FILTER_OPTIONS.map((opt) => {
+                  const active = selectedUndertone === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      data-testid={`undertone-filter-${opt.id}`}
+                      aria-pressed={active}
+                      onClick={() => {
+                        setSelectedUndertone(opt.id);
+                        setVisibleCount(12);
+                      }}
+                      className={`min-h-[34px] px-2.5 py-1 text-xs font-medium rounded-lg whitespace-nowrap border transition-colors cursor-pointer ${
+                        active
+                          ? "bg-[#111111] text-white border-[#111111]"
+                          : "bg-white text-[#525252] border-[#E5E5E5] hover:border-[#111111]"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Brand & Quick Suitability */}
+            <div className="space-y-2">
+              <div className="space-y-1">
+                <label htmlFor="catalog-brand-filter" className="block text-[11px] font-medium text-[#666666]">
+                  Thương hiệu
+                </label>
+                <select
+                  id="catalog-brand-filter"
+                  data-testid="catalog-brand-select"
+                  value={selectedBrand}
+                  onChange={(e) => {
+                    setSelectedBrand(e.target.value);
                     setVisibleCount(12);
                   }}
-                  className={`min-h-[34px] px-1.5 sm:px-3 py-1 text-[11px] sm:text-xs font-medium rounded-[4px] whitespace-nowrap text-center border transition-colors cursor-pointer ${
-                    active
-                      ? "bg-[#DC2626] text-white border-[#DC2626]"
+                  className="w-full min-h-[34px] px-2.5 py-1 text-xs bg-white border border-[#D4D4D4] rounded-lg text-[#111111] focus:outline-none focus:border-[#111111]"
+                >
+                  <option value="all">Tất cả ({availableBrands.length} hãng)</option>
+                  {availableBrands.map((brand) => (
+                    <option key={brand} value={brand}>
+                      {brand}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  data-testid="filter-bareface"
+                  aria-pressed={onlyBareFace}
+                  onClick={() => {
+                    setOnlyBareFace((v) => !v);
+                    setVisibleCount(12);
+                  }}
+                  className={`min-h-[32px] px-2.5 py-1 text-[11px] font-medium rounded-lg whitespace-nowrap border transition-colors cursor-pointer ${
+                    onlyBareFace
+                      ? "bg-[#111111] text-white border-[#111111]"
                       : "bg-white text-[#525252] border-[#E5E5E5] hover:border-[#111111]"
                   }`}
                 >
-                  {opt.label}
+                  Hợp mặt mộc
                 </button>
-              );
-            })}
-          </div>
-
-          {/* Student Suitability Quick Filters */}
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0">
-            <button
-              type="button"
-              data-testid="filter-bareface"
-              aria-pressed={onlyBareFace}
-              onClick={() => {
-                setOnlyBareFace((v) => !v);
-                setVisibleCount(12);
-              }}
-              className={`min-h-[34px] px-3 py-1 text-xs font-medium rounded-[4px] whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
-                onlyBareFace
-                  ? "bg-[#111111] text-white border-[#111111]"
-                  : "bg-white text-[#525252] border-[#E5E5E5] hover:border-[#111111]"
-              }`}
-            >
-              Hợp mặt mộc đi học
-            </button>
-            <button
-              type="button"
-              data-testid="filter-teeth-bright"
-              aria-pressed={onlyTeethBright}
-              onClick={() => {
-                setOnlyTeethBright((v) => !v);
-                setVisibleCount(12);
-              }}
-              className={`min-h-[34px] px-3 py-1 text-xs font-medium rounded-[4px] whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
-                onlyTeethBright
-                  ? "bg-[#111111] text-white border-[#111111]"
-                  : "bg-white text-[#525252] border-[#E5E5E5] hover:border-[#111111]"
-              }`}
-            >
-              Sáng răng · Không xỉn da
-            </button>
-          </div>
-        </div>
-
-        {/* Undertone, Texture (Matte/Satin/Glossy) & Brand Filters */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 pt-2 border-t border-[#F0F0F0]">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-              {UNDERTONE_FILTER_OPTIONS.map((opt) => {
-                const active = selectedUndertone === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    data-testid={`undertone-filter-${opt.id}`}
-                    aria-pressed={active}
-                    onClick={() => {
-                      setSelectedUndertone(opt.id);
-                      setVisibleCount(12);
-                    }}
-                    className={`min-h-[32px] px-2.5 py-1 text-[11px] font-medium rounded-[4px] whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
-                      active
-                        ? "bg-[#111111] text-white border-[#111111]"
-                        : "bg-white text-[#525252] border-[#E5E5E5] hover:border-[#111111]"
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <span className="hidden sm:inline-block h-4 w-px bg-[#E5E5E5]" aria-hidden="true" />
-
-            <div
-              data-testid="texture-filter-group"
-              className="flex items-center gap-1.5 overflow-x-auto no-scrollbar"
-            >
-              {TEXTURE_FILTER_OPTIONS.map((opt) => {
-                const active = selectedTexture === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    data-testid={`texture-filter-${opt.id}`}
-                    aria-pressed={active}
-                    onClick={() => {
-                      setSelectedTexture(opt.id);
-                      setVisibleCount(12);
-                    }}
-                    className={`min-h-[32px] px-2.5 py-1 text-[11px] font-medium rounded-[4px] whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
-                      active
-                        ? "bg-[#111111] text-white border-[#111111]"
-                        : "bg-white text-[#525252] border-[#E5E5E5] hover:border-[#111111]"
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
+                <button
+                  type="button"
+                  data-testid="filter-teeth-bright"
+                  aria-pressed={onlyTeethBright}
+                  onClick={() => {
+                    setOnlyTeethBright((v) => !v);
+                    setVisibleCount(12);
+                  }}
+                  className={`min-h-[32px] px-2.5 py-1 text-[11px] font-medium rounded-lg whitespace-nowrap border transition-colors cursor-pointer ${
+                    onlyTeethBright
+                      ? "bg-[#111111] text-white border-[#111111]"
+                      : "bg-white text-[#525252] border-[#E5E5E5] hover:border-[#111111]"
+                  }`}
+                >
+                  Sáng răng
+                </button>
+              </div>
             </div>
           </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <label htmlFor="catalog-brand-filter" className="text-[11px] text-[#666666] whitespace-nowrap">
-              Thương hiệu:
-            </label>
-            <select
-              id="catalog-brand-filter"
-              data-testid="catalog-brand-select"
-              value={selectedBrand}
-              onChange={(e) => {
-                setSelectedBrand(e.target.value);
-                setVisibleCount(12);
-              }}
-              className="min-h-[32px] px-2.5 py-1 text-xs bg-white border border-[#D4D4D4] rounded-[4px] text-[#111111] focus:outline-none focus:border-[#111111]"
-            >
-              <option value="all">Tất cả ({availableBrands.length} hãng)</option>
-              {availableBrands.map((brand) => (
-                <option key={brand} value={brand}>
-                  {brand}
-                </option>
-              ))}
-            </select>
-          </div>
         </div>
-      </div>
+      )}
 
       {/* Explicit Estimated VN Price Disclaimer + Result Count */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[11px] text-[#737373]">
@@ -749,21 +812,25 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
                   </button>
                 </div>
 
-                {/* Card Actions */}
+                {/* Card Actions: Lightweight 1-Tap Quick Try-On for Lipstick & Blush */}
                 <div className="px-3 pb-3 pt-1 flex items-center gap-1.5">
-                  {isLip && hasPortraitProfile ? (
+                  {canQuickTryOnProduct(item.productType) ? (
                     <button
                       type="button"
-                      onClick={() => onTryLipstick(item)}
-                      className="flex-1 min-h-[36px] sm:min-h-[34px] px-2.5 py-1.5 text-xs font-semibold text-white bg-[#111111] hover:bg-[#2B2B2B] rounded-[4px] transition-colors whitespace-nowrap cursor-pointer"
+                      data-testid={`quick-tryon-card-${item.id}`}
+                      onClick={() =>
+                        onQuickTryOn ? onQuickTryOn(item) : onTryLipstick(item)
+                      }
+                      className="flex-1 min-h-[38px] sm:min-h-[36px] px-2.5 py-1.5 text-xs font-semibold text-white bg-[#111111] hover:bg-[#2B2B2B] rounded-xl inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap cursor-pointer"
                     >
-                      Thử môi
+                      <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                      <span>Thử nhanh</span>
                     </button>
                   ) : (
                     <button
                       type="button"
                       onClick={() => onInspectProduct(item)}
-                      className="flex-1 min-h-[36px] sm:min-h-[34px] px-2.5 py-1.5 text-xs font-semibold rounded-[4px] border border-[#D4D4D4] bg-white hover:border-[#111111] text-[#111111] transition-colors whitespace-nowrap cursor-pointer"
+                      className="flex-1 min-h-[38px] sm:min-h-[36px] px-2.5 py-1.5 text-xs font-semibold rounded-xl border border-[#D4D4D4] bg-white hover:border-[#111111] text-[#111111] transition-colors whitespace-nowrap cursor-pointer"
                     >
                       Chi tiết
                     </button>
@@ -774,10 +841,10 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`Tìm kiếm ${item.brand} ${item.name} trên Shopee`}
-                    className="min-h-[36px] sm:min-h-[34px] px-2.5 py-1.5 text-xs font-medium rounded-[4px] border border-[#E5E5E5] bg-white hover:border-[#111111] text-[#525252] hover:text-[#111111] inline-flex items-center justify-center gap-1 whitespace-nowrap transition-colors"
+                    className="min-h-[38px] sm:min-h-[36px] px-2.5 py-1.5 text-xs font-medium rounded-xl border border-[#E5E5E5] bg-white hover:border-[#111111] text-[#525252] hover:text-[#111111] inline-flex items-center justify-center gap-1 whitespace-nowrap transition-colors"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">Tìm mua</span>
+                    <span className="hidden sm:inline">Mua</span>
                   </a>
                 </div>
               </article>
