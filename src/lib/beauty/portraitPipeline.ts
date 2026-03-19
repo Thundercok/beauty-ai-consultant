@@ -1,4 +1,4 @@
-import { linearChannelToSrgb, rgbToHex, rgbToLab, srgbChannelToLinear } from "./bradfordCat";
+import { hexToLab, labToRgb, linearChannelToSrgb, rgbToHex, rgbToLab, srgbChannelToLinear } from "./bradfordCat";
 import { extractRelativeChromophoresSrgb } from "./chromophores";
 import {
   applyBradfordWhiteBalance,
@@ -43,6 +43,7 @@ import type {
   PipelineDeterminismMetadata,
   RelightingExperimentReport,
   SkinTextureType,
+  VnBeautyTransformResult,
   WhiteBalanceDiagnostics,
   WhiteBalanceMethod,
 } from "./types";
@@ -709,7 +710,7 @@ export function runPortraitAnalysisPipeline(
     }),
   };
 
-  const skinMetrics = buildSkinMetrics(
+  const baseSkinMetrics = buildSkinMetrics(
     skinSample.skinL,
     skinSample.skinA,
     skinSample.skinB,
@@ -720,6 +721,14 @@ export function runPortraitAnalysisPipeline(
       ? "mediapipe_468_face_hull_hsv_trimmed_mean"
       : "fallback_oval_hsv_trimmed_mean"
   );
+  const skinMetrics = {
+    ...baseSkinMetrics,
+    vnBeautyTransform: transformSkinLabToVnBeautyIdeal([
+      baseSkinMetrics.L_star,
+      baseSkinMetrics.a_star,
+      baseSkinMetrics.b_star,
+    ]),
+  };
 
   const n = width * height;
   const innerL: number[] = [];
@@ -891,6 +900,93 @@ export function runPortraitAnalysisPipeline(
     originalRgba,
     width,
     height,
+  };
+}
+
+/**
+ * Non-mutating CIELAB reference transform tailored for Vietnamese luminous-fresh beauty ideals:
+ * gently lifts L* with highlight-safe shoulder compression, trims excess sallow b* while
+ * preserving a warm undertone floor, and maintains fresh skin chroma (C*ab).
+ */
+export function transformSkinLabToVnBeautyIdeal(
+  rawLab: [number, number, number]
+): VnBeautyTransformResult {
+  const [rawL, rawA, rawB] = rawLab;
+  const headroom = Math.max(0, 90 - rawL);
+  const deltaL = Number(Math.min(4.4, headroom * 0.14).toFixed(3));
+  const adjustedL = Number(Math.min(90, rawL + deltaL).toFixed(3));
+
+  const sallowExcess = Math.max(0, rawB - 10.5);
+  const rawDeltaB = -Math.min(3.4, sallowExcess * 0.24);
+  const bFloor = rawB >= 18 ? 15.0 : 8.5;
+  const adjustedB = Number(Math.max(bFloor, rawB + rawDeltaB).toFixed(3));
+  const deltaB = Number((adjustedB - rawB).toFixed(3));
+
+  const rawChroma = Math.hypot(rawA, rawB);
+  const baseAdjA = rawA + 1.15 + Math.max(0, -deltaB) * 0.45;
+  const targetChroma = rawChroma * 1.015;
+  const minAForChroma =
+    targetChroma > adjustedB
+      ? Math.sqrt(Math.max(0, targetChroma * targetChroma - adjustedB * adjustedB))
+      : baseAdjA;
+  const adjustedA = Number(Math.min(28, Math.max(baseAdjA, minAForChroma)).toFixed(3));
+  const deltaA = Number((adjustedA - rawA).toFixed(3));
+
+  const adjustedChroma = Number(Math.hypot(adjustedA, adjustedB).toFixed(3));
+  const rawItaDeg = Number(((Math.atan2(rawL - 50, Math.max(1e-4, rawB)) * 180) / Math.PI).toFixed(2));
+  const adjustedItaDeg = Number(
+    ((Math.atan2(adjustedL - 50, Math.max(1e-4, adjustedB)) * 180) / Math.PI).toFixed(2)
+  );
+
+  const sallownessBefore = Number((rawB / Math.max(1, rawA)).toFixed(3));
+  const sallownessAfter = Number((adjustedB / Math.max(1, adjustedA)).toFixed(3));
+  const sallowReductionPct =
+    sallownessBefore > 1e-4
+      ? Number((((sallownessBefore - sallownessAfter) / sallownessBefore) * 100).toFixed(2))
+      : 0;
+
+  return {
+    profileId: "vn_luminous_fresh_v1",
+    rawLab: [Number(rawL.toFixed(3)), Number(rawA.toFixed(3)), Number(rawB.toFixed(3))],
+    adjustedLab: [adjustedL, adjustedA, adjustedB],
+    deltaL,
+    deltaA,
+    deltaB,
+    rawChroma: Number(rawChroma.toFixed(3)),
+    adjustedChroma,
+    rawItaDeg,
+    adjustedItaDeg,
+    sallownessBefore,
+    sallownessAfter,
+    sallowReductionPct,
+    rawHex: rgbToHex(labToRgb(rawLab)),
+    adjustedHex: rgbToHex(labToRgb([adjustedL, adjustedA, adjustedB])),
+  };
+}
+
+/**
+ * Calibrates raw makeup target hexes deterministically for brighter, fresher Vietnamese wear.
+ */
+export function calibrateTargetsForVnBeautyIdeal(
+  rawTargets: { lip: string; blush: string; eyeshadow: string },
+  vnTransform: VnBeautyTransformResult
+): { lip: string; blush: string; eyeshadow: string } {
+  const shiftHex = (hex: string, lGain: number, aGain: number, bScale: number): string => {
+    const [l, a, b] = hexToLab(hex);
+    const nextL = Math.min(92, Math.max(18, l + lGain));
+    const nextA = Math.min(68, Math.max(-20, a + aGain));
+    const nextB = Math.min(60, Math.max(-20, b + vnTransform.deltaB * bScale));
+    return rgbToHex(labToRgb([nextL, nextA, nextB]));
+  };
+
+  const lipLift = Math.min(2.8, Math.max(0.8, vnTransform.deltaL * 0.55));
+  const blushLift = Math.min(2.6, Math.max(0.8, vnTransform.deltaL * 0.5));
+  const eyeLift = Math.min(1.8, Math.max(0.4, vnTransform.deltaL * 0.35));
+
+  return {
+    lip: shiftHex(rawTargets.lip, lipLift, 1.2, 0.22),
+    blush: shiftHex(rawTargets.blush, blushLift, 1.0, 0.25),
+    eyeshadow: shiftHex(rawTargets.eyeshadow, eyeLift, 0.4, 0.18),
   };
 }
 

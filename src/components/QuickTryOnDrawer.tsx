@@ -61,7 +61,6 @@ export const QuickTryOnDrawer: React.FC<QuickTryOnDrawerProps> = ({
   const [showBare, setShowBare] = useState(false);
   const [zoomed, setZoomed] = useState(false);
 
-  // Reset transient bare-face state when switching products or closing
   useEffect(() => {
     setShowBare(false);
     setHoldingBare(false);
@@ -109,6 +108,7 @@ export const QuickTryOnDrawer: React.FC<QuickTryOnDrawerProps> = ({
     if (!product || !report) return undefined;
     const isLip = product.productType === "lipstick";
     const isBlush = product.productType === "blush";
+    const isEyeshadow = product.productType === "eyeshadow";
     return {
       lipEnabled: isLip && !isBareActive,
       lipHex: isLip ? product.hex : report.lipMetrics.lipBaseHex,
@@ -117,6 +117,9 @@ export const QuickTryOnDrawer: React.FC<QuickTryOnDrawerProps> = ({
       blushEnabled: isBlush && !isBareActive,
       blushHex: isBlush ? product.hex : report.blendedTargets.blush,
       blushIntensity: activeIntensity.blushIntensity,
+      eyeshadowEnabled: isEyeshadow && !isBareActive,
+      eyeshadowHex: isEyeshadow ? product.hex : report.blendedTargets.eyeshadow,
+      eyeshadowIntensity: activeIntensity.eyeshadowIntensity,
       faceShape: report.faceShape.primary,
     };
   }, [product, report, isBareActive, activeIntensity]);
@@ -145,26 +148,25 @@ export const QuickTryOnDrawer: React.FC<QuickTryOnDrawerProps> = ({
       aria-modal="true"
       aria-labelledby="quick-tryon-title"
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-end sm:items-center sm:justify-end bg-black/50 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-end sm:items-center sm:justify-end bg-[#1F1B18]/48 backdrop-blur-xs"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-[420px] sm:h-full bg-white rounded-t-3xl sm:rounded-none shadow-2xl border-t sm:border-t-0 sm:border-l border-[#E5E5E5] flex flex-col max-h-[92vh] sm:max-h-none overflow-hidden"
+        className="w-full sm:max-w-[420px] sm:h-full bg-[#FAF7F2] rounded-t-3xl sm:rounded-none shadow-2xl border-t sm:border-t-0 sm:border-l border-[#E6DFD3] flex flex-col max-h-[92vh] sm:max-h-none overflow-hidden"
       >
-        {/* Mobile grab handle */}
-        <div className="sm:hidden pt-2.5 pb-1 flex justify-center shrink-0">
-          <div className="w-10 h-1 rounded-full bg-[#D4D4D4]" />
+        <div className="sm:hidden pt-2.5 pb-1 flex justify-center shrink-0 bg-white">
+          <div className="w-10 h-1 rounded-full bg-[#D7CEC0]" />
         </div>
 
-        {/* Clean compact header */}
-        <div className="px-4 py-3 border-b border-[#EFEFEF] flex items-center justify-between gap-3 shrink-0">
+        {/* Header */}
+        <div className="px-4 py-3.5 bg-white border-b border-[#E6DFD3] flex items-center justify-between gap-3 shrink-0">
           <div className="min-w-0">
-            <div className="text-[11px] text-[#737373] truncate">
+            <div className="text-[11px] text-[#746A61] truncate">
               Thử nhanh · {product.brand} · {priceInfo.priceRangeLabel}
             </div>
             <h2
               id="quick-tryon-title"
-              className="text-sm font-bold text-[#111111] truncate"
+              className="font-display text-base font-semibold text-[#1F1B18] truncate"
             >
               {product.name} — {product.shade}
             </h2>
@@ -174,17 +176,17 @@ export const QuickTryOnDrawer: React.FC<QuickTryOnDrawerProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Đóng cửa sổ thử nhanh"
-            className="min-h-[40px] min-w-[40px] rounded-full hover:bg-[#F5F5F5] text-[#525252] hover:text-[#111111] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+            className="min-h-[40px] min-w-[40px] rounded-full hover:bg-[#F3EEE6] text-[#746A61] hover:text-[#1F1B18] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Scrollable lightweight body */}
+        {/* Scrollable Body */}
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
           {report && virtualMakeup ? (
             <div
-              className="relative aspect-[4/4] sm:aspect-[4/5] w-full max-w-[340px] mx-auto bg-[#111111] rounded-2xl overflow-hidden select-none border border-[#E5E5E5]"
+              className="relative aspect-[4/4] sm:aspect-[4/5] w-full max-w-[340px] mx-auto bg-[#1F1B18] rounded-2xl overflow-hidden select-none border border-[#E6DFD3]"
               onPointerDown={(e) => {
                 if ((e.target as HTMLElement).closest("button")) return;
                 setHoldingBare(true);
@@ -193,7 +195,6 @@ export const QuickTryOnDrawer: React.FC<QuickTryOnDrawerProps> = ({
               onPointerLeave={() => setHoldingBare(false)}
               onPointerCancel={() => setHoldingBare(false)}
             >
-              {/* Minimal floating controls: Bare compare + Zoom */}
               <div className="absolute top-2.5 inset-x-2.5 z-10 flex items-center justify-between gap-2 pointer-events-none">
                 <button
                   type="button"
@@ -202,8 +203,8 @@ export const QuickTryOnDrawer: React.FC<QuickTryOnDrawerProps> = ({
                   onClick={() => setShowBare((v) => !v)}
                   className={`pointer-events-auto min-h-[34px] px-3 py-1 rounded-full text-[11px] font-semibold backdrop-blur-md inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                     isBareActive
-                      ? "bg-white text-[#111111] shadow-xs"
-                      : "bg-black/65 text-white hover:bg-black/80"
+                      ? "bg-white text-[#1F1B18] shadow-xs"
+                      : "bg-[#1F1B18]/65 text-white hover:bg-[#1F1B18]/80"
                   }`}
                 >
                   <Eye className="w-3.5 h-3.5" />
@@ -216,7 +217,7 @@ export const QuickTryOnDrawer: React.FC<QuickTryOnDrawerProps> = ({
                     aria-label={zoomed ? "Xem toàn mặt" : "Phóng cận vùng môi"}
                     aria-pressed={zoomed}
                     onClick={() => setZoomed((v) => !v)}
-                    className="pointer-events-auto min-h-[34px] min-w-[34px] rounded-full bg-black/65 hover:bg-black/80 text-white backdrop-blur-md flex items-center justify-center transition-colors cursor-pointer"
+                    className="pointer-events-auto min-h-[34px] min-w-[34px] rounded-full bg-[#1F1B18]/65 hover:bg-[#1F1B18]/80 text-white backdrop-blur-md flex items-center justify-center transition-colors cursor-pointer"
                   >
                     {zoomed ? <ZoomOut className="w-4 h-4" /> : <ZoomIn className="w-4 h-4" />}
                   </button>
@@ -231,11 +232,10 @@ export const QuickTryOnDrawer: React.FC<QuickTryOnDrawerProps> = ({
                 virtualMakeup={virtualMakeup}
                 zoomToLips={isLip && zoomed}
                 fit="cover"
-                containerClassName="h-full w-full bg-[#111111]"
+                containerClassName="h-full w-full bg-[#1F1B18]"
               />
 
-              {/* Subtle bottom shade caption */}
-              <div className="absolute inset-x-0 bottom-0 pt-8 pb-2.5 px-3 bg-gradient-to-t from-black/75 via-black/30 to-transparent pointer-events-none flex items-center justify-between gap-2 text-[11px] text-white/90">
+              <div className="absolute inset-x-0 bottom-0 pt-8 pb-2.5 px-3 bg-gradient-to-t from-[#1F1B18]/80 via-[#1F1B18]/30 to-transparent pointer-events-none flex items-center justify-between gap-2 text-[11px] text-white/95">
                 <span className="truncate">
                   {isBareActive ? "Mặt mộc (chưa thoa)" : `${finishLabel} · Giữ ảnh để xem mặt mộc`}
                 </span>
@@ -247,30 +247,24 @@ export const QuickTryOnDrawer: React.FC<QuickTryOnDrawerProps> = ({
               </div>
             </div>
           ) : (
-            /* Guest zero-friction swatch + 1-tap demo portrait strip */
             <div className="space-y-3">
-              <div className="rounded-2xl overflow-hidden border border-[#E5E5E5]">
-                <div
-                  className="h-24 w-full"
-                  style={{ backgroundColor: product.hex }}
-                />
-                <div className="px-3.5 py-2.5 bg-[#FAFAFA] flex items-center justify-between gap-2 text-xs">
-                  <span className="font-medium text-[#111111] truncate">{finishLabel}</span>
-                  <span className="text-[#666666] font-mono tabular-nums">{product.hex}</span>
+              <div className="rounded-2xl overflow-hidden border border-[#E6DFD3] bg-white">
+                <div className="h-24 w-full" style={{ backgroundColor: product.hex }} />
+                <div className="px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+                  <span className="font-medium text-[#1F1B18] truncate">{finishLabel}</span>
+                  <span className="text-[#746A61]">{product.undertone || "Tự nhiên"}</span>
                 </div>
               </div>
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[#111111]">
-                    Thử ngay lên gương mặt
+                  <span className="text-xs font-semibold text-[#1F1B18]">
+                    Chọn mặt mẫu hoặc selfie để thử ngay
                   </span>
                   <button
                     type="button"
-                    onClick={() => {
-                      onPickCamera();
-                    }}
-                    className="text-xs font-semibold text-[#DC2626] hover:text-[#B91C1C] inline-flex items-center gap-1 cursor-pointer"
+                    onClick={onPickCamera}
+                    className="text-xs font-semibold text-[#A64B3E] hover:text-[#8D3D32] inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Camera className="w-3.5 h-3.5" />
                     <span>Chụp selfie</span>
@@ -285,9 +279,9 @@ export const QuickTryOnDrawer: React.FC<QuickTryOnDrawerProps> = ({
                         type="button"
                         data-testid={`quick-tryon-demo-${preset.id}`}
                         onClick={() => onSelectDemo(preset)}
-                        className="group text-left rounded-xl overflow-hidden border border-[#E5E5E5] hover:border-[#111111] transition-colors bg-white cursor-pointer"
+                        className="group text-left rounded-xl overflow-hidden border border-[#E6DFD3] hover:border-[#A64B3E] transition-colors bg-white cursor-pointer"
                       >
-                        <div className="aspect-square bg-[#F5F5F5] overflow-hidden">
+                        <div className="aspect-square bg-[#EFE9DF] overflow-hidden">
                           <img
                             src={preset.url}
                             alt={`Thử trên ${preset.label}`}
@@ -295,7 +289,7 @@ export const QuickTryOnDrawer: React.FC<QuickTryOnDrawerProps> = ({
                             className="w-full h-full object-cover object-[50%_22%] group-hover:scale-[1.03] transition-transform"
                           />
                         </div>
-                        <div className="px-2 py-1.5 text-[11px] font-medium text-[#111111] truncate">
+                        <div className="px-2 py-1.5 text-[11px] font-medium text-[#1F1B18] truncate">
                           {preset.label}
                         </div>
                       </button>
@@ -306,13 +300,12 @@ export const QuickTryOnDrawer: React.FC<QuickTryOnDrawerProps> = ({
             </div>
           )}
 
-          {/* 3 Gentle Intensity Presets */}
           {report && (
-            <div className="space-y-1.5">
+            <div className="bg-white rounded-2xl border border-[#E6DFD3] p-3.5 space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-[#111111]">Độ đậm khi thoa</span>
+                <span className="font-semibold text-[#1F1B18]">Độ đậm khi thoa</span>
                 {traits.badges.length > 0 && (
-                  <span className="text-[11px] font-medium text-[#DC2626] truncate">
+                  <span className="text-[11px] font-medium text-[#2E6B4E] truncate">
                     {traits.badges[0]}
                   </span>
                 )}
@@ -320,7 +313,7 @@ export const QuickTryOnDrawer: React.FC<QuickTryOnDrawerProps> = ({
               <div
                 role="group"
                 aria-label="Chọn độ đậm khi thử sản phẩm"
-                className="grid grid-cols-3 gap-1 p-1 bg-[#F3F3F3] rounded-xl"
+                className="grid grid-cols-3 gap-1 p-1 bg-[#F3EEE6] rounded-xl"
               >
                 {QUICK_TRYON_INTENSITIES.map((preset) => {
                   const active = !isBareActive && intensityId === preset.id;
@@ -336,8 +329,8 @@ export const QuickTryOnDrawer: React.FC<QuickTryOnDrawerProps> = ({
                       }}
                       className={`min-h-[38px] px-2 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
                         active
-                          ? "bg-white text-[#111111] font-semibold shadow-2xs"
-                          : "text-[#666666] hover:text-[#111111]"
+                          ? "bg-white text-[#1F1B18] font-semibold shadow-2xs"
+                          : "text-[#746A61] hover:text-[#1F1B18]"
                       }`}
                     >
                       {preset.label}
@@ -348,10 +341,9 @@ export const QuickTryOnDrawer: React.FC<QuickTryOnDrawerProps> = ({
             </div>
           )}
 
-          {/* 1-Tap Nearby Shades Strip */}
           {nearbyShades.length > 1 && (
-            <div className="space-y-2">
-              <div className="text-xs font-semibold text-[#111111]">
+            <div className="bg-white rounded-2xl border border-[#E6DFD3] p-3.5 space-y-2">
+              <div className="text-xs font-semibold text-[#1F1B18]">
                 Lướt nhanh các màu tương tự
               </div>
               <div className="flex items-start gap-2.5 overflow-x-auto no-scrollbar py-1 -mx-1 px-1">
@@ -369,14 +361,14 @@ export const QuickTryOnDrawer: React.FC<QuickTryOnDrawerProps> = ({
                       <span
                         className={`w-10 h-10 rounded-full transition-transform ${
                           isCurrent
-                            ? "ring-2 ring-[#111111] ring-offset-2 scale-105"
+                            ? "ring-2 ring-[#A64B3E] ring-offset-2 scale-105"
                             : "ring-1 ring-black/15 group-hover:scale-105"
                         }`}
                         style={{ backgroundColor: item.renderedHex ?? item.hex }}
                       />
                       <span
                         className={`text-[10px] leading-tight text-center line-clamp-2 w-full ${
-                          isCurrent ? "font-semibold text-[#111111]" : "text-[#666666]"
+                          isCurrent ? "font-semibold text-[#1F1B18]" : "text-[#746A61]"
                         }`}
                       >
                         {item.shade}
@@ -389,23 +381,23 @@ export const QuickTryOnDrawer: React.FC<QuickTryOnDrawerProps> = ({
           )}
         </div>
 
-        {/* Sticky Bottom Action Strip (Thumb-friendly >=44px) */}
-        <div className="px-4 py-3 border-t border-[#EFEFEF] bg-white flex items-center gap-2 shrink-0 pb-safe">
+        {/* Sticky Bottom Action Strip */}
+        <div className="px-4 py-3 border-t border-[#E6DFD3] bg-white flex items-center gap-2 shrink-0 pb-safe">
           <button
             type="button"
             onClick={() => onToggleSave(product.id)}
             aria-label={isSaved ? "Bỏ lưu sản phẩm" : "Lưu sản phẩm"}
-            className={`min-h-[44px] px-3.5 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+            className={`min-h-[44px] px-3.5 rounded-full border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
               isSaved
-                ? "bg-rose-50 border-rose-200 text-rose-700"
-                : "bg-white border-[#D4D4D4] text-[#111111] hover:border-[#111111]"
+                ? "bg-[#F6EAE7] border-[#E3C0B8] text-[#A64B3E]"
+                : "bg-white border-[#D7CEC0] text-[#1F1B18] hover:border-[#1F1B18]"
             }`}
           >
-            <Heart className={`w-4 h-4 ${isSaved ? "fill-rose-600 text-rose-600" : ""}`} />
+            <Heart className={`w-4 h-4 ${isSaved ? "fill-[#A64B3E] text-[#A64B3E]" : ""}`} />
             <span>{isSaved ? "Đã lưu" : "Lưu"}</span>
           </button>
 
-          {isLip && report && (
+          {report && (
             <button
               type="button"
               data-testid="quick-tryon-open-studio-btn"
@@ -413,10 +405,10 @@ export const QuickTryOnDrawer: React.FC<QuickTryOnDrawerProps> = ({
                 onClose();
                 onOpenFullStudio(product);
               }}
-              className="min-h-[44px] px-3.5 rounded-xl border border-[#D4D4D4] bg-white hover:border-[#111111] text-[#111111] text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
+              className="min-h-[44px] px-3.5 rounded-full border border-[#D7CEC0] bg-white hover:border-[#1F1B18] text-[#1F1B18] text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
             >
               <Columns2 className="w-4 h-4" />
-              <span>So 2 màu</span>
+              <span>Thử trọn mặt</span>
             </button>
           )}
 
@@ -424,7 +416,7 @@ export const QuickTryOnDrawer: React.FC<QuickTryOnDrawerProps> = ({
             href={shopLinks.shopeeUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex-1 min-h-[44px] px-4 rounded-xl bg-[#111111] hover:bg-[#2B2B2B] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
+            className="flex-1 min-h-[44px] px-4 rounded-full bg-[#A64B3E] hover:bg-[#8D3D32] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
           >
             <span>Tìm Shopee</span>
             <ExternalLink className="w-3.5 h-3.5" />
