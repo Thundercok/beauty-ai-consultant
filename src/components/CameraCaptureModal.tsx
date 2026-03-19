@@ -3,7 +3,6 @@ import { Camera, FlipHorizontal2, ImagePlus, RefreshCw, X } from "lucide-react";
 import {
   analyzeCameraFrame,
   computeCoverCrop,
-  evaluateAmbientLux,
   type FaceAlignmentReading,
   type LightingReading,
 } from "../lib/beauty/cameraAssistant";
@@ -23,14 +22,6 @@ interface CameraCaptureModalProps {
   onCaptureFrame: (frame: CapturedCameraFrame) => void;
   onFallbackNativeCamera: () => void;
   onFallbackGallery: () => void;
-}
-
-interface AmbientLightSensorLike {
-  illuminance?: number;
-  start: () => void;
-  stop: () => void;
-  addEventListener: (type: "reading" | "error", listener: () => void) => void;
-  removeEventListener: (type: "reading" | "error", listener: () => void) => void;
 }
 
 const INITIAL_LIGHTING: LightingReading = {
@@ -66,7 +57,6 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const sampleCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const ambientLuxRef = useRef<number | null>(null);
 
   const [cameraState, setCameraState] = useState<"starting" | "live" | "unavailable">("starting");
   const [cameraError, setCameraError] = useState<string | null>(null);
@@ -96,52 +86,6 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
   }, [open, onClose]);
-
-  // Try Web AmbientLightSensor if available on the user's device
-  useEffect(() => {
-    if (!open) return;
-    ambientLuxRef.current = null;
-
-    const SensorCtor = (
-      window as unknown as {
-        AmbientLightSensor?: new (opts?: { frequency?: number }) => AmbientLightSensorLike;
-      }
-    ).AmbientLightSensor;
-
-    if (!SensorCtor) return;
-
-    let sensor: AmbientLightSensorLike | null = null;
-    const onReading = () => {
-      if (sensor && typeof sensor.illuminance === "number") {
-        ambientLuxRef.current = sensor.illuminance;
-        setLighting(evaluateAmbientLux(sensor.illuminance));
-      }
-    };
-    const onError = () => {
-      ambientLuxRef.current = null;
-    };
-
-    try {
-      sensor = new SensorCtor({ frequency: 2 });
-      sensor.addEventListener("reading", onReading);
-      sensor.addEventListener("error", onError);
-      sensor.start();
-    } catch {
-      ambientLuxRef.current = null;
-    }
-
-    return () => {
-      if (sensor) {
-        try {
-          sensor.removeEventListener("reading", onReading);
-          sensor.removeEventListener("error", onError);
-          sensor.stop();
-        } catch {
-          // Ignore sensor cleanup errors
-        }
-      }
-    };
-  }, [open]);
 
   // Open front-facing live camera stream via getUserMedia
   useEffect(() => {
@@ -248,12 +192,9 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
         sampleH
       );
 
-      // Prefer hardware AmbientLightSensor lux if active, unless frame shows strong side-shadow asymmetry
-      if (ambientLuxRef.current !== null && frameLighting.level !== "uneven") {
-        setLighting(evaluateAmbientLux(ambientLuxRef.current));
-      } else {
-        setLighting(frameLighting);
-      }
+      // Use the image itself as the source of truth. Device lux sensors measure light at
+      // the phone, which may point away from the face and can hide under/overexposure.
+      setLighting(frameLighting);
       setAlignment(frameAlignment);
     }, 260);
 
