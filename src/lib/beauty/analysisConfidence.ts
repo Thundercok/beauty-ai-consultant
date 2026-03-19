@@ -109,9 +109,16 @@ export function computeAnalysisConfidence(
   const seasonClarityScore = Math.round(
     clamp(55 + rawSeasonConf * 45 - (report.season.isBorderline ? 8 : 0), 48, 98)
   );
-  const seasonValueLabel = report.season.isBorderline
-    ? "Giao mùa gần kề"
-    : `${Math.round(rawSeasonConf * 100)}% rõ nét`;
+  const verdictLevel =
+    report.season.resolution?.level ?? (report.season.isBorderline ? "neutral" : "season");
+  const seasonValueLabel =
+    verdictLevel === "season"
+      ? `${Math.round(rawSeasonConf * 100)}% rõ nét`
+      : verdictLevel === "family"
+        ? "Rõ nhóm mùa"
+        : verdictLevel === "undertone"
+          ? "Rõ tông ấm/lạnh"
+          : "Trung tính";
 
   const weighted =
     lightingScore * 0.45 +
