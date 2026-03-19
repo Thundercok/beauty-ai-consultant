@@ -1,8 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  VN_BEAUTY_STYLE_OPTIONS,
   VN_SEASON_PLAIN_GUIDE,
+  buildVnBeautyStyleRecipe,
   buildVnShopLinks,
+  describeVnSkinToneLabel,
   estimateProductPriceVn,
   evaluateVnStudentTraits,
 } from "./vnBeautyGuide";
@@ -96,5 +99,47 @@ test("VN_SEASON_PLAIN_GUIDE covers all 12 seasons without raw hex codes or Weste
     assert.doesNotMatch(entry.plainTitle, forbiddenRe, `${season} plainTitle contains jargon`);
     assert.doesNotMatch(entry.oneLiner, forbiddenRe, `${season} oneLiner contains jargon`);
     assert.doesNotMatch(entry.studentTip, forbiddenRe, `${season} studentTip contains jargon`);
+  }
+});
+
+test("describeVnSkinToneLabel uses culturally resonant Vietnamese complexion phrasing", () => {
+  assert.equal(describeVnSkinToneLabel("Tan", "Warm (Golden)"), "Da vàng ấm · mật ong tự nhiên");
+  assert.equal(describeVnSkinToneLabel("Tan", "Neutral"), "Da vàng ấm · mật ong tự nhiên");
+  assert.equal(describeVnSkinToneLabel("Light", "Cool (Pink/Blue)"), "Da sáng ánh hồng dịu");
+  assert.equal(describeVnSkinToneLabel("Brown", "Warm (Golden)"), "Da ngăm khỏe khoắn");
+  assert.equal(/rám nắng/i.test(describeVnSkinToneLabel("Tan", "Neutral")), false);
+});
+
+test("buildVnBeautyStyleRecipe covers all 3 Vietnamese styles with tropical base, feathery brows, and zero Western jargon", () => {
+  const forbiddenRe = /#[0-9A-Fa-f]{6}|taupe|bronzer|mauve|terracotta|burgundy|dusty|muted|raspberry|cranberry/i;
+  assert.equal(VN_BEAUTY_STYLE_OPTIONS.length, 3);
+
+  for (const style of VN_BEAUTY_STYLE_OPTIONS) {
+    for (const texture of ["combination", "oily", "dry"] as const) {
+      const recipe = buildVnBeautyStyleRecipe({
+        styleId: style.id,
+        season: "Warm Autumn",
+        undertone: "Warm (Golden)",
+        texture,
+        faceShape: "Round",
+      });
+      assert.equal(recipe.styleId, style.id);
+      assert.ok(recipe.baseClimateVi.length > 30);
+      assert.ok(recipe.browsVi.includes("sợi"), `${style.id} brows should emphasize feathery strokes`);
+      assert.ok(recipe.lipsVi.length > 30);
+      if (style.id === "douyin_vn") {
+        assert.ok(recipe.eyesAndBlushVi.includes("bọng mắt"));
+        assert.ok(recipe.eyesAndBlushVi.includes("mi cụm"));
+      }
+      for (const text of [
+        recipe.baseClimateVi,
+        recipe.browsVi,
+        recipe.eyesAndBlushVi,
+        recipe.lipsVi,
+        recipe.avoidVi,
+      ]) {
+        assert.doesNotMatch(text, forbiddenRe, `${style.id} contains Western jargon`);
+      }
+    }
   }
 });

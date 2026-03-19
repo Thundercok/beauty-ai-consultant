@@ -35,6 +35,7 @@ import {
 } from "../lib/beauty/faceGuideMap";
 import { analyzeVnFacialFeaturesFromReport } from "../lib/beauty/vnFeatureAnalysis";
 import {
+  describeVnSkinToneLabel,
   resolvePlainSeasonGuide,
   estimateProductPriceVn,
   evaluateVnStudentTraits,
@@ -476,9 +477,15 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
                         {plainGuide.plainTitle}
                       </h1>
                     </div>
-                    <div className="text-[11px] sm:text-xs text-white/85 truncate">
-                      Nhóm màu da ITA°: {translateItaCategory(report.skinMetrics.ITA_category)} ·{" "}
-                      {SHAPE_VI_LABELS[report.faceShape.primary]}
+                    <div
+                      className="text-[11px] sm:text-xs text-white/85 truncate"
+                      title={`Nhóm màu da ITA° (${report.skinMetrics.ITA_deg}°): ${translateItaCategory(report.skinMetrics.ITA_category)}`}
+                    >
+                      {describeVnSkinToneLabel(
+                        report.skinMetrics.ITA_category,
+                        report.season.undertone
+                      )}{" "}
+                      · {SHAPE_VI_LABELS[report.faceShape.primary]}
                     </div>
                   </div>
                 )}

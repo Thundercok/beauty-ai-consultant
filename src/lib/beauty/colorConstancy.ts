@@ -9,6 +9,7 @@ import {
   mat3Vec,
   srgbChannelToLinear,
 } from "./bradfordCat";
+import type { LightingConditionLabel } from "./types";
 
 export function planckianXy(cctKelvin: number): [number, number] {
   const t = cctKelvin;
@@ -109,6 +110,216 @@ export function projectToPlanckianLocus(
     offLocusDeg,
     rawIlluminantLinear: raw,
   };
+}
+
+/**
+ * Convert linear sRGB illuminant to CIE 1960 UCS (u, v) chromaticity coordinates.
+ */
+export function linearRgbToCie1960Uv(rgbLin: [number, number, number]): [number, number] {
+  const [X, Y, Z] = mat3Vec(SRGB_TO_XYZ_MATRIX, normalizeIlluminantLuma(rgbLin));
+  const denom = Math.max(X + 15 * Y + 3 * Z, 1e-8);
+  return [(4 * X) / denom, (6 * Y) / denom];
+}
+
+/**
+ * Compute exact signed CIE 1960 UCS Duv (distance from the Planckian/Daylight locus).
+ * Positive Duv (+): green shift above the locus (typical of fluorescent/cheap LED tubes).
+ * Negative Duv (-): magenta/pink shift below the locus.
+ */
+export function computeSignedDuv(
+  rawIlluminantLinear: [number, number, number],
+  planckIlluminantLinear: [number, number, number],
+  cctKelvin: number
+): number {
+  const [uRaw, vRaw] = linearRgbToCie1960Uv(rawIlluminantLinear);
+  const [uLoc, vLoc] = linearRgbToCie1960Uv(planckIlluminantLinear);
+  const dist = Math.hypot(uRaw - uLoc, vRaw - vLoc);
+  if (dist < 1e-7) return 0;
+
+  // Tangent vector along the locus moving toward warmer CCT (increasing u):
+  // Cross product with (raw - locus) is positive above the locus (+Green) and negative below (-Magenta).
+  const tCool = Math.min(9500, cctKelvin + 120);
+  const tWarm = Math.max(2200, cctKelvin - 120);
+  const [uCool, vCool] = linearRgbToCie1960Uv(illuminantLocusLinearRgb(tCool));
+  const [uWarm, vWarm] = linearRgbToCie1960Uv(illuminantLocusLinearRgb(tWarm));
+  const du = uWarm - uCool;
+  const dv = vWarm - vCool;
+  const cross = du * (vRaw - vLoc) - dv * (uRaw - uLoc);
+  const sign = cross >= 0 ? 1 : -1;
+  return Number((sign * dist).toFixed(4));
+}
+
+/**
+ * Compute a scientifically bounded Duv-aware measurement illuminant.
+ *
+ * Fluorescent and inexpensive LED office tubes sit slightly above the Planckian locus
+ * (+G green spike, typically 0.5°–6.5° off-locus). Leaving that green spike uncorrected
+ * shifts measured skin a* negative (falsely cool/olive). Conversely, extreme off-locus
+ * readings (> 8°) usually come from painted walls or foliage and must NOT pull skin magenta.
+ *
+ * This helper applies a smooth, strictly clamped Duv correction only inside the physically
+ * plausible fluorescent/LED band, leaving pure Planckian/Daylight sources untouched.
+ */
+export function buildDuvAwareMeasurementIlluminant(proj: {
+  illuminantLinear: [number, number, number];
+  rawIlluminantLinear: [number, number, number];
+  cctKelvin: number;
+  offLocusDeg: number;
+}): {
+  illuminantLinear: [number, number, number];
+  duvTint: "green" | "magenta" | "neutral";
+  duvCorrectionApplied: boolean;
+} {
+  const planck = normalizeIlluminantLuma(proj.illuminantLinear);
+  const raw = normalizeIlluminantLuma(proj.rawIlluminantLinear);
+  const gRatio = raw[1] / Math.max(planck[1], 1e-4);
+  const rbMeanRaw = 0.5 * (raw[0] / Math.max(planck[0], 1e-4) + raw[2] / Math.max(planck[2], 1e-4));
+  const greenExcess = gRatio / Math.max(rbMeanRaw, 1e-4);
+
+  let duvTint: "green" | "magenta" | "neutral" = "neutral";
+  if (greenExcess >= 1.025) duvTint = "green";
+  else if (greenExcess <= 0.975) duvTint = "magenta";
+
+  // Ignore negligible noise (< 0.45°) and reject non-illuminant colored backgrounds (> 8.5°)
+  if (proj.offLocusDeg < 0.45 || proj.offLocusDeg > 8.5 || duvTint === "neutral") {
+    return {
+      illuminantLinear: planck,
+      duvTint,
+      duvCorrectionApplied: false,
+    };
+  }
+
+  // Smooth bell-shaped trust weight: full trust around 1°–5° (fluorescent/LED tubes),
+  // tapering smoothly to 0 by 8.5° to protect against colored walls/foliage.
+  const rampIn = Math.min(1, (proj.offLocusDeg - 0.45) / 0.85);
+  const rampOut =
+    proj.offLocusDeg <= 5.5
+      ? 1
+      : Math.max(0, 1 - (proj.offLocusDeg - 5.5) / 3.0);
+  // Cool/neutral fluorescent lights get slightly stronger Duv removal than warm tungsten
+  const cctFactor = proj.cctKelvin >= 4200 ? 0.82 : 0.55;
+  const weight = rampIn * rampOut * cctFactor;
+
+  const adjusted: [number, number, number] = [0, 0, 0];
+  for (let c = 0; c < 3; c++) {
+    const ratio = raw[c] / Math.max(planck[c], 1e-4);
+    const clamped = Math.min(1.10, Math.max(0.91, ratio));
+    adjusted[c] = planck[c] * (1 + (clamped - 1) * weight);
+  }
+
+  return {
+    illuminantLinear: normalizeIlluminantLuma(adjusted),
+    duvTint,
+    duvCorrectionApplied: weight > 0.05,
+  };
+}
+
+/**
+ * Measure directional left-vs-right facial luminance asymmetry inside the face hull
+ * (excluding eyes/lips) in linear luminance space.
+ * Naturally deep/tan skin under even light has low asymmetry (~0.02–0.12),
+ * whereas harsh balcony/window side-lighting produces high asymmetry (> 0.22).
+ */
+export function measureFaceSideShadowAsymmetry(
+  rgba: Uint8ClampedArray,
+  width: number,
+  height: number,
+  faceHullMask: Uint8Array,
+  featureExclusionMask: Uint8Array
+): {
+  asymmetry: number;
+  brighterSide: "left" | "right" | "even";
+  faceCenterX: number;
+  meanLuma: number;
+} {
+  let minX = width;
+  let maxX = -1;
+  for (let y = 0; y < height; y++) {
+    const row = y * width;
+    for (let x = 0; x < width; x++) {
+      const i = row + x;
+      if (faceHullMask[i] && !featureExclusionMask[i]) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+      }
+    }
+  }
+  if (maxX <= minX) {
+    return { asymmetry: 0, brighterSide: "even", faceCenterX: width / 2, meanLuma: 0.25 };
+  }
+  const centerX = (minX + maxX) / 2;
+  let leftSum = 0;
+  let leftN = 0;
+  let rightSum = 0;
+  let rightN = 0;
+
+  for (let y = 0; y < height; y++) {
+    const row = y * width;
+    for (let x = minX; x <= maxX; x++) {
+      const i = row + x;
+      if (!faceHullMask[i] || featureExclusionMask[i]) continue;
+      const idx = i * 4;
+      const yLin =
+        0.2126729 * srgbChannelToLinear(rgba[idx]) +
+        0.7151522 * srgbChannelToLinear(rgba[idx + 1]) +
+        0.072175 * srgbChannelToLinear(rgba[idx + 2]);
+      if (x < centerX) {
+        leftSum += yLin;
+        leftN++;
+      } else {
+        rightSum += yLin;
+        rightN++;
+      }
+    }
+  }
+
+  const totalN = leftN + rightN;
+  if (leftN < 20 || rightN < 20) {
+    return {
+      asymmetry: 0,
+      brighterSide: "even",
+      faceCenterX: centerX,
+      meanLuma: totalN > 0 ? (leftSum + rightSum) / totalN : 0.25,
+    };
+  }
+  const leftMean = leftSum / leftN;
+  const rightMean = rightSum / rightN;
+  const hi = Math.max(leftMean, rightMean);
+  const lo = Math.min(leftMean, rightMean);
+  const asymmetry = hi > 0.03 ? Math.min(1, Math.max(0, (hi - lo) / (hi + 1e-4))) : 0;
+  const brighterSide =
+    asymmetry < 0.08 ? "even" : leftMean >= rightMean ? "left" : "right";
+  return {
+    asymmetry: Number(asymmetry.toFixed(3)),
+    brighterSide,
+    faceCenterX: centerX,
+    meanLuma: (leftSum + rightSum) / totalN,
+  };
+}
+
+/**
+ * Classify the dominant portrait lighting condition for transparent diagnostics.
+ */
+export function classifyLightingCondition(params: {
+  cctKelvin: number | null;
+  offLocusDeg: number | null;
+  duvTint: "green" | "magenta" | "neutral";
+  sideShadowAsymmetry: number;
+  meanFaceLuma: number;
+}): LightingConditionLabel {
+  if (params.meanFaceLuma < 0.09) return "dim";
+  if (params.sideShadowAsymmetry >= 0.24) return "side_lit";
+  if (params.offLocusDeg !== null && params.offLocusDeg >= 6.5) return "mixed_cast";
+  if (
+    params.duvTint === "green" &&
+    params.offLocusDeg !== null &&
+    params.offLocusDeg >= 0.8 &&
+    (params.cctKelvin ?? 6500) >= 4200
+  ) {
+    return "cool_fluorescent";
+  }
+  if (params.cctKelvin !== null && params.cctKelvin < 4300) return "warm_indoor";
+  return "daylight";
 }
 
 /**
