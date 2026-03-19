@@ -50,7 +50,7 @@ const TAB_COPY: Record<
   shop: {
     title: "Xếp hạng mỹ phẩm theo tông da của bạn",
     description:
-      "Tải ảnh chân dung để sắp xếp 217 mã son, má hồng và phấn mắt theo độ hợp với màu da và môi thật.",
+      "Tải ảnh chân dung để sắp xếp hơn 300 mã son, má hồng, cushion và phấn mắt mới nhất theo độ hợp với màu da và môi thật.",
     icon: ShoppingBag,
   },
   insights: {
@@ -172,7 +172,7 @@ export const GettingStartedEmptyState: React.FC<GettingStartedEmptyStateProps> =
               onClick={onBrowseCatalog}
               className="font-semibold text-[#111111] hover:text-[#DC2626] underline underline-offset-4 cursor-pointer"
             >
-              Xem trước 217 sản phẩm
+              Xem trước hơn 300 sản phẩm
             </button>
           )}
           {onOpenOnboarding && (

@@ -5,29 +5,55 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  check:
+  quality-and-smoke:
+    name: Typecheck, Tests, Build & Release Smoke
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - uses: oven-sh/setup-bun@v2
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
 
-      - uses: actions/setup-node@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
-      - name: Install dependencies
+      - name: Install dependencies (frozen lockfile)
         run: bun install --frozen-lockfile
 
-      - name: Typecheck
+      - name: Typecheck (tsc --noEmit)
         run: bun run lint
 
-      - name: Unit tests
+      - name: Unit & Server Integration Tests
         run: bun run test
 
-      - name: Production build
+      - name: Production Build (Vite + PWA + MediaPipe WASM)
         run: bun run build
+
+      - name: Release Integrity & Live Server Smoke Gate
+        run: bun run verify:release
+
+      - name: High/Critical Dependency Audit
+        run: bun audit --audit-level=high
+
+      - name: Upload production bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: beauty-ai-dist-${{ github.sha }}
+          path: dist
+          retention-days: 7

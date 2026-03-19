@@ -50,6 +50,7 @@ const UNDER_200K_BRANDS = new Set([
   "Luna",
   "Kissme",
   "L'Oreal",
+  "Joocyee",
 ]);
 
 const MID_200_350K_BRANDS = new Set([
@@ -64,6 +65,11 @@ const MID_200_350K_BRANDS = new Set([
   "Espoir",
   "d'Alba",
   "Maybelline",
+  "Fwee",
+  "Laka",
+  "Hince",
+  "Dasique",
+  "Flower Knows",
 ]);
 
 const LUXURY_BRANDS = new Set([
@@ -226,6 +232,54 @@ export function estimateProductPriceVn(
       priceRangeLabel: "~245k – 335k",
       minK: 245,
       maxK: 335,
+    };
+  }
+
+  if (b === "Hince") {
+    if (t === "foundation" || nameLower.includes("cushion")) {
+      return {
+        tier: "luxury_350k_plus",
+        tierLabel: "Trên 350k",
+        priceRangeLabel: "~420k – 540k",
+        minK: 420,
+        maxK: 540,
+      };
+    }
+    return {
+      tier: "mid_200_350k",
+      tierLabel: "200k – 350k",
+      priceRangeLabel: "~275k – 345k",
+      minK: 275,
+      maxK: 345,
+    };
+  }
+
+  if (b === "Dasique") {
+    if (t === "eyeshadow" || nameLower.includes("palette")) {
+      return {
+        tier: "luxury_350k_plus",
+        tierLabel: "Trên 350k",
+        priceRangeLabel: "~380k – 490k",
+        minK: 380,
+        maxK: 490,
+      };
+    }
+    return {
+      tier: "mid_200_350k",
+      tierLabel: "200k – 350k",
+      priceRangeLabel: "~245k – 330k",
+      minK: 245,
+      maxK: 330,
+    };
+  }
+
+  if (b === "Fwee" || b === "Laka") {
+    return {
+      tier: "mid_200_350k",
+      tierLabel: "200k – 350k",
+      priceRangeLabel: "~225k – 320k",
+      minK: 225,
+      maxK: 320,
     };
   }
 

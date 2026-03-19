@@ -1,5 +1,10 @@
 import type { AnalysisConfidenceResult } from "./analysisConfidence";
 import type { AnalysisValidity } from "./analysisValidity";
+import {
+  EXTENDED_SCHEMA_PRODUCT_TYPES,
+  PRODUCT_FINISH_TYPES,
+  PRODUCT_TEXTURES,
+} from "./productCatalog";
 import type {
   CatalogProduct,
   MatchedProduct,
@@ -98,6 +103,22 @@ export function validateCatalogRecord(product: CatalogProduct): CatalogRecordVal
   if (!product.texture_type || !product.texture_type.trim()) {
     warnings.push("UNKNOWN_TEXTURE");
   }
+  if (product.texture !== undefined && !PRODUCT_TEXTURES.includes(product.texture)) {
+    warnings.push("INVALID_EXTENDED_TEXTURE");
+  } else if (
+    EXTENDED_SCHEMA_PRODUCT_TYPES.has((product.product_type ?? "").trim().toLowerCase()) &&
+    !product.texture
+  ) {
+    warnings.push("MISSING_EXTENDED_TEXTURE");
+  }
+  if (product.finish !== undefined && !PRODUCT_FINISH_TYPES.includes(product.finish)) {
+    warnings.push("INVALID_EXTENDED_FINISH");
+  } else if (
+    EXTENDED_SCHEMA_PRODUCT_TYPES.has((product.product_type ?? "").trim().toLowerCase()) &&
+    !product.finish
+  ) {
+    warnings.push("MISSING_EXTENDED_FINISH");
+  }
 
   const validForBrowse = Boolean(
     product.brand?.trim() && product.product_name?.trim() && product.product_type?.trim()
@@ -175,6 +196,8 @@ export function catalogProductToBrowseItem(product: CatalogProduct): MatchedProd
     shade: product.shade_name,
     productType: product.product_type,
     texture: product.texture_type || "Standard",
+    textureCategory: product.texture,
+    finish: product.finish,
     hex: isValidHexColor(product.hex_color) ? product.hex_color : "#D4D4D4",
     deltaE: null,
     matchTier: null,

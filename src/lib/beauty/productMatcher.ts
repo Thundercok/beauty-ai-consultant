@@ -170,6 +170,30 @@ export function ciede2000(
   return Math.sqrt(Math.max(0, termL ** 2 + termC ** 2 + termH ** 2 + rT * termC * termH));
 }
 
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - edge0) / Math.max(edge1 - edge0, 1e-9)));
+  return t * t * (3 - 2 * t);
+}
+
+function lerpLab(
+  a: [number, number, number],
+  b: [number, number, number],
+  t: number
+): [number, number, number] {
+  const clamped = Math.max(0, Math.min(1, t));
+  return [
+    a[0] + (b[0] - a[0]) * clamped,
+    a[1] + (b[1] - a[1]) * clamped,
+    a[2] + (b[2] - a[2]) * clamped,
+  ];
+}
+
+const WEARABLE_ANCHOR_HEX = {
+  warm: { lip: "#C56352", blush: "#E99A83", eyeshadow: "#B89570" },
+  cool: { lip: "#B85C70", blush: "#D98F9D", eyeshadow: "#A18B96" },
+  neutral: { lip: "#BA6B68", blush: "#D99A91", eyeshadow: "#A28B80" },
+} as const;
+
 export function blendTargetColorsLab(
   seasonProbabilities: Record<SeasonName, number>
 ): { lip: string; blush: string; eyeshadow: string } {
@@ -187,57 +211,62 @@ export function blendTargetColorsLab(
     return { lip: "#B76D83", blush: "#D791A4", eyeshadow: "#9C8691" };
   }
 
-  // Do not average unrelated palettes when the photo cannot confidently pick a season.
-  // Mixing warm coral, cool rose, muted earth and deep winter shades drags all three targets
-  // toward dull gray/brown, which is neither a useful try-on color nor a wearable VN daily look.
-  const familyOf = (name: SeasonName) => name.split(" ")[1];
-  const familyWeights = new Map<string, number>();
+  const normalized = entries.map((e) => ({ name: e.name, prob: e.prob / total }));
   let warmWeight = 0;
   let coolWeight = 0;
-  for (const entry of entries) {
+
+  for (const entry of normalized) {
     const palette = SEASON_COLOR_PALETTES[entry.name];
-    familyWeights.set(
-      familyOf(entry.name),
-      (familyWeights.get(familyOf(entry.name)) ?? 0) + entry.prob / total
-    );
-    if (palette.undertone === "warm") warmWeight += entry.prob / total;
-    else coolWeight += entry.prob / total;
+    if (palette.undertone === "warm") warmWeight += entry.prob;
+    else coolWeight += entry.prob;
   }
 
-  const top = entries.reduce((best, entry) => (entry.prob > best.prob ? entry : best));
-  if (top.prob / total >= 0.45) {
-    const p = SEASON_COLOR_PALETTES[top.name];
-    return { lip: p.lip_hex, blush: p.blush_hex, eyeshadow: p.eye_hex };
+  // Smooth C1 confidence weight via normalized Shannon entropy eliminates discontinuous jumps
+  // across warm/cool boundaries while pulling uncertain/lamp-lit posteriors toward wearable anchors.
+  const maxEntropy = Math.log(12);
+  let entropy = 0;
+  for (const entry of normalized) {
+    if (entry.prob > 1e-12) {
+      entropy -= entry.prob * Math.log(entry.prob);
+    }
   }
+  const normalizedEntropy = Math.max(0, Math.min(1, entropy / maxEntropy));
+  const warmPull = Math.max(0, Math.min(1, (warmWeight - 0.5) * 1.4));
+  const coolPull = Math.max(0, Math.min(1, (coolWeight - 0.5) * 1.4));
+  const specificity = 1 - smoothstep(0.42, 0.96, normalizedEntropy);
 
-  const [topFamily, topFamilyWeight] = [...familyWeights.entries()].sort(
-    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0])
-  )[0];
-  if (topFamilyWeight >= 0.6) {
-    const familyEntries = entries.filter((entry) => familyOf(entry.name) === topFamily);
-    const familyTotal = familyEntries.reduce((sum, entry) => sum + entry.prob, 0);
-    const familyTarget = (key: "lip_hex" | "blush_hex" | "eye_hex") => {
-      const lab: [number, number, number] = [0, 0, 0];
-      for (const entry of familyEntries) {
-        const colorLab = hexToLab(SEASON_COLOR_PALETTES[entry.name][key]);
-        const weight = entry.prob / familyTotal;
-        lab[0] += colorLab[0] * weight;
-        lab[1] += colorLab[1] * weight;
-        lab[2] += colorLab[2] * weight;
-      }
-      return rgbToHex(labToRgb(lab));
-    };
-    return { lip: familyTarget("lip_hex"), blush: familyTarget("blush_hex"), eyeshadow: familyTarget("eye_hex") };
-  }
+  const computeSlot = (
+    paletteKey: "lip_hex" | "blush_hex" | "eye_hex",
+    anchorKey: "lip" | "blush" | "eyeshadow"
+  ): string => {
+    const neutralLab = hexToLab(WEARABLE_ANCHOR_HEX.neutral[anchorKey]);
+    const warmLab = hexToLab(WEARABLE_ANCHOR_HEX.warm[anchorKey]);
+    const coolLab = hexToLab(WEARABLE_ANCHOR_HEX.cool[anchorKey]);
 
-  // A broad result gets a simple wearable palette instead of a muddy average of all 12 seasons.
-  if (warmWeight >= 0.7) {
-    return { lip: "#C56352", blush: "#E99A83", eyeshadow: "#B89570" };
-  }
-  if (coolWeight >= 0.7) {
-    return { lip: "#B85C70", blush: "#D98F9D", eyeshadow: "#A18B96" };
-  }
-  return { lip: "#BA6B68", blush: "#D99A91", eyeshadow: "#A28B80" };
+    let anchorLab = neutralLab;
+    if (warmPull > 0) {
+      anchorLab = lerpLab(anchorLab, warmLab, warmPull);
+    }
+    if (coolPull > 0) {
+      anchorLab = lerpLab(anchorLab, coolLab, coolPull);
+    }
+
+    const posteriorLab: [number, number, number] = [0, 0, 0];
+    for (const item of normalized) {
+      const lab = hexToLab(SEASON_COLOR_PALETTES[item.name][paletteKey]);
+      posteriorLab[0] += lab[0] * item.prob;
+      posteriorLab[1] += lab[1] * item.prob;
+      posteriorLab[2] += lab[2] * item.prob;
+    }
+
+    return rgbToHex(labToRgb(lerpLab(anchorLab, posteriorLab, specificity)));
+  };
+
+  return {
+    lip: computeSlot("lip_hex", "lip"),
+    blush: computeSlot("blush_hex", "blush"),
+    eyeshadow: computeSlot("eye_hex", "eyeshadow"),
+  };
 }
 
 /**
@@ -345,6 +374,7 @@ export function matchProducts(
       const productRgb = labToRgb(productLab);
       const renderedRgb = kubelkaMunkLipBlend(substrateRgb, productRgb, {
         textureType: row.texture_type || "standard",
+        texture: row.texture,
       });
       candidateLab = rgbToLab(renderedRgb);
       renderedHex = rgbToHex(renderedRgb);
@@ -373,6 +403,8 @@ export function matchProducts(
       shade: row.shade_name,
       productType: row.product_type,
       texture: row.texture_type || "Standard",
+      textureCategory: row.texture,
+      finish: row.finish,
       hex: row.hex_color,
       renderedHex,
       deltaE: Number(deltaE.toFixed(2)),
@@ -437,6 +469,13 @@ const POPULAR_HOT_BRANDS = new Set([
   "Romand",
   "Clio",
   "3CE",
+  "Fwee",
+  "Laka",
+  "Hince",
+  "Dasique",
+  "Joocyee",
+  "TirTir",
+  "Flower Knows",
   "Dior",
   "YSL",
   "NARS",
@@ -452,7 +491,7 @@ const VN_LOCAL_BRANDS = new Set([
 ]);
 
 const CULT_FAVORITE_PATTERN =
-  /Quốc Dân|Huyền Thoại|Juicy|Lolli|Air Fit|Lip Glow|Perfect Couple|Neo Cushion|Velvet Lip Tint|Baby Skin/i;
+  /Quốc Dân|Huyền Thoại|Juicy|Lolli|Air Fit|Lip Glow|Perfect Couple|Neo Cushion|Velvet Lip Tint|Baby Skin|Pudding Pot|Fruity Glam|Raw Glow|Glasting|Mask Fit|Pro Eye Palette Air|Supermatte/i;
 
 export function scoreMatchedProductsPopularity(
   items: MatchedProduct[],
