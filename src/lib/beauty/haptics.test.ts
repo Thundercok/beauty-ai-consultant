@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { HAPTIC_PATTERNS, triggerHaptic, type HapticPattern } from "./haptics";
+import {
+  HAPTIC_PATTERNS,
+  resolveFlowMilestoneHaptic,
+  triggerHaptic,
+  type HapticPattern,
+} from "./haptics";
 
 test("triggerHaptic invokes navigator vibrate with crisp selection and soft patterns", () => {
   const calls: HapticPattern[] = [];
@@ -68,4 +73,43 @@ test("triggerHaptic fails gracefully without throwing when vibrate rejects or is
   });
   assert.equal(desktopRes.triggered, false);
   assert.equal(desktopRes.channel, "none");
+});
+
+test("resolveFlowMilestoneHaptic fires gentle step_complete and journey_complete patterns once per 3-step loop", () => {
+  const toVerdict = resolveFlowMilestoneHaptic({
+    fromStep: "photo",
+    toStep: "verdict",
+    hasReport: true,
+    visitedVerdict: false,
+    journeyCompletedForPortrait: false,
+  });
+  assert.equal(toVerdict.style, "step_complete");
+  assert.equal(toVerdict.completesThreeStepFlow, false);
+
+  const toStudioFirstTime = resolveFlowMilestoneHaptic({
+    fromStep: "verdict",
+    toStep: "studio",
+    hasReport: true,
+    visitedVerdict: true,
+    journeyCompletedForPortrait: false,
+  });
+  assert.equal(toStudioFirstTime.style, "journey_complete");
+  assert.equal(toStudioFirstTime.completesThreeStepFlow, true);
+
+  const toStudioAgain = resolveFlowMilestoneHaptic({
+    fromStep: "verdict",
+    toStep: "studio",
+    hasReport: true,
+    visitedVerdict: true,
+    journeyCompletedForPortrait: true,
+  });
+  assert.equal(toStudioAgain.style, "selection");
+  assert.equal(toStudioAgain.completesThreeStepFlow, false);
+
+  const res = triggerHaptic("journey_complete", {
+    prefersReducedMotion: false,
+    vibrate: () => true,
+  });
+  assert.equal(res.triggered, true);
+  assert.deepEqual(res.pattern, HAPTIC_PATTERNS.journey_complete);
 });

@@ -11,6 +11,7 @@ import {
   hasActiveVirtualMakeup,
   type VirtualMakeupOptions,
 } from "../lib/beauty/virtualMakeup";
+import type { FaceViewportTransform } from "../lib/beauty/faceSpotlight";
 import type { ConsultationReport, FaceLandmarksBox } from "../lib/beauty/types";
 import { PortraitSkeleton } from "./AnalysisSkeleton";
 
@@ -25,6 +26,7 @@ interface PortraitCanvasProps {
   virtualMakeup?: VirtualMakeupOptions;
   zoomToLips?: boolean;
   fit?: "contain" | "cover";
+  viewportTransform?: FaceViewportTransform | null;
   className?: string;
   containerClassName?: string;
 }
@@ -193,6 +195,7 @@ export const PortraitCanvas: React.FC<PortraitCanvasProps> = React.memo(({
   virtualMakeup,
   zoomToLips = false,
   fit = "contain",
+  viewportTransform = null,
   className = "",
   containerClassName = "bg-zinc-100",
 }) => {
@@ -329,6 +332,30 @@ export const PortraitCanvas: React.FC<PortraitCanvasProps> = React.memo(({
   const originY = `${Math.round((cachedLipMask?.centerYNorm ?? 0.58) * 100)}%`;
   const renderedMeshPoints = meshPreview ? (report.neuralLandmarks?.length ?? 0) : 0;
 
+  if (viewportTransform) {
+    return (
+      <div className={`relative w-full h-full overflow-hidden ${containerClassName}`}>
+        <canvas
+          ref={canvasRef}
+          data-testid="portrait-canvas"
+          data-mesh-active={meshPreview ? "true" : "false"}
+          data-mesh-points={renderedMeshPoints}
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            width: `${(report.width * viewportTransform.scale).toFixed(2)}px`,
+            height: `${(report.height * viewportTransform.scale).toFixed(2)}px`,
+            maxWidth: "none",
+            transform: `translate3d(${viewportTransform.offsetX.toFixed(2)}px, ${viewportTransform.offsetY.toFixed(2)}px, 0)`,
+          }}
+          className={`block will-change-transform ${className}`}
+          aria-label="Chân dung phân tích tông da và thử son"
+        />
+      </div>
+    );
+  }
+
   return (
     <div className={`w-full flex items-center justify-center overflow-hidden ${containerClassName}`}>
       <canvas
@@ -349,7 +376,7 @@ export const PortraitCanvas: React.FC<PortraitCanvasProps> = React.memo(({
         }
         className={
           fit === "cover"
-            ? `block w-full h-full object-cover object-top transition-transform duration-300 ease-out will-change-transform ${className}`
+            ? `block w-full h-full object-cover object-center transition-transform duration-300 ease-out will-change-transform ${className}`
             : `block max-w-full w-auto h-auto transition-transform duration-300 ease-out will-change-transform ${className}`
         }
         aria-label="Chân dung phân tích tông da và thử son"
