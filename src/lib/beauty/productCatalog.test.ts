@@ -22,12 +22,24 @@ test("bundled product_database.csv uses extended schema with valid texture and f
   const parsed = parseProductCatalogCsvWithDiagnostics(raw);
 
   assert.equal(parsed.schemaVersion, "extended");
-  assert.equal(parsed.products.length, 312);
+  assert.equal(parsed.products.length, 465);
   assert.equal(parsed.warnings.length, 0);
 
   const summary = validateCatalog(parsed.products);
   assert.equal(summary.errorCount, 0);
-  assert.equal(summary.warningCount, 0);
+  // Imported medium/deep foundation rows leave best_seasons (and some undertones) blank on
+  // purpose rather than guessing (data/product_database_notes.md). No other warning is allowed.
+  const ALLOWED_METADATA_WARNINGS = new Set(["UNKNOWN_BEST_SEASONS", "UNKNOWN_UNDERTONE"]);
+  summary.records.forEach((record, i) => {
+    for (const warning of record.warnings) {
+      const product = parsed.products[i];
+      assert.ok(
+        ALLOWED_METADATA_WARNINGS.has(warning) && product.product_type === "foundation",
+        `Unexpected ${warning} on ${product.brand} ${product.product_name}`
+      );
+    }
+  });
+  assert.equal(summary.warningCount, 208);
 
   const colorMakeup = parsed.products.filter((p) =>
     EXTENDED_SCHEMA_PRODUCT_TYPES.has(p.product_type)

@@ -23,7 +23,18 @@ function verifyCatalogIntegrity(): void {
 
   const summary = validateCatalog(parsed.products);
   assert.equal(summary.errorCount, 0, `Catalog validation errors: ${summary.errorCount}`);
-  assert.equal(summary.warningCount, 0, `Catalog validation warnings: ${summary.warningCount}`);
+  // Foundation rows may leave best_seasons/undertone blank rather than guess
+  // (data/product_database_notes.md); the matcher treats blanks as "unknown". Anything else fails.
+  const allowedMetadataWarnings = new Set(["UNKNOWN_BEST_SEASONS", "UNKNOWN_UNDERTONE"]);
+  summary.records.forEach((record, i) => {
+    const product = parsed.products[i];
+    for (const warning of record.warnings) {
+      assert.ok(
+        allowedMetadataWarnings.has(warning) && product.product_type === "foundation",
+        `Catalog validation warning ${warning} on ${product.brand} ${product.product_name}`
+      );
+    }
+  });
   assert.equal(summary.duplicateKeys.length, 0, "Catalog contains duplicate product+shade rows");
 
   for (const product of parsed.products) {
@@ -38,7 +49,7 @@ function verifyCatalogIntegrity(): void {
     );
   }
   console.log(
-    `[verify] Catalog OK: ${summary.totalRecords} products, schema=${parsed.schemaVersion}, 0 errors, 0 warnings`
+    `[verify] Catalog OK: ${summary.totalRecords} products, schema=${parsed.schemaVersion}, 0 errors, ${summary.warningCount} allowed metadata warnings`
   );
 }
 
