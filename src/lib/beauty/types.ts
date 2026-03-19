@@ -123,34 +123,6 @@ export interface WhiteBalanceDiagnostics {
   lightingCondition?: LightingConditionLabel;
 }
 
-export interface VnBeautyLabTransform {
-  /** Raw Bradford D65 measured skin CIELAB [L*, a*, b*] prior to Vietnamese beauty calibration. */
-  rawLab: [number, number, number];
-  /** Transformed CIELAB [L*, a*, b*] calibrated for brighter, cleaner-saturation Vietnamese beauty ideals. */
-  adjustedLab: [number, number, number];
-  rawHex: string;
-  adjustedHex: string;
-  rawChroma: number;
-  adjustedChroma: number;
-  rawHueDeg: number;
-  adjustedHueDeg: number;
-  rawItaDeg: number;
-  adjustedItaDeg: number;
-  /** Signed shifts applied in CIELAB / CIELCh space. */
-  deltaL: number;
-  deltaA: number;
-  deltaB: number;
-  deltaChroma: number;
-  /** Clinical perceptual sallowness index (0.42*b* - 0.20*L*) before vs after transform. */
-  sallownessBefore: number;
-  sallownessAfter: number;
-  /** Relative reduction in excess yellow-dullness perception (%). */
-  sallowReductionPct: number;
-  /** True when the transformed CIELAB point required gamut pullback to stay strictly inside sRGB. */
-  gamutClamped: boolean;
-  profileId: "vn_luminous_fresh_v1";
-}
-
 export interface SkinMetrics {
   /** Individual Typology Angle (colorimetric descriptor); not a Fitzpatrick phototype. */
   ITA_deg: number;
@@ -163,8 +135,6 @@ export interface SkinMetrics {
   Hemoglobin_index: number;
   sampleCount: number;
   method: string;
-  /** Vietnamese beauty-ideal CIELAB lightness (L*), yellow-blue (b*), and chroma (C*ab) transformation. */
-  vnBeautyTransform?: VnBeautyLabTransform;
 }
 
 export interface LipMetrics {
