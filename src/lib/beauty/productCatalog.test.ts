@@ -22,7 +22,7 @@ test("bundled product_database.csv uses extended schema with valid texture and f
   const parsed = parseProductCatalogCsvWithDiagnostics(raw);
 
   assert.equal(parsed.schemaVersion, "extended");
-  assert.equal(parsed.products.length, 465);
+  assert.equal(parsed.products.length, 495);
   assert.equal(parsed.warnings.length, 0);
 
   const summary = validateCatalog(parsed.products);

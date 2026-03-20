@@ -51,6 +51,7 @@ const UNDER_200K_BRANDS = new Set([
   "Kissme",
   "L'Oreal",
   "Joocyee",
+  "Etude",
 ]);
 
 const MID_200_350K_BRANDS = new Set([
@@ -70,6 +71,9 @@ const MID_200_350K_BRANDS = new Set([
   "Hince",
   "Dasique",
   "Flower Knows",
+  "Amuse",
+  "Muzigae Mansion",
+  "Wakemake",
 ]);
 
 const LUXURY_BRANDS = new Set([
@@ -254,7 +258,7 @@ export function estimateProductPriceVn(
     };
   }
 
-  if (b === "Dasique") {
+  if (b === "Dasique" || b === "Wakemake") {
     if (t === "eyeshadow" || nameLower.includes("palette")) {
       return {
         tier: "luxury_350k_plus",

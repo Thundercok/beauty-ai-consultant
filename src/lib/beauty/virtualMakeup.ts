@@ -1,4 +1,4 @@
-import { hexToRgb, linearChannelToSrgb, srgbChannelToLinear } from "./bradfordCat";
+import { hexToRgb, linearChannelToSrgb, rgbToHex, srgbChannelToLinear } from "./bradfordCat";
 import type { SideBias } from "./facialSymmetry";
 import { kubelkaMunkLipBlend } from "./kubelkaMunk";
 import { fillPolygonMask } from "./neuralLandmarks";
@@ -57,6 +57,9 @@ export interface CachedLipMask {
   centerYNorm: number;
 }
 
+export type BlushPlacementId = "cheekbone" | "apple" | "sunkissed" | "temple_drape";
+export type EyelinerStyleId = "none" | "natural" | "puppy" | "winged";
+
 export interface VirtualMakeupOptions {
   lipHex?: string;
   lipTexture?: string;
@@ -65,6 +68,7 @@ export interface VirtualMakeupOptions {
   blushHex?: string;
   blushIntensity?: number;
   blushEnabled?: boolean;
+  blushPlacement?: BlushPlacementId;
   blushLiftSide?: SideBias;
   /** Corrective optical brow grooming & subtle lift on lower brow */
   browEnabled?: boolean;
@@ -84,6 +88,10 @@ export interface VirtualMakeupOptions {
   eyeshadowHex?: string;
   eyeshadowIntensity?: number;
   droopingEyeSide?: SideBias;
+  /** Upper-lash eyeliner presets (tightline, puppy, winged) */
+  eyelinerStyle?: EyelinerStyleId;
+  eyelinerHex?: string;
+  eyelinerIntensity?: number;
   /** Virtual hairstyle cut & hair-color try-on */
   hairstyle?: VirtualHairstyleOptions;
   hairMask?: Uint8Array;
@@ -103,8 +111,27 @@ export function hasActiveVirtualMakeup(options?: VirtualMakeupOptions): boolean 
       options.browEnabled ||
       options.contourEnabled ||
       options.eyeshadowEnabled ||
+      (options.eyelinerStyle && options.eyelinerStyle !== "none") ||
       hasActiveVirtualHairstyle(options.hairstyle)
   );
+}
+
+/**
+ * Mixes two lipstick pigment hex codes in linear-light optical space.
+ * ratioB=0 returns hexA; ratioB=1 returns hexB; 0.5 gives an even blend.
+ */
+export function mixLipstickPigmentHex(hexA: string, hexB: string, ratioB = 0.5): string {
+  const t = Math.max(0, Math.min(1, Number.isFinite(ratioB) ? ratioB : 0.5));
+  const a = hexToRgb(hexA);
+  const b = hexToRgb(hexB);
+  const rLin = srgbChannelToLinear(a[0]) * (1 - t) + srgbChannelToLinear(b[0]) * t;
+  const gLin = srgbChannelToLinear(a[1]) * (1 - t) + srgbChannelToLinear(b[1]) * t;
+  const bLin = srgbChannelToLinear(a[2]) * (1 - t) + srgbChannelToLinear(b[2]) * t;
+  return rgbToHex([
+    Math.max(0, Math.min(255, Math.round(linearChannelToSrgb(rLin)))),
+    Math.max(0, Math.min(255, Math.round(linearChannelToSrgb(gLin)))),
+    Math.max(0, Math.min(255, Math.round(linearChannelToSrgb(bLin)))),
+  ]);
 }
 
 /**
@@ -708,7 +735,133 @@ export function applyVirtualMakeupToRgba(
   }
 
   // ---------------------------------------------------------------------------
-  // 4. Anatomically Sculpted Cheekbone Blush (elliptical Gaussian + optional lift)
+  // 3b. Tapered Upper-Lash Eyeliner Presets (strictly excludes iris & sclera)
+  // ---------------------------------------------------------------------------
+  if (options.eyelinerStyle && options.eyelinerStyle !== "none" && hasLms && landmarks) {
+    const elRgb = hexToRgb(options.eyelinerHex ?? "#241C1A");
+    const elLinR = srgbChannelToLinear(elRgb[0]);
+    const elLinG = srgbChannelToLinear(elRgb[1]);
+    const elLinB = srgbChannelToLinear(elRgb[2]);
+    const elStrength = Math.max(0.15, Math.min(0.92, options.eyelinerIntensity ?? 0.78));
+    const elStyle = options.eyelinerStyle;
+
+    const eyeExcludeMask = new Uint8Array(width * height);
+    const markOpening = (indices: number[]) => {
+      const pts: Array<[number, number]> = indices.map((i) => [
+        Math.min(width - 1, Math.max(0, landmarks[i][0])),
+        Math.min(height - 1, Math.max(0, landmarks[i][1])),
+      ]);
+      fillPolygonMask(eyeExcludeMask, width, height, pts, 1);
+    };
+    markOpening(LEFT_EYE_OPENING);
+    markOpening(RIGHT_EYE_OPENING);
+
+    const drawTaperedEyeliner = (upperLid: number[], isLeft: boolean) => {
+      // Order from inner corner to outer corner
+      const ordered = isLeft ? [...upperLid].reverse() : [...upperLid];
+      const innerLm = landmarks[ordered[0]];
+      const outerLm = landmarks[ordered[ordered.length - 1]];
+      const eyeW = Math.max(8, Math.hypot(outerLm[0] - innerLm[0], outerLm[1] - innerLm[1]));
+      const outDirX = (outerLm[0] - innerLm[0]) / eyeW;
+      const outDirY = (outerLm[1] - innerLm[1]) / eyeW;
+      const baseRadius = Math.max(1.15, eyeW * (elStyle === "natural" ? 0.044 : 0.056));
+      const lashLiftY = Math.max(0.85, eyeW * 0.026);
+
+      const pts: Array<{ x: number; y: number; r: number }> = ordered.map((idx, pos) => {
+        const t = pos / Math.max(1, ordered.length - 1);
+        const lm = landmarks[idx];
+        const radiusScale = 0.55 + t * (elStyle === "natural" ? 0.45 : 0.65);
+        return {
+          x: lm[0],
+          y: lm[1] - lashLiftY,
+          r: baseRadius * radiusScale,
+        };
+      });
+
+      if (elStyle === "puppy") {
+        pts.push({
+          x: outerLm[0] + outDirX * eyeW * 0.14,
+          y: outerLm[1] - lashLiftY * 0.4 + outDirY * eyeW * 0.06 + eyeW * 0.055,
+          r: baseRadius * 0.42,
+        });
+      } else if (elStyle === "winged") {
+        pts.push({
+          x: outerLm[0] + outDirX * eyeW * 0.08,
+          y: outerLm[1] - lashLiftY - eyeW * 0.02,
+          r: baseRadius * 0.95,
+        });
+        pts.push({
+          x: outerLm[0] + outDirX * eyeW * 0.21,
+          y: outerLm[1] - lashLiftY - eyeW * 0.095,
+          r: baseRadius * 0.36,
+        });
+      }
+
+      let minX = width - 1;
+      let maxX = 0;
+      let minY = height - 1;
+      let maxY = 0;
+      for (const p of pts) {
+        minX = Math.min(minX, p.x);
+        maxX = Math.max(maxX, p.x);
+        minY = Math.min(minY, p.y);
+        maxY = Math.max(maxY, p.y);
+      }
+
+      const pad = Math.ceil(baseRadius * 2.2);
+      const x0 = Math.max(0, Math.floor(minX - pad));
+      const x1 = Math.min(width - 1, Math.ceil(maxX + pad));
+      const y0 = Math.max(0, Math.floor(minY - pad));
+      const y1 = Math.min(height - 1, Math.ceil(maxY + pad));
+
+      for (let y = y0; y <= y1; y++) {
+        const row = y * width;
+        for (let x = x0; x <= x1; x++) {
+          const pIdx = row + x;
+          if (eyeExcludeMask[pIdx] === 1) continue;
+
+          let bestAlpha = 0;
+          for (let i = 0; i < pts.length - 1; i++) {
+            const a = pts[i];
+            const b = pts[i + 1];
+            const vx = b.x - a.x;
+            const vy = b.y - a.y;
+            const lenSq = vx * vx + vy * vy;
+            const t = lenSq > 1e-6 ? Math.max(0, Math.min(1, ((x - a.x) * vx + (y - a.y) * vy) / lenSq)) : 0;
+            const cx = a.x + t * vx;
+            const cy = a.y + t * vy;
+            const rSeg = a.r + t * (b.r - a.r);
+            const d2 = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+            const maxD2 = rSeg * rSeg * 2.3;
+            if (d2 <= maxD2) {
+              const sigma2 = 2 * (rSeg * 0.58) * (rSeg * 0.58);
+              const falloff = Math.exp(-d2 / sigma2) * Math.max(0, 1 - d2 / maxD2);
+              if (falloff > bestAlpha) bestAlpha = falloff;
+            }
+          }
+
+          if (bestAlpha <= 0.015) continue;
+          const alpha = Math.min(0.9, bestAlpha * elStrength);
+          const o = pIdx * 4;
+          const sr = srgbChannelToLinear(out[o]);
+          const sg = srgbChannelToLinear(out[o + 1]);
+          const sb = srgbChannelToLinear(out[o + 2]);
+          const tr = sr * 0.16 + elLinR * 0.84;
+          const tg = sg * 0.16 + elLinG * 0.84;
+          const tb = sb * 0.16 + elLinB * 0.84;
+          out[o] = clampByte(linearChannelToSrgb(sr * (1 - alpha) + tr * alpha));
+          out[o + 1] = clampByte(linearChannelToSrgb(sg * (1 - alpha) + tg * alpha));
+          out[o + 2] = clampByte(linearChannelToSrgb(sb * (1 - alpha) + tb * alpha));
+        }
+      }
+    };
+
+    drawTaperedEyeliner(LEFT_UPPER_LID, true);
+    drawTaperedEyeliner(RIGHT_UPPER_LID, false);
+  }
+
+  // ---------------------------------------------------------------------------
+  // 4. Anatomically Sculpted Blush (cheekbone, apple, sunkissed W, temple drape)
   // ---------------------------------------------------------------------------
   if (options.blushEnabled && options.blushHex) {
     const blushRgb = hexToRgb(options.blushHex);
@@ -716,13 +869,24 @@ export function applyVirtualMakeupToRgba(
     const blushLinG = srgbChannelToLinear(blushRgb[1]);
     const blushLinB = srgbChannelToLinear(blushRgb[2]);
     const intensity = Math.max(0, Math.min(0.48, options.blushIntensity ?? 0.26));
+    const placement = options.blushPlacement ?? "cheekbone";
+
     if (intensity > 0.005) {
-      const liftAngleDeg =
+      const defaultLiftDeg =
         options.faceShape === "Round" || options.faceShape === "Square"
           ? 24
           : options.faceShape === "Oblong"
             ? 8
             : 16;
+
+      const liftAngleDeg =
+        placement === "apple"
+          ? 6
+          : placement === "sunkissed"
+            ? -3
+            : placement === "temple_drape"
+              ? 28
+              : defaultLiftDeg;
 
       interface CheekEllipse {
         cx: number;
@@ -731,6 +895,7 @@ export function applyVirtualMakeupToRgba(
         ry: number;
         cosA: number;
         sinA: number;
+        intensityScale?: number;
       }
 
       const cheeks: CheekEllipse[] = [];
@@ -742,17 +907,48 @@ export function applyVirtualMakeupToRgba(
         const rOuter = landmarks[352] ?? landmarks[345];
 
         const cheekSpan = Math.hypot(rInner[0] - lInner[0], rInner[1] - lInner[1]);
-        const rx = Math.max(14, cheekSpan * 0.34);
-        const ry = Math.max(10, rx * 0.66);
+        const baseRx = Math.max(14, cheekSpan * 0.34);
+        const rx =
+          placement === "apple"
+            ? baseRx * 0.88
+            : placement === "temple_drape"
+              ? baseRx * 1.08
+              : baseRx;
+        const ry =
+          placement === "apple"
+            ? Math.max(11, rx * 0.86)
+            : placement === "sunkissed"
+              ? Math.max(9, rx * 0.58)
+              : placement === "temple_drape"
+                ? Math.max(9, rx * 0.54)
+                : Math.max(10, rx * 0.66);
 
         const baseAngleRad = (liftAngleDeg * Math.PI) / 180;
         const lLift = options.blushLiftSide === "left" ? -height * 0.009 : 0;
         const rLift = options.blushLiftSide === "right" ? -height * 0.009 : 0;
 
-        const lCx = lInner[0] * 0.56 + lOuter[0] * 0.44;
-        const lCy = lInner[1] * 0.56 + lOuter[1] * 0.44 + height * 0.006 + lLift;
-        const rCx = rInner[0] * 0.56 + rOuter[0] * 0.44;
-        const rCy = rInner[1] * 0.56 + rOuter[1] * 0.44 + height * 0.006 + rLift;
+        const innerWeight =
+          placement === "apple"
+            ? 0.72
+            : placement === "sunkissed"
+              ? 0.64
+              : placement === "temple_drape"
+                ? 0.32
+                : 0.56;
+        const outerWeight = 1 - innerWeight;
+        const yOffsetNorm =
+          placement === "apple"
+            ? 0.013
+            : placement === "sunkissed"
+              ? -0.012
+              : placement === "temple_drape"
+                ? -0.018
+                : 0.006;
+
+        const lCx = lInner[0] * innerWeight + lOuter[0] * outerWeight;
+        const lCy = lInner[1] * innerWeight + lOuter[1] * outerWeight + height * yOffsetNorm + lLift;
+        const rCx = rInner[0] * innerWeight + rOuter[0] * outerWeight;
+        const rCy = rInner[1] * innerWeight + rOuter[1] * outerWeight + height * yOffsetNorm + rLift;
 
         cheeks.push(
           {
@@ -772,12 +968,43 @@ export function applyVirtualMakeupToRgba(
             sinA: Math.sin(-baseAngleRad),
           }
         );
+
+        if (placement === "sunkissed") {
+          const bridge = landmarks[195] ?? landmarks[197] ?? landmarks[6];
+          const bridgeRx = Math.max(8, cheekSpan * 0.23);
+          cheeks.push({
+            cx: bridge[0],
+            cy: bridge[1] + height * 0.004,
+            rx: bridgeRx,
+            ry: Math.max(4, bridgeRx * 0.44),
+            cosA: 1,
+            sinA: 0,
+            intensityScale: 0.56,
+          });
+        }
       } else {
         const cx = box.centerX * width;
-        const cy = (box.centerY + box.faceHeight * 0.05) * height;
-        const offset = box.faceWidth * width * 0.27;
-        const rx = Math.max(14, box.faceWidth * width * 0.22);
-        const ry = Math.max(10, rx * 0.68);
+        const yShift =
+          placement === "apple"
+            ? 0.065
+            : placement === "sunkissed"
+              ? 0.025
+              : placement === "temple_drape"
+                ? 0.018
+                : 0.05;
+        const cy = (box.centerY + box.faceHeight * yShift) * height;
+        const offsetMult =
+          placement === "apple"
+            ? 0.22
+            : placement === "temple_drape"
+              ? 0.31
+              : 0.27;
+        const offset = box.faceWidth * width * offsetMult;
+        const rx = Math.max(14, box.faceWidth * width * (placement === "apple" ? 0.19 : 0.22));
+        const ry = Math.max(
+          9,
+          rx * (placement === "apple" ? 0.86 : placement === "temple_drape" ? 0.54 : 0.68)
+        );
         const angleRad = (liftAngleDeg * Math.PI) / 180;
         cheeks.push(
           {
@@ -797,6 +1024,18 @@ export function applyVirtualMakeupToRgba(
             sinA: Math.sin(-angleRad),
           }
         );
+        if (placement === "sunkissed") {
+          const bridgeRx = Math.max(7, box.faceWidth * width * 0.11);
+          cheeks.push({
+            cx,
+            cy: cy - height * 0.01,
+            rx: bridgeRx,
+            ry: Math.max(4, bridgeRx * 0.45),
+            cosA: 1,
+            sinA: 0,
+            intensityScale: 0.56,
+          });
+        }
       }
 
       for (const cheek of cheeks) {
@@ -805,6 +1044,7 @@ export function applyVirtualMakeupToRgba(
         const x1 = Math.min(width - 1, Math.ceil(cheek.cx + bound));
         const y0 = Math.max(0, Math.floor(cheek.cy - bound));
         const y1 = Math.min(height - 1, Math.ceil(cheek.cy + bound));
+        const scale = cheek.intensityScale ?? 1;
 
         for (let y = y0; y <= y1; y++) {
           const dy = y - cheek.cy;
@@ -819,7 +1059,7 @@ export function applyVirtualMakeupToRgba(
             if (normD2 > 1.0) continue;
 
             const falloff = Math.exp(-normD2 * 2.45) * (1 - normD2);
-            const alpha = intensity * falloff * 1.35;
+            const alpha = intensity * scale * falloff * 1.35;
             if (alpha <= 0.002) continue;
 
             const o = pIdx * 4;
