@@ -5,22 +5,23 @@
     --font-display: "Playfair Display", Georgia, "Times New Roman", serif;
     --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-    --bg-canvas: #FAF7F2;
-    --bg-surface: #F3EEE6;
+    --bg-canvas: #F5F4F0;
+    --bg-surface: #ECEAE4;
     --bg-card: #FFFFFF;
-    --border-hairline: #E6DFD3;
-    --text-primary: #1F1B18;
-    --text-muted: #746A61;
-    --accent-primary: #A64B3E;
-    --accent-hover: #8D3D32;
-    --accent-soft: #F6EAE7;
+    --border-ink: #0D0D0D;
+    --border-hairline: #D4D1C7;
+    --text-primary: #0D0D0D;
+    --text-muted: #52524E;
+    --accent-primary: #E11D2E;
+    --accent-hover: #BE1224;
+    --accent-soft: #FDECEE;
     /* Legacy token aliases preserved for diagnostics views */
-    --studio-canvas: #FAF7F2;
-    --studio-surface: #F3EEE6;
-    --studio-border: #E6DFD3;
-    --studio-ink: #1F1B18;
-    --studio-muted: #746A61;
-    --studio-signal: #A64B3E;
+    --studio-canvas: #F5F4F0;
+    --studio-surface: #ECEAE4;
+    --studio-border: #D4D1C7;
+    --studio-ink: #0D0D0D;
+    --studio-muted: #52524E;
+    --studio-signal: #E11D2E;
   }
 
   html {
@@ -33,7 +34,7 @@
 
   h1, h2 {
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
     text-wrap: balance;
   }
 
@@ -54,13 +55,13 @@
 
 .font-editorial {
   font-family: var(--font-display);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
 }
 
 .metric-display {
   font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   line-height: 1.05;
 }
 
@@ -72,11 +73,47 @@
 }
 
 .metric-label {
-  font-family: var(--font-sans);
+  font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 500;
   color: var(--text-muted);
-  letter-spacing: 0.02em;
+  letter-spacing: 0.04em;
+}
+
+/* Editorial Print Zine: razor-sharp corners, crisp 1px–1.5px ink rules, zero cartoonish drop shadows */
+.zine-card {
+  background-color: #FFFFFF;
+  border: 1px solid #0D0D0D;
+  box-shadow: none;
+}
+
+.zine-shadow-lg {
+  box-shadow: 0 1px 2px rgba(13, 13, 13, 0.06);
+}
+
+.zine-shadow {
+  box-shadow: 0 1px 2px rgba(13, 13, 13, 0.05);
+}
+
+.zine-shadow-md {
+  box-shadow: none;
+}
+
+.zine-shadow-sm {
+  box-shadow: none;
+}
+
+.zine-shadow-red {
+  box-shadow: none;
+}
+
+.zine-press {
+  transition: transform 110ms cubic-bezier(0.16, 1, 0.3, 1), background-color 140ms ease, color 140ms ease, border-color 140ms ease, opacity 140ms ease;
+}
+
+.zine-press:active {
+  transform: translateY(1px);
+  opacity: 0.92;
 }
 
 @keyframes beauty-shimmer-sweep {
@@ -91,7 +128,7 @@
 @keyframes beauty-view-enter {
   0% {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(3px);
   }
   100% {
     opacity: 1;
@@ -99,35 +136,56 @@
   }
 }
 
-@keyframes beauty-progress-sheen {
+@keyframes asymmetry-zone-pulse {
   0% {
-    transform: translateX(-100%);
+    transform: scale(0.92);
+    opacity: 0.72;
+  }
+  70% {
+    transform: scale(1.48);
+    opacity: 0;
   }
   100% {
-    transform: translateX(200%);
+    transform: scale(1.48);
+    opacity: 0;
   }
 }
 
-@keyframes asymmetry-zone-pulse {
+/* Crisp single-direction hard-edge scan pass (zero blur, zero neon glow, compositor-only) */
+@keyframes editorial-scan-pass {
   0% {
-    transform: scale(0.88);
-    opacity: 0.78;
-  }
-  70% {
-    transform: scale(1.62);
+    transform: translate3d(0, -100%, 0);
     opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  86% {
+    transform: translate3d(0, 100%, 0);
+    opacity: 1;
   }
   100% {
-    transform: scale(1.62);
+    transform: translate3d(0, 100%, 0);
     opacity: 0;
+  }
+}
+
+/* Crisp editorial stepped cadence for active scan step indicator (no soft breathing pulse) */
+@keyframes editorial-step-cadence {
+  0%, 49% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0.35;
   }
 }
 
 @layer utilities {
+
   .skeleton-shimmer {
     position: relative;
     overflow: hidden;
-    background-color: #EFE9DF;
+    background-color: #E7E5DE;
   }
 
   .skeleton-shimmer::after {
@@ -138,19 +196,25 @@
     background: linear-gradient(
       90deg,
       rgba(255, 255, 255, 0) 0%,
-      rgba(255, 255, 255, 0.72) 50%,
+      rgba(255, 255, 255, 0.75) 50%,
       rgba(255, 255, 255, 0) 100%
     );
-    animation: beauty-shimmer-sweep 1.5s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    animation: beauty-shimmer-sweep 1.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
     will-change: transform;
   }
 
   .animate-view-enter {
-    animation: beauty-view-enter 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: beauty-view-enter 140ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 
-  .animate-progress-sheen {
-    animation: beauty-progress-sheen 1.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  .animate-editorial-scan {
+    animation: editorial-scan-pass 1.35s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    will-change: transform, opacity;
+  }
+
+  .animate-editorial-cadence {
+    animation: editorial-step-cadence 760ms steps(2, end) infinite;
+    will-change: opacity;
   }
 
   .asymmetry-pulse-ring {
@@ -170,21 +234,21 @@
   .asymmetry-hotspot-visual {
     transform-box: fill-box;
     transform-origin: center;
-    transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .asymmetry-hotspot-group:hover .asymmetry-hotspot-visual,
   .asymmetry-hotspot-group:focus-visible .asymmetry-hotspot-visual,
   .asymmetry-hotspot-group[data-hovered="true"] .asymmetry-hotspot-visual {
-    transform: scale(1.18);
+    transform: scale(1.12);
   }
 
   .asymmetry-hotspot-group[data-active="true"] .asymmetry-hotspot-visual {
-    transform: scale(1.1);
+    transform: scale(1.06);
   }
 
   .asymmetry-hotspot-group[data-hovered="true"][data-active="true"] .asymmetry-hotspot-visual {
-    transform: scale(1.2);
+    transform: scale(1.14);
   }
 
   .no-scrollbar {
@@ -199,13 +263,15 @@
   @media (prefers-reduced-motion: reduce) {
     .skeleton-shimmer::after,
     .animate-view-enter,
-    .animate-progress-sheen,
+    .animate-editorial-scan,
+    .animate-editorial-cadence,
     .asymmetry-pulse-ring,
     .asymmetry-pulse-ring-delayed {
       animation: none;
     }
 
-    .asymmetry-hotspot-visual {
+    .asymmetry-hotspot-visual,
+    .zine-press {
       transition: none;
     }
   }

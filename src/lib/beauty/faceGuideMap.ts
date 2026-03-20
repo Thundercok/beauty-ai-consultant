@@ -4,6 +4,7 @@ import type {
   ConsultationReport,
   FaceLandmarksBox,
   FaceShapeName,
+  ForeheadHairlineBoundary,
   SeasonClassification,
 } from "./types";
 
@@ -292,8 +293,18 @@ export function buildFaceGuideGeometry(params: {
   faceShape: FaceShapeName;
   undertone: SeasonClassification["undertone"];
   blendedTargets?: { lip: string; blush: string; eyeshadow: string };
+  foreheadHairline?: ForeheadHairlineBoundary | null;
 }): FaceGuideGeometry {
-  const { width, height, neuralLandmarks: lm, box, faceShape, undertone, blendedTargets } = params;
+  const {
+    width,
+    height,
+    neuralLandmarks: lm,
+    box,
+    faceShape,
+    undertone,
+    blendedTargets,
+    foreheadHairline = null,
+  } = params;
   const colors = getZonePaletteColors(undertone, blendedTargets);
   const hasNeural = Boolean(lm && lm.length >= 468);
 
@@ -462,11 +473,14 @@ export function buildFaceGuideGeometry(params: {
 
   const strokeUnit = Math.max(1.8, faceW * 0.015);
 
-  // 1. Hair & Bangs Framing Guide (graceful S-curve curtain bangs draping past cheekbones/jaw)
+  // 1. Hair & Bangs Framing Guide anchored strictly at the separated hairline (never bare forehead skin)
   const hairStrokes: GuideStrokePath[] = [];
   const hairDots: GuideDot[] = [];
-  const hairlineY = Math.max(6, foreheadTop.y - faceH * 0.09);
-  const crownLiftY = Math.max(4, foreheadTop.y - faceH * 0.18);
+  const hairlineY = Math.max(
+    6,
+    foreheadHairline ? Math.min(foreheadHairline.hairlineY, foreheadTop.y) : foreheadTop.y - faceH * 0.09
+  );
+  const crownLiftY = Math.max(4, hairlineY - faceH * 0.09);
   const partX = faceShape === "Round" || faceShape === "Square" ? cx - faceW * 0.1 : cx;
 
   const leftBangMid = { x: leftCheekOuter.x - faceW * 0.01, y: leftCheekOuter.y - faceH * 0.04 };
@@ -1049,8 +1063,8 @@ export function buildFaceGuideGeometry(params: {
 
   const pins: Record<FaceGuideZoneId, Point2D> = {
     hair: {
-      x: lerpPt(foreheadTop, leftTemple, 0.72).x,
-      y: Math.max(height * 0.14, foreheadTop.y + faceH * 0.03),
+      x: Math.max(width * 0.08, leftCheekOuter.x - faceW * 0.09),
+      y: Math.max(height * 0.12, hairlineY),
     },
     eyes: {
       x: rightEyeOuter.x + rightEyeW * 0.28,

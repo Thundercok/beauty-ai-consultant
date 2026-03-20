@@ -73,19 +73,19 @@ export const SavedDrawer: React.FC<SavedDrawerProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Bộ sưu tập đã lưu và tùy chọn"
-      className="fixed inset-0 z-50 bg-[#1F1B18]/45 backdrop-blur-xs flex justify-end"
+      className="fixed inset-0 z-50 bg-[#0D0D0D]/55 flex justify-end"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-[440px] h-full bg-[#FAF7F2] border-l border-[#E6DFD3] shadow-2xl flex flex-col animate-view-enter">
+      <div className="w-full max-w-[440px] h-full bg-[#F5F4F0] border-l-2 border-[#0D0D0D] shadow-[-8px_0_0_#0D0D0D] flex flex-col animate-view-enter">
         {/* Header */}
-        <div className="px-5 py-4 bg-white border-b border-[#E6DFD3] flex items-center justify-between gap-3 shrink-0">
+        <div className="px-5 py-4 bg-white border-b-2 border-[#0D0D0D] flex items-center justify-between gap-3 shrink-0">
           <div>
-            <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#A64B3E]">
+            <div className="font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-[#E11D2E]">
               Tủ đồ cá nhân
             </div>
-            <h2 className="font-display text-lg font-semibold text-[#1F1B18]">
+            <h2 className="font-display text-lg font-bold text-[#0D0D0D]">
               Đã lưu trên thiết bị
             </h2>
           </div>
@@ -93,15 +93,15 @@ export const SavedDrawer: React.FC<SavedDrawerProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Đóng tủ đồ đã lưu"
-            className="w-10 h-10 rounded-full hover:bg-[#F3EEE6] flex items-center justify-center text-[#1F1B18] cursor-pointer"
+            className="w-9 h-9 border-2 border-[#0D0D0D] bg-white hover:bg-[#0D0D0D] hover:text-white zine-shadow-sm zine-press flex items-center justify-center text-[#0D0D0D] transition-colors cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Clean 3-tab Switcher */}
         <div className="px-5 pt-4 pb-2 shrink-0">
-          <div className="grid grid-cols-3 gap-1 p-1 bg-[#F3EEE6] rounded-xl">
+          <div className="grid grid-cols-3 border-2 border-[#0D0D0D] divide-x-2 divide-[#0D0D0D] bg-white zine-shadow-sm">
             {(
               [
                 { id: "products", label: `Mỹ phẩm (${savedProducts.length})` },
@@ -113,10 +113,10 @@ export const SavedDrawer: React.FC<SavedDrawerProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => setTab(item.id)}
-                className={`min-h-[36px] px-2 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                className={`min-h-[36px] px-2 text-xs whitespace-nowrap transition-colors cursor-pointer ${
                   tab === item.id
-                    ? "bg-white text-[#1F1B18] font-semibold shadow-2xs"
-                    : "text-[#746A61] hover:text-[#1F1B18]"
+                    ? "bg-[#0D0D0D] text-white font-bold"
+                    : "bg-white text-[#52524E] hover:bg-[#ECEAE4] hover:text-[#0D0D0D] font-semibold"
                 }`}
               >
                 {item.label}
@@ -135,18 +135,20 @@ export const SavedDrawer: React.FC<SavedDrawerProps> = ({
                 return (
                   <div
                     key={item.id}
-                    className="bg-white border border-[#E6DFD3] rounded-2xl p-3.5 flex items-center gap-3"
+                    className="bg-white border-2 border-[#0D0D0D] zine-shadow-sm p-3.5 flex items-center gap-3"
                   >
                     <span
-                      className="w-11 h-11 rounded-full ring-1 ring-black/10 shrink-0"
+                      className="w-11 h-11 border-2 border-[#0D0D0D] shrink-0"
                       style={{ backgroundColor: item.hex }}
                     />
                     <div className="min-w-0 flex-1">
-                      <div className="text-[11px] text-[#746A61] truncate">{item.brand}</div>
-                      <div className="text-xs font-semibold text-[#1F1B18] truncate">
+                      <div className="font-mono text-[10px] uppercase text-[#52524E] truncate">
+                        {item.brand}
+                      </div>
+                      <div className="text-xs font-bold text-[#0D0D0D] truncate">
                         {item.name} — {item.shade}
                       </div>
-                      <div className="text-[11px] font-medium text-[#4D453E] tabular-nums">
+                      <div className="text-[11px] font-semibold text-[#52524E] tabular-nums">
                         {price.priceRangeLabel}
                       </div>
                     </div>
@@ -159,7 +161,7 @@ export const SavedDrawer: React.FC<SavedDrawerProps> = ({
                             onQuickTryOn(item);
                           }}
                           aria-label={`Thử nhanh ${item.shade}`}
-                          className="min-h-[34px] px-2.5 rounded-full bg-[#A64B3E] text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                          className="min-h-[32px] px-2.5 border-2 border-[#0D0D0D] bg-[#0D0D0D] hover:bg-[#E11D2E] text-white text-[11px] font-bold shadow-[2px_2px_0_#E11D2E] inline-flex items-center gap-1 transition-colors cursor-pointer"
                         >
                           <Sparkles className="w-3 h-3" />
                           <span>Thử</span>
@@ -170,7 +172,7 @@ export const SavedDrawer: React.FC<SavedDrawerProps> = ({
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={`Mua ${item.name} trên Shopee`}
-                        className="w-8 h-8 rounded-full border border-[#E6DFD3] bg-white hover:border-[#1F1B18] flex items-center justify-center text-[#1F1B18]"
+                        className="w-8 h-8 border-2 border-[#0D0D0D] bg-white hover:bg-[#ECEAE4] flex items-center justify-center text-[#0D0D0D]"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                       </a>
@@ -178,19 +180,21 @@ export const SavedDrawer: React.FC<SavedDrawerProps> = ({
                         type="button"
                         onClick={() => onToggleSave(item.id)}
                         aria-label="Bỏ lưu sản phẩm"
-                        className="w-8 h-8 rounded-full hover:bg-[#F6EAE7] flex items-center justify-center text-[#A64B3E] cursor-pointer"
+                        className="w-8 h-8 border-2 border-[#0D0D0D] bg-[#FFF1F2] hover:bg-[#E11D2E] hover:text-white flex items-center justify-center text-[#E11D2E] transition-colors cursor-pointer"
                       >
-                        <Heart className="w-3.5 h-3.5 fill-[#A64B3E]" />
+                        <Heart className="w-3.5 h-3.5 fill-current" />
                       </button>
                     </div>
                   </div>
                 );
               })
             ) : (
-              <div className="bg-white border border-[#E6DFD3] rounded-2xl p-8 text-center space-y-2">
-                <Heart className="w-6 h-6 text-[#C7BEB2] mx-auto" />
-                <div className="text-sm font-semibold text-[#1F1B18]">Chưa có sản phẩm đã lưu</div>
-                <p className="text-xs text-[#746A61] leading-relaxed">
+              <div className="bg-white border-2 border-[#0D0D0D] zine-shadow-sm p-8 text-center space-y-2">
+                <Heart className="w-6 h-6 text-[#0D0D0D] mx-auto" />
+                <div className="font-display text-base font-bold text-[#0D0D0D]">
+                  Chưa có sản phẩm đã lưu
+                </div>
+                <p className="text-xs text-[#52524E] leading-relaxed">
                   Chạm biểu tượng trái tim trên bất kỳ thỏi son, phấn má hay bản dupe nào để lưu lại so sánh.
                 </p>
               </div>
@@ -201,25 +205,25 @@ export const SavedDrawer: React.FC<SavedDrawerProps> = ({
               profile.palettes.map((pal) => (
                 <div
                   key={pal.id}
-                  className="bg-white border border-[#E6DFD3] rounded-2xl p-4 space-y-2.5"
+                  className="bg-white border-2 border-[#0D0D0D] zine-shadow-sm p-4 space-y-2.5"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold text-[#1F1B18] truncate">{pal.name}</div>
+                      <div className="text-xs font-bold text-[#0D0D0D] truncate">{pal.name}</div>
                       {pal.note && (
-                        <div className="text-[11px] text-[#746A61] truncate">{pal.note}</div>
+                        <div className="text-[11px] text-[#52524E] truncate">{pal.note}</div>
                       )}
                     </div>
                     <button
                       type="button"
                       onClick={() => onDeletePalette(pal.id)}
                       aria-label="Xóa bảng màu"
-                      className="p-1 text-[#746A61] hover:text-[#A64B3E] cursor-pointer"
+                      className="p-1 text-[#52524E] hover:text-[#E11D2E] cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
-                  <div className="grid grid-cols-3 h-9 rounded-xl overflow-hidden border border-[#E6DFD3]">
+                  <div className="grid grid-cols-3 h-9 border-2 border-[#0D0D0D] divide-x-2 divide-[#0D0D0D]">
                     <div style={{ backgroundColor: pal.lipHex }} title="Son môi" />
                     <div style={{ backgroundColor: pal.blushHex }} title="Má hồng" />
                     <div style={{ backgroundColor: pal.eyeshadowHex }} title="Phấn mắt" />
@@ -227,10 +231,12 @@ export const SavedDrawer: React.FC<SavedDrawerProps> = ({
                 </div>
               ))
             ) : (
-              <div className="bg-white border border-[#E6DFD3] rounded-2xl p-8 text-center space-y-2">
-                <Bookmark className="w-6 h-6 text-[#C7BEB2] mx-auto" />
-                <div className="text-sm font-semibold text-[#1F1B18]">Chưa có bảng màu đã lưu</div>
-                <p className="text-xs text-[#746A61]">
+              <div className="bg-white border-2 border-[#0D0D0D] zine-shadow-sm p-8 text-center space-y-2">
+                <Bookmark className="w-6 h-6 text-[#0D0D0D] mx-auto" />
+                <div className="font-display text-base font-bold text-[#0D0D0D]">
+                  Chưa có bảng màu đã lưu
+                </div>
+                <p className="text-xs text-[#52524E]">
                   Bạn có thể lưu bảng màu yêu thích ngay trong bước Kết quả.
                 </p>
               </div>
@@ -241,19 +247,19 @@ export const SavedDrawer: React.FC<SavedDrawerProps> = ({
               profile.analyses.slice(0, 10).map((entry) => (
                 <div
                   key={entry.id}
-                  className="bg-white border border-[#E6DFD3] rounded-2xl p-3.5 flex items-center justify-between gap-3"
+                  className="bg-white border-2 border-[#0D0D0D] zine-shadow-sm p-3.5 flex items-center justify-between gap-3"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <span
-                      className="w-9 h-9 rounded-full ring-1 ring-black/10 shrink-0"
+                      className="w-9 h-9 border-2 border-[#0D0D0D] shrink-0"
                       style={{ backgroundColor: entry.skinHex }}
                     />
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold text-[#1F1B18] truncate">
+                      <div className="text-xs font-bold text-[#0D0D0D] truncate">
                         {SEASON_VI_LABELS[entry.season]?.title ?? entry.season}
                       </div>
-                      <div className="text-[11px] text-[#746A61] truncate">
-                        {entry.sourceLabel} ·{" "}
+                      <div className="font-mono text-[10px] text-[#52524E] truncate">
+                        {entry.sourceLabel} /{" "}
                         {new Date(entry.createdAt).toLocaleDateString("vi-VN")}
                       </div>
                     </div>
@@ -262,21 +268,21 @@ export const SavedDrawer: React.FC<SavedDrawerProps> = ({
                     type="button"
                     onClick={() => onDeleteAnalysis(entry.id)}
                     aria-label="Xóa lịch sử phân tích"
-                    className="p-1.5 text-[#746A61] hover:text-[#A64B3E] cursor-pointer"
+                    className="p-1.5 text-[#52524E] hover:text-[#E11D2E] cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
               ))
             ) : (
-              <div className="bg-white border border-[#E6DFD3] rounded-2xl p-8 text-center text-xs text-[#746A61]">
+              <div className="bg-white border-2 border-[#0D0D0D] zine-shadow-sm p-8 text-center text-xs text-[#52524E]">
                 Lịch sử phân tích tông da của bạn sẽ được lưu riêng tư ngay tại đây.
               </div>
             ))}
         </div>
 
         {/* Footer: Hidden Expert Settings Entry + Local Privacy Clear */}
-        <div className="px-5 py-4 bg-white border-t border-[#E6DFD3] space-y-2.5 shrink-0 pb-safe">
+        <div className="px-5 py-4 bg-white border-t-2 border-[#0D0D0D] space-y-2.5 shrink-0 pb-safe">
           <button
             type="button"
             data-testid="open-expert-settings-from-drawer"
@@ -284,19 +290,19 @@ export const SavedDrawer: React.FC<SavedDrawerProps> = ({
               onClose();
               onOpenExpertSettings();
             }}
-            className="w-full min-h-[40px] px-4 py-2 rounded-full border border-[#E6DFD3] bg-[#FAF7F2] hover:border-[#1F1B18] text-xs font-semibold text-[#1F1B18] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            className="w-full min-h-[40px] px-4 py-2 border-2 border-[#0D0D0D] bg-[#F5F4F0] hover:bg-[#0D0D0D] hover:text-white text-xs font-bold text-[#0D0D0D] zine-shadow-md zine-press inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
-            <SlidersHorizontal className="w-3.5 h-3.5 text-[#A64B3E]" />
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[#E11D2E]" />
             <span>Cài đặt chuyên gia</span>
           </button>
 
-          <div className="flex items-center justify-between gap-2 text-[11px] text-[#746A61]">
+          <div className="flex items-center justify-between gap-2 text-[11px] text-[#52524E]">
             <span>Ảnh của bạn không bao giờ tải lên máy chủ.</span>
             {!confirmClear ? (
               <button
                 type="button"
                 onClick={() => setConfirmClear(true)}
-                className="font-medium text-[#746A61] hover:text-[#A64B3E] whitespace-nowrap cursor-pointer"
+                className="font-bold text-[#52524E] hover:text-[#E11D2E] whitespace-nowrap cursor-pointer"
               >
                 Xóa dữ liệu
               </button>
@@ -307,7 +313,7 @@ export const SavedDrawer: React.FC<SavedDrawerProps> = ({
                   onClearAllData();
                   setConfirmClear(false);
                 }}
-                className="font-semibold text-[#A64B3E] whitespace-nowrap cursor-pointer"
+                className="font-bold text-[#E11D2E] underline whitespace-nowrap cursor-pointer"
               >
                 Xác nhận xóa hết?
               </button>
