@@ -221,7 +221,8 @@ export function createBeautyApp(options: BeautyServerOptions = {}): BeautyAppCon
       })
     );
 
-    app.get("*", (_req, res) => {
+    // Express 5 (path-to-regexp v8) needs a named wildcard; "/{*spa}" also matches "/".
+    app.get("/{*spa}", (_req, res) => {
       res.setHeader("Cache-Control", "no-cache");
       res.sendFile(path.join(distDir, "index.html"));
     });
@@ -319,8 +320,9 @@ export class ErrorOverlay extends HTMLElement {
     const vite = await createViteServer({
       server: {
         middlewareMode: true,
-        hmr: disableHmr ? false : { server: httpServer },
-        ws: disableHmr ? false : undefined,
+        // Vite 8 moved the HMR socket's server option from server.hmr to server.ws.
+        hmr: !disableHmr,
+        ws: disableHmr ? false : { server: httpServer },
       },
       appType: "spa",
     });
