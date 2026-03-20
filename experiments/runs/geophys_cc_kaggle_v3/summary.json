@@ -1,0 +1,66 @@
+{
+  "baseline_no_wb": {
+    "skin_de00_mean": 4.429087143189972,
+    "skin_de00_p95": 10.594982433319093,
+    "lip_de00_mean": 4.865672883945518,
+    "cross_light_cons_de00": 6.471466057151556,
+    "skin_de00_clean_d65": 0.21585432031657548,
+    "skin_de00_uniform_indoor": 6.092660541683435,
+    "skin_de00_mixed_directional": 5.302379588186741,
+    "skin_de00_harsh_isp": 6.105454122573137
+  },
+  "baseline_grey_edge_planckian": {
+    "skin_de00_mean": 5.467717393371276,
+    "skin_de00_p95": 11.05346541404724,
+    "lip_de00_mean": 5.342391475648619,
+    "cross_light_cons_de00": 6.226766849756241,
+    "skin_de00_clean_d65": 3.5115140338800845,
+    "skin_de00_uniform_indoor": 6.242857098430395,
+    "skin_de00_mixed_directional": 6.0675685945898294,
+    "skin_de00_harsh_isp": 6.048929846584797
+  },
+  "baseline_direct_cnn": {
+    "params": 1001638,
+    "skin_de00_mean": 4.393341227686033,
+    "skin_de00_p95": 8.837346506118774,
+    "lip_de00_mean": 5.355160140600056,
+    "cross_light_cons_de00": 1.624981846306473,
+    "skin_de00_clean_d65": 4.164904678910971,
+    "skin_de00_uniform_indoor": 4.49761773020029,
+    "skin_de00_mixed_directional": 4.43731761097908,
+    "skin_de00_harsh_isp": 4.473524890653789
+  },
+  "ablation_global": {
+    "params": 1038805,
+    "skin_de00_mean": 3.6190478015504777,
+    "skin_de00_p95": 7.580366253852843,
+    "lip_de00_mean": 4.631928538391366,
+    "cross_light_cons_de00": 2.492733937874436,
+    "skin_de00_clean_d65": 2.4869183064997196,
+    "skin_de00_uniform_indoor": 4.013230917751789,
+    "skin_de00_mixed_directional": 4.005089506208897,
+    "skin_de00_harsh_isp": 3.970952475741506
+  },
+  "ablation_nogeo": {
+    "params": 1702117,
+    "skin_de00_mean": 3.980970996860415,
+    "skin_de00_p95": 8.344372177124022,
+    "lip_de00_mean": 3.9565923011582345,
+    "cross_light_cons_de00": 2.455550087876618,
+    "skin_de00_clean_d65": 3.471402114331722,
+    "skin_de00_uniform_indoor": 4.171499798521399,
+    "skin_de00_mixed_directional": 4.0844610823690894,
+    "skin_de00_harsh_isp": 4.196520992219448
+  },
+  "geophys_full": {
+    "params": 1702549,
+    "skin_de00_mean": 4.035317752528936,
+    "skin_de00_p95": 8.467975997924803,
+    "lip_de00_mean": 4.018885803241282,
+    "cross_light_cons_de00": 2.5098802327923475,
+    "skin_de00_clean_d65": 3.467302014157176,
+    "skin_de00_uniform_indoor": 4.264470782130957,
+    "skin_de00_mixed_directional": 4.0886644920706745,
+    "skin_de00_harsh_isp": 4.3208337217569355
+  }
+}

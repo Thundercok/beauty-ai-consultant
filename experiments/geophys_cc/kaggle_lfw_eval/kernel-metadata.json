@@ -1,0 +1,19 @@
+{
+  "id": "concacmemay/spatialphys-lfw-zeroshot-v1",
+  "title": "spatialphys-lfw-zeroshot-v1",
+  "code_file": "eval_lfw_zeroshot.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": "true",
+  "enable_gpu": "false",
+  "enable_tpu": "false",
+  "enable_internet": "true",
+  "dataset_sources": [
+    "jessicali9530/lfw-dataset"
+  ],
+  "competition_sources": [],
+  "kernel_sources": [
+    "concacmemay/geophys-cc-ablation-v1"
+  ],
+  "model_sources": []
+}
