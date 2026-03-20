@@ -3,8 +3,10 @@
 ## 1. Repository & Environment Summary
 
 - **Target Repository:** `https://github.com/Thundercok/beauty-ai-consultant` (primary branch `main`)
-- **Reported Baseline Commit SHA:** `340bb72966e94630d7625c1395d9c490f082c5e2`
-- **Workspace Git Status:** Executed inside the AI Studio Build workspace (`/app/applet`), where `.git` metadata and GitHub credentials are not mounted. All code changes, TypeScript checks, unit tests, static builds (including `BASE_PATH=/beauty-ai-consultant/`), and browser Playwright E2E journeys were executed and verified locally. Pushing to GitHub and triggering the live GitHub Actions Pages deployment remain blocked on git remote authentication outside this sandbox.
+- **Current Verified Commit:** `57feeb9` on `main` (2026-12-13). CI run `49056892448` and Pages run `49056892437` both passed on it (see Section 3).
+- **Original Baseline Commit SHA (Phases 0–8):** `340bb72966e94630d7625c1395d9c490f082c5e2`
+- **Workspace Git Status:** Phases 0–8 were built inside the AI Studio Build workspace (`/app/applet`), without `.git` or GitHub credentials; they have since been pushed to `main`, and every push now runs `.github/workflows/ci.yml` and `.github/workflows/pages.yml` on GitHub Actions.
+- **Package Manager in CI:** Bun `1.4.5` (`bun install --frozen-lockfile`), so `bun.lock` must stay in sync with `package.json`.
 - **Zero-Cost Hosting Architecture:** 100% static-first production build compatible with `.github/workflows/pages.yml` (`BASE_PATH=/beauty-ai-consultant/`). Zero paid APIs, zero external database, zero mandatory backend in production.
 
 ---
@@ -22,12 +24,20 @@
 | **Phase 6** | Local-first IndexedDB persistence + `Hồ sơ của tôi` (`ProfileView.tsx`) | **Completed and verified** | Implemented `src/lib/beauty/localProfileStore.ts` (versioned IndexedDB v1 + `localStorage`/memory fallback + legacy migration + corruption recovery + 25-history / 30-palette caps + `clearAll()`) + `localProfileStore.test.ts` (3 new tests) + `ProfileView.tsx`; verified reload persistence & full data wipe in Playwright |
 | **Phase 7** | PWA manifest, icons, service worker, install button + iOS guide, offline banner, lazy-loaded tabs | **Completed and verified** | Added `vite-plugin-pwa`, generated real PNG icons (`192`, `512`, padded `maskable 512`, `180` Apple touch icon) + `icon.svg`, conservative SW caching (`CacheFirst` on-demand for `/mediapipe/`), `PWAInstallButton.tsx`, `OfflineIndicator.tsx`, and `React.lazy` for `ProInsightsView` (735 kB chunk), `LipTryOnView` (85 kB), `ProfileView` (31 kB) |
 | **Phase 8** | Full QA: TypeScript, unit tests, static builds, desktop & mobile Playwright E2E journeys A–E | **Completed and verified** | `tsc --noEmit` (0 errors), `94/94` `node:test` unit tests passing, Journeys A–E passed with `0` console errors across `1440×900` desktop and `390×844` mobile |
-| **Phase 9** | Static subpath production build verification & live GitHub Pages deployment | **Blocked (live push only)** | Local static build (`BASE_PATH=/beauty-ai-consultant/` + `404.html` + `manifest.webmanifest` + `sw.js` + MediaPipe `.wasm`) verified; pushing commit & observing live GitHub Actions Pages run blocked by absent `.git` / GitHub token in container |
+| **Phase 9** | Static subpath production build verification & live GitHub Pages deployment | **Completed and verified** | Pages run `49056892437` on `57feeb9`: Pre-Deploy Quality Gate, Build Static Production Site and Publish Live Site all passed; the publish step reported `https://thundercok.github.io/beauty-ai-consultant/` |
 | **Phase 10** | Updated `README.md` & `IMPLEMENTATION_STATUS.md` | **Completed and verified** | Both docs updated to reflect exact implemented architecture, verification commands, and honest blockers |
 
 ---
 
 ## 3. Automated Test & Build Results
+
+### Current CI on `main` (`57feeb9`, 2026-12-13)
+
+- **CI run `49056892448`, job "Typecheck, Tests, Build & Release Smoke":** passed. `bun run lint` (0 errors), `bun run test` **195 / 195 passed** (0 failures, 0 skipped), `bun run build`, `bun run verify:release` (catalog 495 products, schema `extended`, 0 errors; bundle has PWA manifest/SW, `face_landmarker.task` and 2 WASM binaries; live server smoke check OK), `bun audit --audit-level=high` (no high or critical vulnerabilities).
+- **CI run `49056892448`, job "Phase 3 Analysis Tests (Python)":** passed, 21 tests, 7 skipped.
+- **Pages run `49056892437`:** Pre-Deploy Quality Gate, Build Static Production Site and Publish Live Site passed.
+
+### AI Studio sandbox run (Phase 8, historical)
 
 - **TypeScript (`npm run lint` / `tsc --noEmit`):** Passed (`0` errors)
 - **Unit Tests (`npx --yes tsx --test src/lib/beauty/*.test.ts`):** **94 / 94 passed** (`0` failures), including 3 new `localProfileStore.test.ts` persistence/recovery tests
@@ -47,5 +57,5 @@
 
 ## 4. Remaining Blockers / Unverified Outside Sandbox
 
-1. **Git Commit / Push / Live GitHub Pages URL (`Blocked`):** `.git` and GitHub credentials are not mounted in this workspace container. The repository owner needs to commit/push these files to `Thundercok/beauty-ai-consultant` so `.github/workflows/ci.yml` and `.github/workflows/pages.yml` deploy to GitHub Pages.
+1. **Git Commit / Push / Live GitHub Pages URL (`Resolved`):** the work is on `main` and deploys through `.github/workflows/pages.yml` (Pages run `49056892437`, 2026-12-13). The Playwright journeys A–E in Section 3 were run in the sandbox and are not part of CI.
 2. **Physical iPhone Safari & Android Chrome Hardware Testing (`Completed but not verified`):** Live camera hardware (`getUserMedia`), real-device iOS Add-to-Home-Screen installation, and real-device Android PWA install prompt were verified via code and headless Chromium mobile viewports (`390×844`), not on physical mobile hardware.
