@@ -263,6 +263,11 @@ export const PortraitCanvas: React.FC<PortraitCanvasProps> = React.memo(({
         {
           ...virtualMakeup,
           precomputedLipMask: cachedLipMask ?? undefined,
+          hairMask: report.hairMask,
+          foreheadMask: report.foreheadMask,
+          faceHullMask: report.faceHullMask,
+          foreheadHairline: report.foreheadHairline ?? null,
+          hairMetrics: report.hairMetrics ?? null,
         }
       );
     }

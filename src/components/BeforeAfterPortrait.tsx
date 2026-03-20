@@ -253,7 +253,7 @@ export const BeforeAfterPortrait: React.FC<BeforeAfterPortraitProps> = ({
         ref={leftBadgeRef}
         aria-hidden="true"
         style={{ opacity: showBeforeBadge ? 1 : 0 }}
-        className="pointer-events-none absolute top-14 left-3 z-10 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-xs border border-white/15 text-[10px] font-semibold tracking-wide text-amber-100 transition-opacity duration-150"
+        className="pointer-events-none absolute top-14 left-3 z-10 px-2.5 py-1 bg-[#0D0D0D]/90 border-2 border-white font-mono text-[10px] font-bold uppercase tracking-[0.05em] text-white transition-opacity duration-150"
       >
         Trước · Ảnh gốc
       </div>
@@ -261,7 +261,7 @@ export const BeforeAfterPortrait: React.FC<BeforeAfterPortraitProps> = ({
         ref={rightBadgeRef}
         aria-hidden="true"
         style={{ opacity: showAfterBadge ? 1 : 0 }}
-        className="pointer-events-none absolute top-14 right-3 z-10 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-xs border border-emerald-300/25 text-[10px] font-semibold tracking-wide text-emerald-200 transition-opacity duration-150"
+        className="pointer-events-none absolute top-14 right-3 z-10 px-2.5 py-1 bg-[#E11D2E] border-2 border-white font-mono text-[10px] font-bold uppercase tracking-[0.05em] text-white transition-opacity duration-150"
       >
         Sau · Chuẩn sáng
       </div>
@@ -280,37 +280,33 @@ export const BeforeAfterPortrait: React.FC<BeforeAfterPortraitProps> = ({
         style={{ left: `${displayedSplit}%` }}
         className={`absolute inset-y-0 z-10 -translate-x-1/2 w-11 flex items-center justify-center touch-none focus:outline-none group will-change-[left] ${motionTimingClass}`}
       >
-        {/* Crisp luminous vertical divider line */}
+        {/* Crisp vertical divider rule */}
         <div
           aria-hidden="true"
-          className={`h-full w-[2px] bg-white transition-shadow duration-150 ${
-            isDragging
-              ? "shadow-[0_0_16px_rgba(255,255,255,0.85),0_0_8px_rgba(0,0,0,0.65)]"
-              : "shadow-[0_0_10px_rgba(0,0,0,0.65)]"
-          }`}
+          className="h-full w-[2px] bg-white shadow-[0_0_0_1px_#0D0D0D]"
         />
 
-        {/* Live % pill shown cleanly above handle only while dragging */}
+        {/* Live % readout shown cleanly above handle while dragging */}
         <div
           ref={dragBadgeRef}
           aria-hidden="true"
-          className={`pointer-events-none absolute top-[35%] -translate-y-full px-2 py-0.5 rounded-full bg-zinc-900/85 backdrop-blur-xs border border-white/20 text-[10px] font-mono tabular-nums font-semibold text-white shadow-md transition-opacity duration-150 ${
+          className={`pointer-events-none absolute top-[35%] -translate-y-full px-2 py-0.5 bg-[#0D0D0D] border-2 border-white text-[10px] font-mono tabular-nums font-bold text-white shadow-[2px_2px_0_#E11D2E] transition-opacity duration-150 ${
             isDragging ? "opacity-100" : "opacity-0"
           }`}
         >
           {roundedPct}%
         </div>
 
-        {/* Circular tactile grab handle */}
+        {/* Sharp square tactile grab handle */}
         <div
           aria-hidden="true"
-          className={`absolute top-[44%] -translate-y-1/2 w-10 h-10 rounded-full bg-white text-zinc-900 flex items-center justify-center transition-transform duration-150 ${
+          className={`absolute top-[44%] -translate-y-1/2 w-10 h-10 border-2 border-[#0D0D0D] bg-white text-[#0D0D0D] flex items-center justify-center transition-transform duration-150 ${
             isDragging
-              ? "scale-105 shadow-[0_6px_22px_rgba(0,0,0,0.45)] ring-4 ring-white/40"
-              : "shadow-[0_4px_16px_rgba(0,0,0,0.35)] ring-2 ring-black/10 group-hover:scale-105"
-          } group-focus-visible:ring-4 group-focus-visible:ring-rose-500`}
+              ? "scale-105 bg-[#E11D2E] text-white shadow-[3px_3px_0_#0D0D0D]"
+              : "shadow-[3px_3px_0_#0D0D0D] group-hover:scale-105"
+          } group-focus-visible:ring-2 group-focus-visible:ring-[#E11D2E]`}
         >
-          <MoveHorizontal className="w-4 h-4" strokeWidth={2.35} />
+          <MoveHorizontal className="w-4 h-4" strokeWidth={2.5} />
         </div>
       </div>
     </div>

@@ -4,9 +4,11 @@ import {
   SRGB_TO_XYZ_MATRIX,
   WHITEPOINTS,
   XYZ_TO_SRGB_MATRIX,
+  labToRgb,
   linearChannelToSrgb,
   mat3Mul,
   mat3Vec,
+  rgbToLab,
   srgbChannelToLinear,
 } from "./bradfordCat";
 import type { LightingConditionLabel } from "./types";
@@ -359,6 +361,9 @@ export function estimateNonskinIlluminant(
   const neutralValid = new Uint8Array(n);
   let neutralCount = 0;
 
+  const dimNeutralValid = new Uint8Array(n);
+  let dimNeutralCount = 0;
+
   for (let i = 0; i < n; i++) {
     if (excludeMask[i] !== 0) continue;
     const idx = i * 4;
@@ -367,25 +372,42 @@ export function estimateNonskinIlluminant(
     const b = rgba[idx + 2];
     const maxCh = Math.max(r, g, b);
     const minCh = Math.min(r, g, b);
+    const sat = maxCh > 0 ? (maxCh - minCh) / maxCh : 0;
     if (maxCh < clipThreshold && minCh > darkThreshold) {
       valid[i] = 1;
       validCount++;
       // Prefer near-neutral surfaces (walls, ceilings, clothing, paper) over bright
       // colored light filaments or foliage that would hijack high-p Minkowski norms.
-      const sat = maxCh > 0 ? (maxCh - minCh) / maxCh : 0;
       if (sat <= 0.68 && maxCh >= 28 && maxCh <= 238) {
         neutralValid[i] = 1;
         neutralCount++;
       }
     }
+    // Adaptive low-light neutral gate: in genuinely dim indoor rooms, neutral background
+    // surfaces often fall into maxCh ∈ [14, 32] with minCh ∈ [5, 12].
+    if (maxCh < clipThreshold && maxCh >= 14 && minCh > 4 && sat <= 0.62) {
+      dimNeutralValid[i] = 1;
+      dimNeutralCount++;
+    }
   }
 
-  if (validCount < 50) {
+  let activeValid: Uint8Array;
+  let activeCount: number;
+  if (neutralCount >= 180) {
+    activeValid = neutralValid;
+    activeCount = neutralCount;
+  } else if (dimNeutralCount >= 120) {
+    activeValid = dimNeutralValid;
+    activeCount = dimNeutralCount;
+  } else if (validCount >= 50) {
+    activeValid = valid;
+    activeCount = validCount;
+  } else if (dimNeutralCount >= 50) {
+    activeValid = dimNeutralValid;
+    activeCount = dimNeutralCount;
+  } else {
     return [1.0, 1.0, 1.0];
   }
-
-  const activeValid = neutralCount >= 180 ? neutralValid : valid;
-  const activeCount = neutralCount >= 180 ? neutralCount : validCount;
 
   // Build linear RGB arrays
   const linR = new Float32Array(n);
@@ -768,14 +790,23 @@ export function applyNaturalDaylightRelighting(
   const faceEnvTarget = Math.min(0.54, Math.max(faceMidLuma * 1.08, faceP85Luma * 0.88));
 
   // Gentle studio fill-light exposure & shadow recovery for dim indoor lighting:
-  // Protects naturally tan skin by checking highlight headroom (faceP85Luma) and
-  // capping exposure gain strictly so deep/tan complexions are never bleached.
+  // Checks BOTH faceMidLuma AND highlight headroom (faceP85Luma < 0.34) so genuine dim rooms
+  // get crisp skin-nuance recovery on stark white zine paper while evenly lit deep/tan skin
+  // under normal daylight is NEVER bleached.
   const dimDeficit = Math.max(0, 0.32 - faceMidLuma);
-  const globalExposureGain = 1 + Math.min(0.22, dimDeficit * 0.82);
-  const shadowFillStrength = Math.min(0.42, 0.16 + dimDeficit * 1.05);
-  const localBounceStrength = Math.min(0.72, 0.22 + sideShadowAsymmetry * 0.92);
+  const highlightHeadroomFactor = Math.min(1, Math.max(0, (0.34 - faceP85Luma) / 0.16));
+  const lowLightDepth = Math.min(1, Math.max(0, (0.20 - faceMidLuma) / 0.13));
+  const lowLightBoost = lowLightDepth * highlightHeadroomFactor;
 
-  // Subtle fresh daylight crispness without washing out or oversaturating skin
+  const globalExposureGain =
+    1 + Math.min(0.22, dimDeficit * 0.82) + lowLightBoost * 0.24;
+  const shadowFillStrength = Math.min(
+    0.56,
+    0.16 + dimDeficit * 1.05 + lowLightBoost * 0.14
+  );
+  const localBounceStrength = Math.min(0.74, 0.22 + sideShadowAsymmetry * 0.92);
+
+  // Subtle fresh daylight crispness + bounded CIELAB low-light skin nuance recovery
   const out = new Uint8ClampedArray(rgba.length);
   for (let y = 0; y < height; y++) {
     const ny = y / Math.max(1, height - 1);
@@ -804,8 +835,8 @@ export function applyNaturalDaylightRelighting(
       // and gently tames hot directional glare on the opposite cheek
       const localEnv = sampleCoarseField(envGrid, gridSize, nx, ny);
       let bounceGain = 1.0;
-      if (localEnv < faceEnvTarget && localEnv > 0.025) {
-        const rawBounce = Math.min(1.95, faceEnvTarget / localEnv);
+      if (localEnv < faceEnvTarget && localEnv > 0.015) {
+        const rawBounce = Math.min(2.05, faceEnvTarget / localEnv);
         bounceGain = 1 + (rawBounce - 1) * localBounceStrength * (0.3 + 0.7 * subjectWeight);
       } else if (localEnv > faceEnvTarget * 1.08 && sideShadowAsymmetry > 0.18) {
         const rawTame = Math.max(0.84, (faceEnvTarget * 1.08) / localEnv);
@@ -838,10 +869,44 @@ export function applyNaturalDaylightRelighting(
         return Math.min(1, Math.max(0, v + 0.04 * delta * (1 - 4 * delta * delta)));
       };
 
+      let finalR = Math.round(sCurve(sr) * 255);
+      let finalG = Math.round(sCurve(sg) * 255);
+      let finalB = Math.round(sCurve(sb) * 255);
+
+      // Bounded CIELAB low-light skin-nuance clarity pass:
+      // In dim lighting, RGB shadow recovery alone leaves skin looking flat/grayish against
+      // stark white zine paper. Gently restoring shadow L* separation & skin undertone chroma
+      // (a*, b*) inside the subject envelope preserves true warm/cool/olive nuances naturally.
+      const labWeight = lowLightBoost * subjectWeight;
+      if (labWeight > 0.05) {
+        const [lStar, aStar, bStar] = rgbToLab([finalR, finalG, finalB]);
+        // Only lift mid-shadow skin range (L* 14..78), leaving deep blacks and speculars untouched
+        const midShadowMask =
+          lStar > 14 && lStar < 78
+            ? Math.sin(((lStar - 14) / 64) * Math.PI)
+            : 0;
+        if (midShadowMask > 0.04) {
+          const isSkinChroma = aStar >= -2 && aStar <= 32 && bStar >= -2 && bStar <= 36;
+          const nuanceStrength = labWeight * midShadowMask;
+          const liftedL = Math.min(92, lStar + 3.6 * nuanceStrength);
+          const chromaScale = isSkinChroma ? 1 + 0.11 * nuanceStrength : 1 + 0.04 * nuanceStrength;
+          // Guard against muddy greenish cast in low-light cool shadows
+          const antiMudA = isSkinChroma && aStar < 6 ? (6 - aStar) * 0.14 * nuanceStrength : 0;
+          const [lrOut, lgOut, lbOut] = labToRgb([
+            liftedL,
+            aStar * chromaScale + antiMudA,
+            bStar * chromaScale,
+          ]);
+          finalR = Math.round(lrOut);
+          finalG = Math.round(lgOut);
+          finalB = Math.round(lbOut);
+        }
+      }
+
       const idx = i * 4;
-      out[idx] = Math.round(sCurve(sr) * 255);
-      out[idx + 1] = Math.round(sCurve(sg) * 255);
-      out[idx + 2] = Math.round(sCurve(sb) * 255);
+      out[idx] = finalR;
+      out[idx + 1] = finalG;
+      out[idx + 2] = finalB;
       out[idx + 3] = rgba[idx + 3];
     }
   }

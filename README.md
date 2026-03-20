@@ -156,6 +156,10 @@ npm run preview
 
 ---
 
-## 5. Validation & claim boundaries\n\nSee [Scientific Claims and Limitations](docs/SCIENTIFIC_CLAIMS_AND_LIMITATIONS.md) for the exact meaning of each score and output, and [Computer-Vision Validation Plan](docs/CV_VALIDATION_PLAN.md) for the proposed multi-device evaluation protocol. These documents describe current evidence gaps; they do not claim that population-level validation has already been completed.\n\n## 6. License
+## 5. Validation & claim boundaries
+
+See [Scientific Claims and Limitations](docs/SCIENTIFIC_CLAIMS_AND_LIMITATIONS.md) for the exact meaning of each score and output, and [Computer-Vision Validation Plan](docs/CV_VALIDATION_PLAN.md) for the proposed multi-device evaluation protocol. These documents describe current evidence gaps; they do not claim that population-level validation has already been completed.
+
+## 6. License
 
 Released under the [MIT License](LICENSE).

@@ -38,6 +38,7 @@ report.json
 outputs/
 data/private/
 data/raw_portraits/
+public/assets/aistudio/
 experiments/runs/*/raw_outputs.jsonl
 
 # Large training checkpoints, duplicate MediaPipe models, and heavy qualitative renders
