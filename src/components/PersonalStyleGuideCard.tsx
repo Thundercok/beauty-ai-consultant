@@ -104,14 +104,15 @@ export const PersonalStyleGuideCard: React.FC<PersonalStyleGuideCardProps> = ({
                 key={shade.name}
                 type="button"
                 onClick={() => onTryHairstyle?.(shade.hex)}
-                className={`flex items-center gap-2 p-2 bg-[#FAF9F6] border border-[#0D0D0D]/20 text-left transition-colors ${
+                className={`group flex items-center gap-2 p-2 bg-[#FAF9F6] border border-[#0D0D0D]/20 text-left transition-colors ${
                   onTryHairstyle
                     ? "hover:border-[#0D0D0D] hover:bg-white cursor-pointer"
                     : "cursor-default"
                 }`}
               >
                 <span
-                  className="w-6 h-6 sm:w-7 sm:h-7 border border-[#0D0D0D]/40 shrink-0"
+                  data-testid="style-hair-swatch"
+                  className="w-6 h-6 sm:w-7 sm:h-7 border border-[#0D0D0D]/40 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-110 group-focus-visible:scale-110 hover:scale-110 motion-reduce:transition-none"
                   style={{ backgroundColor: shade.hex }}
                   aria-hidden="true"
                 />
@@ -123,12 +124,12 @@ export const PersonalStyleGuideCard: React.FC<PersonalStyleGuideCardProps> = ({
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#52524E] pt-0.5">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#52524E] py-0.5">
             <span className="font-mono font-bold text-[#C81D2E]">NÉ:</span>
             {guide.hair.avoid.slice(0, 2).map((item) => (
-              <span key={item.name} className="inline-flex items-center gap-1 text-[#0D0D0D]">
+              <span key={item.name} className="group inline-flex items-center gap-1 text-[#0D0D0D]">
                 <span
-                  className="relative w-3 h-3 border border-[#0D0D0D]/60 shrink-0 overflow-hidden"
+                  className="relative w-3 h-3 border border-[#0D0D0D]/60 shrink-0 overflow-hidden transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-125 hover:scale-125 motion-reduce:transition-none"
                   style={{ backgroundColor: item.hex }}
                   aria-hidden="true"
                 >
@@ -153,13 +154,16 @@ export const PersonalStyleGuideCard: React.FC<PersonalStyleGuideCardProps> = ({
             {guide.outfit.best.slice(0, 6).map((swatch) => (
               <div
                 key={swatch.name}
-                className="overflow-hidden border border-[#0D0D0D]/25 bg-white"
+                data-testid="style-outfit-swatch-card"
+                className="group border border-[#0D0D0D]/25 hover:border-[#0D0D0D] bg-white transition-[transform,border-color] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-[1.04] hover:z-10 relative motion-reduce:transition-none"
               >
-                <div
-                  className="h-7 w-full border-b border-[#0D0D0D]/20"
-                  style={{ backgroundColor: swatch.hex }}
-                  aria-hidden="true"
-                />
+                <div className="h-7 w-full border-b border-[#0D0D0D]/20 overflow-hidden">
+                  <div
+                    className="h-full w-full transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-110 motion-reduce:transition-none"
+                    style={{ backgroundColor: swatch.hex }}
+                    aria-hidden="true"
+                  />
+                </div>
                 <div className="px-2 py-1">
                   <div className="text-[11px] font-semibold text-[#0D0D0D] truncate">
                     {swatch.name}
@@ -169,12 +173,12 @@ export const PersonalStyleGuideCard: React.FC<PersonalStyleGuideCardProps> = ({
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#52524E] pt-0.5">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#52524E] py-0.5">
             <span className="font-mono font-bold text-[#C81D2E]">NÉ GẦN MẶT:</span>
             {guide.outfit.avoid.slice(0, 3).map((item) => (
-              <span key={item.name} className="inline-flex items-center gap-1 text-[#0D0D0D]">
+              <span key={item.name} className="group inline-flex items-center gap-1 text-[#0D0D0D]">
                 <span
-                  className="relative w-3 h-3 border border-[#0D0D0D]/60 shrink-0 overflow-hidden"
+                  className="relative w-3 h-3 border border-[#0D0D0D]/60 shrink-0 overflow-hidden transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-125 hover:scale-125 motion-reduce:transition-none"
                   style={{ backgroundColor: item.hex }}
                   aria-hidden="true"
                 >
@@ -202,10 +206,11 @@ export const PersonalStyleGuideCard: React.FC<PersonalStyleGuideCardProps> = ({
             ].map((metal) => (
               <div
                 key={metal.name}
-                className="flex items-center gap-2.5 p-2 bg-[#FAF9F6] border border-[#0D0D0D]/20"
+                className="group flex items-center gap-2.5 p-2 bg-[#FAF9F6] border border-[#0D0D0D]/20 hover:border-[#0D0D0D]/45 transition-colors"
               >
                 <span
-                  className="w-7 h-7 border border-[#0D0D0D]/40 shrink-0"
+                  data-testid="style-jewelry-swatch"
+                  className="w-7 h-7 border border-[#0D0D0D]/40 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-110 hover:scale-110 motion-reduce:transition-none"
                   style={{ backgroundColor: metal.hex }}
                   aria-hidden="true"
                 />

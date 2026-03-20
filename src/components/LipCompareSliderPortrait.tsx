@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { MoveHorizontal } from "lucide-react";
+import { MoveHorizontal, ZoomIn, ZoomOut } from "lucide-react";
 import {
   clampSplitPercent,
   computeCompareBadgeVisibility,
@@ -32,6 +32,7 @@ interface LipCompareSliderPortraitProps {
   leftSide: SliderSideSpec;
   rightSide: SliderSideSpec;
   zoomToLips: boolean;
+  onToggleZoom?: () => void;
   splitPct: number;
   onSplitPctChange: (pct: number) => void;
   ariaLabel?: string;
@@ -54,6 +55,7 @@ export const LipCompareSliderPortrait: React.FC<LipCompareSliderPortraitProps> =
   leftSide,
   rightSide,
   zoomToLips,
+  onToggleZoom,
   splitPct,
   onSplitPctChange,
   ariaLabel = "Thanh trượt so sánh trực tiếp trên môi",
@@ -208,7 +210,7 @@ export const LipCompareSliderPortrait: React.FC<LipCompareSliderPortraitProps> =
   const { showBeforeBadge, showAfterBadge } = computeCompareBadgeVisibility(splitPct);
   const motionTimingClass = isDragging
     ? "transition-none"
-    : "transition-[clip-path,left] duration-200 ease-out";
+    : "transition-[clip-path,left] duration-200 ease-out motion-reduce:transition-none";
 
   const renderCornerTag = (
     side: SliderSideSpec,
@@ -355,6 +357,55 @@ export const LipCompareSliderPortrait: React.FC<LipCompareSliderPortraitProps> =
         </span>
         <span className="truncate text-right font-bold">{rightSide.footerCaption}</span>
       </div>
+      </div>
+
+      {/* Crisp Split Ratio & Zoom Controls */}
+      <div className="bg-white border-t-2 border-[#0D0D0D] px-2.5 py-1.5 flex items-center justify-between gap-2">
+        <div
+          className="inline-flex items-center border border-[#0D0D0D]/30 divide-x divide-[#0D0D0D]/20"
+          role="group"
+          aria-label="Mốc chia nhanh trước sau"
+        >
+          {([25, 50, 75] as const).map((pct) => {
+            const active = Math.abs(roundedPct - pct) <= 4;
+            return (
+              <button
+                key={pct}
+                type="button"
+                data-testid={`compare-split-${pct}`}
+                onClick={() => onSplitPctChange(pct)}
+                className={`min-h-[26px] px-2 font-mono text-[10px] font-bold tabular-nums cursor-pointer transition-colors ${
+                  active
+                    ? "bg-[#0D0D0D] text-white"
+                    : "bg-white text-[#52524E] hover:bg-[#ECEAE4] hover:text-[#0D0D0D]"
+                }`}
+              >
+                {pct}%
+              </button>
+            );
+          })}
+        </div>
+
+        <span className="font-mono text-[10px] text-[#52524E] tabular-nums truncate">
+          {roundedPct}% {leftTagName} · {100 - roundedPct}% {rightTagName}
+        </span>
+
+        {onToggleZoom && (
+          <button
+            type="button"
+            data-testid="compare-zoom-toggle"
+            aria-pressed={zoomToLips}
+            onClick={onToggleZoom}
+            className={`min-h-[26px] px-2 border border-[#0D0D0D]/35 text-[10px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+              zoomToLips
+                ? "bg-[#0D0D0D] text-white border-[#0D0D0D]"
+                : "bg-[#F5F4F0] text-[#0D0D0D] hover:bg-[#0D0D0D] hover:text-white"
+            }`}
+          >
+            {zoomToLips ? <ZoomOut className="w-3 h-3" /> : <ZoomIn className="w-3 h-3" />}
+            <span>{zoomToLips ? "Toàn mặt" : "Zoom môi"}</span>
+          </button>
+        )}
       </div>
     </div>
   );

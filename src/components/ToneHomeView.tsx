@@ -554,9 +554,9 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
               Đổi ảnh
             </button>
 
-            <div className="hidden lg:flex absolute bottom-2.5 left-2.5 z-20 items-center gap-1.5 px-2 py-1 bg-[#0D0D0D]/82 border border-white/30 text-white font-mono text-[10px] font-medium tracking-wide">
+            <div className="hidden lg:flex group absolute bottom-2.5 left-2.5 z-20 items-center gap-1.5 px-2 py-1 bg-[#0D0D0D]/82 border border-white/30 text-white font-mono text-[10px] font-medium tracking-wide">
               <span
-                className="w-2.5 h-2.5 border border-white/70 shrink-0"
+                className="w-2.5 h-2.5 border border-white/70 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-125 hover:scale-125 motion-reduce:transition-none"
                 style={{ backgroundColor: skinSwatchHex }}
                 aria-hidden="true"
               />
@@ -670,17 +670,18 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
                 </p>
 
                 {activeSpot.avoidSwatches.length > 0 && (
-                  <div className="flex flex-nowrap sm:flex-wrap items-center gap-x-2.5 gap-y-1 pt-0.5 overflow-x-auto no-scrollbar">
+                  <div className="flex flex-nowrap sm:flex-wrap items-center gap-x-2.5 gap-y-1 py-1 overflow-x-auto no-scrollbar">
                     <span className="font-mono text-[10px] font-semibold tracking-wider text-[#C81D2E] shrink-0">
                       NÉ:
                     </span>
                     {activeSpot.avoidSwatches.slice(0, 3).map((sw) => (
                       <span
                         key={sw.name}
-                        className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-medium text-[#0D0D0D] whitespace-nowrap shrink-0"
+                        className="group inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-medium text-[#0D0D0D] whitespace-nowrap shrink-0"
                       >
                         <span
-                          className="relative w-3 h-3 border border-[#0D0D0D]/55 overflow-hidden shrink-0"
+                          data-testid="tone-swatch"
+                          className="relative w-3.5 h-3.5 border border-[#0D0D0D]/55 overflow-hidden shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-125 hover:scale-125 motion-reduce:transition-none"
                           style={{ backgroundColor: sw.hex }}
                           aria-hidden="true"
                         >
@@ -795,10 +796,11 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
                         ).map((sw) => (
                           <div
                             key={sw.role}
-                            className="flex items-center gap-1.5 sm:gap-2 p-1.5 sm:p-2 border border-[#0D0D0D]/15 bg-[#FAF9F6] min-w-0"
+                            className="group flex items-center gap-1.5 sm:gap-2 p-1.5 sm:p-2 border border-[#0D0D0D]/15 hover:border-[#0D0D0D]/45 bg-[#FAF9F6] transition-colors min-w-0"
                           >
                             <span
-                              className="w-6 h-6 sm:w-7 sm:h-7 border border-[#0D0D0D]/25 shrink-0"
+                              data-testid={`harmony-swatch-${sw.role}`}
+                              className="w-6 h-6 sm:w-7 sm:h-7 border border-[#0D0D0D]/25 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-115 hover:scale-115 motion-reduce:transition-none"
                               style={{ backgroundColor: sw.hex }}
                               aria-hidden="true"
                             />
@@ -833,23 +835,26 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
                       return (
                         <div
                           key={item.id}
-                          className="border border-[#0D0D0D]/20 bg-[#FAF9F6] px-3 py-2 flex items-center gap-2.5"
+                          className="border border-[#0D0D0D]/20 hover:border-[#0D0D0D]/45 bg-[#FAF9F6] px-3 py-2 flex items-center gap-2.5 transition-colors"
                         >
-                          <span
-                            className="w-8 h-8 border border-[#0D0D0D]/25 shrink-0"
-                            style={{ backgroundColor: item.renderedHex ?? item.hex }}
-                            aria-hidden="true"
-                          />
                           <button
                             type="button"
                             onClick={() => onInspectProduct(item)}
-                            className="min-w-0 flex-1 text-left cursor-pointer"
+                            className="min-w-0 flex-1 flex items-center gap-2.5 text-left cursor-pointer group focus:outline-none"
                           >
-                            <div className="font-mono text-[10px] text-[#52524E] truncate">
-                              {typeVi} · {item.brand} · {priceInfo.priceRangeLabel}
-                            </div>
-                            <div className="text-xs sm:text-[13px] font-semibold text-[#0D0D0D] truncate">
-                              {item.name} — {item.shade}
+                            <span
+                              data-testid={`product-pick-swatch-${item.id}`}
+                              className="w-8 h-8 border border-[#0D0D0D]/25 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-110 group-focus-visible:scale-110 hover:scale-110 motion-reduce:transition-none"
+                              style={{ backgroundColor: item.renderedHex ?? item.hex }}
+                              aria-hidden="true"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="font-mono text-[10px] text-[#52524E] truncate">
+                                {typeVi} · {item.brand} · {priceInfo.priceRangeLabel}
+                              </div>
+                              <div className="text-xs sm:text-[13px] font-semibold text-[#0D0D0D] truncate">
+                                {item.name} — {item.shade}
+                              </div>
                             </div>
                           </button>
                           <div className="flex items-center gap-1 shrink-0">

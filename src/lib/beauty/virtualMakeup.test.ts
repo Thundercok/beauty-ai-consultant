@@ -5,6 +5,7 @@ import {
   computeLipAlphaMask,
   deltaEToMatchPercent,
   hasActiveVirtualMakeup,
+  mixLipstickPigmentHex,
 } from "./virtualMakeup";
 import type { FaceLandmarksBox } from "./types";
 
@@ -173,5 +174,75 @@ test("applyVirtualMakeupToRgba applies asymmetric contour, corrective brow lift,
   // Right brow center (x=73, y=47) should be darkened by brow grooming
   const rBrowIdx = (47 * width + 73) * 4;
   assert.ok(rendered[rBrowIdx] < base[rBrowIdx] - 8, "Right brow should receive optical taupe fill");
+});
+
+test("mixLipstickPigmentHex interpolates optical shades cleanly between endpoints", () => {
+  assert.equal(mixLipstickPigmentHex("#E03040", "#3060C0", 0), "#E03040");
+  assert.equal(mixLipstickPigmentHex("#E03040", "#3060C0", 1), "#3060C0");
+  const mid = mixLipstickPigmentHex("#FF0000", "#0000FF", 0.5);
+  assert.notEqual(mid, "#FF0000");
+  assert.notEqual(mid, "#0000FF");
+});
+
+test("blushPlacement sunkissed warms nose bridge and eyelinerStyle winged draws upper outer corner without touching eye opening", () => {
+  const width = 120;
+  const height = 140;
+  const base = createFlatPortrait(width, height, [216, 184, 166]);
+  const skinMask = new Uint8Array(width * height).fill(1);
+  const lms: Array<[number, number, number]> = Array.from({ length: 478 }, () => [60, 70, 0]);
+
+  // Eye landmarks (left eye centered around x=44, y=54; right eye around x=76, y=54)
+  [
+    [33, 38, 54], [246, 40, 52], [161, 42, 51], [160, 44, 51], [159, 46, 51],
+    [158, 48, 51], [157, 49, 52], [173, 50, 53], [133, 51, 54],
+    [7, 40, 55], [163, 42, 56], [144, 44, 57], [145, 46, 57], [153, 48, 56], [154, 49, 55], [155, 50, 55],
+    [362, 69, 54], [398, 71, 53], [384, 73, 52], [385, 75, 51], [386, 77, 51],
+    [387, 79, 51], [388, 80, 52], [466, 81, 53], [263, 82, 54],
+    [382, 71, 55], [381, 73, 56], [380, 75, 57], [374, 77, 57], [373, 79, 56], [390, 80, 55], [249, 81, 55],
+  ].forEach(([idx, x, y]) => {
+    lms[idx] = [x, y, 0];
+  });
+  // Nose bridge & cheeks
+  lms[6] = [60, 56, 0];
+  lms[197] = [60, 64, 0];
+  lms[195] = [60, 68, 0];
+  lms[4] = [60, 76, 0];
+  lms[116] = [36, 72, 0];
+  lms[123] = [34, 78, 0];
+  lms[50] = [42, 78, 0];
+  lms[345] = [84, 72, 0];
+  lms[352] = [86, 78, 0];
+  lms[280] = [78, 78, 0];
+
+  const sunkissed = applyVirtualMakeupToRgba(base, width, height, lms, skinMask, SAMPLE_BOX, {
+    blushEnabled: true,
+    blushHex: "#E05A66",
+    blushIntensity: 0.45,
+    blushPlacement: "sunkissed",
+    eyelinerStyle: "winged",
+    eyelinerHex: "#241C1A",
+    eyelinerIntensity: 0.72,
+  });
+
+  assert.equal(hasActiveVirtualMakeup({ eyelinerStyle: "winged" }), true);
+
+  // Sunkissed nose bridge pixel (x=60, y=68) gains red/warm blush over base
+  const bridgeIdx = (68 * width + 60) * 4;
+  assert.ok(
+    sunkissed[bridgeIdx] - sunkissed[bridgeIdx + 2] > base[bridgeIdx] - base[bridgeIdx + 2] + 4,
+    "Sunkissed blush should add warm coral tint across the nose bridge"
+  );
+
+  // Right outer lash line wing extends cleanly outside eye opening (x=83..84, y=52..53)
+  const wingIdx = (53 * width + 83) * 4;
+  assert.ok(
+    sunkissed[wingIdx] < base[wingIdx] - 8,
+    "Winged eyeliner should darken upper outer corner wing"
+  );
+
+  // Inside left eye opening (x=44, y=54) remains untouched so sclera/iris stay sharp
+  const irisIdx = (54 * width + 44) * 4;
+  assert.equal(sunkissed[irisIdx], base[irisIdx]);
+  assert.equal(sunkissed[irisIdx + 1], base[irisIdx + 1]);
 });
 
