@@ -12,15 +12,15 @@ Generated from direct inspection of the repository source, bundled assets, catal
 | Styling | Tailwind CSS v4 (`src/index.css`), Google Fonts (`Outfit`, `Plus Jakarta Sans`, `JetBrains Mono`) |
 | Computer Vision | MediaPipe FaceLandmarker (`@mediapipe/tasks-vision`, 478 landmarks including irises, `numFaces: 2` to reject multi-face group photos) |
 | Model & WASM Assets | `public/mediapipe/face_landmarker.task` (**3.6 MB**), `public/mediapipe/wasm/vision_wasm_internal.wasm` & `vision_wasm_module_internal.wasm` (copied cleanly to `dist/mediapipe/wasm/` via `copyMediaPipeWasmPlugin`) |
-| Product Catalog | `data/product_database.csv` (**25 KB**, **217 records**, **48 unique brands**, 13 product types) |
+| Product Catalog | `data/product_database.csv` (**25 KB**, **465 records**, **48 unique brands**, 13 product types) |
 | Persistence | Local-only IndexedDB v1 + `localStorage` / memory fallback (`src/lib/beauty/localProfileStore.ts`). Raw portrait pixel buffers are NOT persisted to storage. |
-| Automated Tests | `node:test` via `tsx` under `src/lib/beauty/*.test.ts` (**114 passing tests**) |
+| Automated Tests | `node:test` via `tsx` under `src/lib/beauty/*.test.ts` (**94 passing tests**) |
 
-### Catalog Data Integrity Check (Verified on all 217 rows via `validateCatalog()`)
-- Invalid HEX color codes: **0 / 217**
-- Duplicate `(brand, product_name, shade_name, product_type)` records: **0 / 217**
-- Missing `undertone`, `best_seasons`, or `texture_type`: **0 / 217**
-- Missing verified commercial metadata (live retailer price, verified stock status, official SKU URL, product photo, provenance timestamp): **217 / 217** — explicitly modeled via `getProductDataProvenance()` so UI never implies verified pricing or live stock.
+### Catalog Data Integrity Check (Verified on all 465 rows via `validateCatalog()`)
+- Invalid HEX color codes: **0 / 465**
+- Duplicate `(brand, product_name, shade_name, product_type)` records: **0 / 465**
+- Missing `undertone`, `best_seasons`, or `texture_type`: **0 / 465**
+- Missing verified commercial metadata (live retailer price, verified stock status, official SKU URL, product photo, provenance timestamp): **465 / 465** — explicitly modeled via `getProductDataProvenance()` so UI never implies verified pricing or live stock.
 
 ---
 
