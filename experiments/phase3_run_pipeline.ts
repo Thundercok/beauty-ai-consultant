@@ -552,6 +552,7 @@ async function main(): Promise<void> {
       out: { type: "string", default: "data/private/phase3/outputs/phase3_pipeline_outputs.csv" },
       "work-dir": { type: "string", default: "data/private/phase3/work" },
       python: { type: "string", default: "python3" },
+      "spatialphys-onnx": { type: "string", default: "" },
     },
   });
   const workDir = values["work-dir"]!;
@@ -626,6 +627,36 @@ async function main(): Promise<void> {
   // 5. Landmarks for every frame in one Python process.
   const landmarkResults = runPython(values.python!, workDir, "landmarks", landmarkJobs, ["--model", values.model!]);
 
+  // 5b. Optional SpatialPhys-Net ONNX arm (spatially-varying pure Bradford CAT).
+  const spatialPhysOnnx = values["spatialphys-onnx"]?.trim() ?? "";
+  const spatialPhysImages: Array<RgbaImage | null> = prepared.map(() => null);
+  if (spatialPhysOnnx) {
+    const spJobs = captures.map((c, i) => {
+      const rawIn = path.join(workDir, `${c.captureId}_masked_sp_in.rgba`);
+      const rawOut = path.join(workDir, `${c.captureId}_masked_sp_out.rgba`);
+      writeFileSync(rawIn, prepared[i].masked.rgba);
+      return { raw: rawIn, out: rawOut, width: prepared[i].masked.width, height: prepared[i].masked.height };
+    });
+    const spJobsPath = path.join(workDir, "spatialphys_jobs.json");
+    writeFileSync(spJobsPath, JSON.stringify(spJobs));
+    const spTool = path.resolve(path.dirname(new URL(import.meta.url).pathname), "geophys_cc/spatialphys_onnx.py");
+    const proc = spawnSync(
+      values.python!,
+      [spTool, "apply-batch", "--onnx", spatialPhysOnnx, "--jobs", spJobsPath],
+      { encoding: "utf8" }
+    );
+    if (proc.status !== 0) {
+      throw new Error(`spatialphys_onnx.py failed (${proc.status}): ${proc.stderr || proc.stdout}`);
+    }
+    for (let i = 0; i < spJobs.length; i++) {
+      spatialPhysImages[i] = {
+        rgba: new Uint8ClampedArray(readFileSync(spJobs[i].out)),
+        width: spJobs[i].width,
+        height: spJobs[i].height,
+      };
+    }
+  }
+
   // 6. Pipeline arms, reference, products.
   const lines = [OUTPUT_COLUMNS.join(",")];
   let next = 0;
@@ -651,8 +682,17 @@ async function main(): Promise<void> {
       blush: refUsable ? top3(refUsable.report, products, "blush") : "",
     };
 
-    for (const arm of PIPELINE_ARMS) {
-      const res = runArm(p.masked, maskedDetection, arm);
+    const armsToRun: Array<{ name: string; img: RgbaImage; wbMethod: WhiteBalanceMethod }> = PIPELINE_ARMS.map((arm) => ({
+      name: arm,
+      img: p.masked,
+      wbMethod: arm,
+    }));
+    if (spatialPhysImages[i]) {
+      armsToRun.push({ name: "spatialphys_v4", img: spatialPhysImages[i]!, wbMethod: "none" });
+    }
+
+    for (const { name: arm, img: armImg, wbMethod } of armsToRun) {
+      const res = runArm(armImg, maskedDetection, wbMethod);
       const r = res.report;
       const skin = r.skinMetrics;
       const lip = r.lipMetrics.lipBaseLab;

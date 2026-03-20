@@ -1,0 +1,16 @@
+{
+  "planckphys_v2_fullframe": {
+    "params": 1665254,
+    "n_identities": 160,
+    "within_id_skin_de00": 9.39575873848051,
+    "within_id_chroma_ab": 8.251368650865862,
+    "within_id_lip_de00": 9.984848454929889,
+    "icc_L": 0.23181189596652985,
+    "icc_chroma_mean": 0.39343391358852386,
+    "foundation_top3_jaccard": 0.1261875,
+    "foundation_entropy_bits": 5.611150277005805,
+    "lipstick_top3_jaccard": 0.132,
+    "lipstick_entropy_bits": 5.0837117791236235,
+    "wilcoxon_p_chroma_vs_nowb": 9.896217585981408e-23
+  }
+}
