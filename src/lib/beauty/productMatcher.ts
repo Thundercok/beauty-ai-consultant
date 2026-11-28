@@ -187,23 +187,55 @@ export function blendTargetColorsLab(
     return { lip: "#B76D83", blush: "#D791A4", eyeshadow: "#9C8691" };
   }
 
-  const blendSlot = (key: "lip_hex" | "blush_hex" | "eye_hex") => {
-    const weighted: [number, number, number] = [0, 0, 0];
-    for (const item of entries) {
-      const lab = hexToLab(SEASON_COLOR_PALETTES[item.name][key]);
-      const w = item.prob / total;
-      weighted[0] += w * lab[0];
-      weighted[1] += w * lab[1];
-      weighted[2] += w * lab[2];
-    }
-    return rgbToHex(labToRgb(weighted));
-  };
+  // Do not average unrelated palettes when the photo cannot confidently pick a season.
+  // Mixing warm coral, cool rose, muted earth and deep winter shades drags all three targets
+  // toward dull gray/brown, which is neither a useful try-on color nor a wearable VN daily look.
+  const familyOf = (name: SeasonName) => name.split(" ")[1];
+  const familyWeights = new Map<string, number>();
+  let warmWeight = 0;
+  let coolWeight = 0;
+  for (const entry of entries) {
+    const palette = SEASON_COLOR_PALETTES[entry.name];
+    familyWeights.set(
+      familyOf(entry.name),
+      (familyWeights.get(familyOf(entry.name)) ?? 0) + entry.prob / total
+    );
+    if (palette.undertone === "warm") warmWeight += entry.prob / total;
+    else coolWeight += entry.prob / total;
+  }
 
-  return {
-    lip: blendSlot("lip_hex"),
-    blush: blendSlot("blush_hex"),
-    eyeshadow: blendSlot("eye_hex"),
-  };
+  const top = entries.reduce((best, entry) => (entry.prob > best.prob ? entry : best));
+  if (top.prob / total >= 0.45) {
+    const p = SEASON_COLOR_PALETTES[top.name];
+    return { lip: p.lip_hex, blush: p.blush_hex, eyeshadow: p.eye_hex };
+  }
+
+  const [topFamily, topFamilyWeight] = [...familyWeights.entries()].sort((a, b) => b[1] - a[1])[0];
+  if (topFamilyWeight >= 0.6) {
+    const familyEntries = entries.filter((entry) => familyOf(entry.name) === topFamily);
+    const familyTotal = familyEntries.reduce((sum, entry) => sum + entry.prob, 0);
+    const familyTarget = (key: "lip_hex" | "blush_hex" | "eye_hex") => {
+      const lab: [number, number, number] = [0, 0, 0];
+      for (const entry of familyEntries) {
+        const colorLab = hexToLab(SEASON_COLOR_PALETTES[entry.name][key]);
+        const weight = entry.prob / familyTotal;
+        lab[0] += colorLab[0] * weight;
+        lab[1] += colorLab[1] * weight;
+        lab[2] += colorLab[2] * weight;
+      }
+      return rgbToHex(labToRgb(lab));
+    };
+    return { lip: familyTarget("lip_hex"), blush: familyTarget("blush_hex"), eyeshadow: familyTarget("eye_hex") };
+  }
+
+  // A broad result gets a simple wearable palette instead of a muddy average of all 12 seasons.
+  if (warmWeight >= 0.7) {
+    return { lip: "#C56352", blush: "#E99A83", eyeshadow: "#B89570" };
+  }
+  if (coolWeight >= 0.7) {
+    return { lip: "#B85C70", blush: "#D98F9D", eyeshadow: "#A18B96" };
+  }
+  return { lip: "#BA6B68", blush: "#D99A91", eyeshadow: "#A28B80" };
 }
 
 /**

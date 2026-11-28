@@ -35,7 +35,7 @@ import {
 } from "../lib/beauty/faceGuideMap";
 import { analyzeVnFacialFeaturesFromReport } from "../lib/beauty/vnFeatureAnalysis";
 import {
-  VN_SEASON_PLAIN_GUIDE,
+  resolvePlainSeasonGuide,
   estimateProductPriceVn,
   evaluateVnStudentTraits,
 } from "../lib/beauty/vnBeautyGuide";
@@ -148,7 +148,7 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
     );
   }, [harmonyBundle, occasion]);
 
-  const plainGuide = report ? VN_SEASON_PLAIN_GUIDE[report.season.season] : null;
+  const plainGuide = report ? resolvePlainSeasonGuide(report.season) : null;
 
   const portraitFrameRef = useRef<HTMLDivElement | null>(null);
   const [activeGuideLayers, setActiveGuideLayers] = useState<FaceGuideZoneId[]>([]);
