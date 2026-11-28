@@ -109,6 +109,24 @@ export interface SeasonClassification {
   undertone: "Warm (Golden)" | "Cool (Pink/Blue)" | "Neutral";
   skinHueDeg: number;
   skinChroma: number;
+  /** The most specific result the evidence supports; show this, not `season`, to people. */
+  resolution: SeasonResolution;
+}
+
+export type SeasonFamily = "Spring" | "Summer" | "Autumn" | "Winter";
+
+/**
+ * How specific a colour verdict the photo supports:
+ * - season: one of the 12 seasons is clearly ahead
+ * - family: only the family (Spring/Summer/Autumn/Winter) is clear
+ * - undertone: only warm vs cool is clear (`warm` says which)
+ * - neutral: the skin sits between warm and cool
+ */
+export interface SeasonResolution {
+  level: "season" | "family" | "undertone" | "neutral";
+  family: SeasonFamily;
+  familyProbability: number;
+  warm: boolean;
 }
 
 export interface FaceShapeResult {

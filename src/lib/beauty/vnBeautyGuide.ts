@@ -1,5 +1,5 @@
 import { hexToLab } from "./bradfordCat";
-import type { SeasonName } from "./types";
+import type { SeasonClassification, SeasonFamily, SeasonName } from "./types";
 
 export type PriceTierId = "all" | "under_200k" | "mid_200_350k" | "luxury_350k_plus";
 
@@ -118,6 +118,27 @@ export function estimateProductPriceVn(
       priceRangeLabel: "~1.2tr – 2.5tr",
       minK: 1200,
       maxK: 2500,
+    };
+  }
+
+  // Current OFÉLIA Lolli Glow Tint mini shades are sold below the full-size tint price.
+  if (b === "OFÉLIA" && t === "lipstick" && /lolli glow tint mini/i.test(productName)) {
+    return {
+      tier: "under_200k",
+      tierLabel: "Dưới 200k",
+      priceRangeLabel: "~134k – 159k (mini 1g)",
+      minK: 134,
+      maxK: 159,
+    };
+  }
+
+  if (b === "SUGARPLUM" && t === "lipstick" && /mistynow/i.test(productName)) {
+    return {
+      tier: "mid_200_350k",
+      tierLabel: "200k – 350k",
+      priceRangeLabel: "~214k – 239k",
+      minK: 214,
+      maxK: 239,
     };
   }
 
@@ -446,3 +467,72 @@ export const VN_SEASON_PLAIN_GUIDE: Record<SeasonName, VnPlainSeasonSummary> = {
     studentTip: "Đi học tán thật mỏng son đỏ mận/đỏ rượu ở lòng môi sẽ ra hiệu ứng hồng dâu tự nhiên mà cực kỳ tôn da.",
   },
 };
+
+/** Verdicts for when only the family is clear, not which of its three seasons. */
+export const VN_FAMILY_PLAIN_GUIDE: Record<SeasonFamily, VnPlainSeasonSummary> = {
+  Spring: {
+    plainTitle: "Da tông ấm, hợp màu tươi trong",
+    shortTag: "Xuân",
+    oneLiner:
+      "Da bạn hợp những gam ấm và tươi như san hô, cam đào, hồng đào — tránh các màu xám tro hoặc hồng tím lạnh dễ làm da trông tái.",
+    studentTip: "Son tint bóng màu san hô hoặc cam đào đánh lòng môi là lựa chọn an toàn nhất cho mặt mộc đi học.",
+  },
+  Summer: {
+    plainTitle: "Da tông lạnh, hợp màu dịu nhẹ",
+    shortTag: "Hạ",
+    oneLiner:
+      "Da bạn hợp những gam lạnh và dịu như hồng đất lạnh, hồng sen nhạt, mận phớt — tránh cam cháy và vàng đồng làm da xỉn.",
+    studentTip: "Son hồng đất lạnh hoặc hồng mận tán mờ viền là đủ tươi mà vẫn nhẹ nhàng khi đi học.",
+  },
+  Autumn: {
+    plainTitle: "Da tông ấm, hợp màu trầm ấm",
+    shortTag: "Thu",
+    oneLiner:
+      "Da bạn hợp những gam ấm có chiều sâu như đỏ gạch, cam đất, nâu đào — tránh hồng phấn quá nhạt hoặc tím lạnh làm da kém sắc.",
+    studentTip: "Son đỏ gạch hoặc cam đất tán mỏng giúp da khỏe khoắn và răng trông trắng hơn.",
+  },
+  Winter: {
+    plainTitle: "Da tông lạnh, hợp màu rõ nét",
+    shortTag: "Đông",
+    oneLiner:
+      "Da bạn hợp những gam lạnh và rõ sắc như đỏ dâu lạnh, đỏ mận, hồng mâm xôi — tránh cam đất và vàng be dễ làm mặt mệt mỏi.",
+    studentTip: "Một lớp son tint đỏ dâu lạnh đánh lòng môi là đủ làm da bật tông khi để mặt mộc.",
+  },
+};
+
+const VN_UNDERTONE_PLAIN_GUIDE: Record<"warm" | "cool", VnPlainSeasonSummary> = {
+  warm: {
+    plainTitle: "Da tông ấm",
+    shortTag: "Tông ấm",
+    oneLiner:
+      "Da bạn ngả ấm nhưng ảnh chưa đủ rõ để xếp vào một mùa cụ thể. Các gam đào, san hô, đỏ gạch thường hợp — nên thử trực tiếp trước khi mua.",
+    studentTip: "Chụp lại cạnh cửa sổ ban ngày để app xếp nhóm chính xác hơn.",
+  },
+  cool: {
+    plainTitle: "Da tông lạnh",
+    shortTag: "Tông lạnh",
+    oneLiner:
+      "Da bạn ngả lạnh nhưng ảnh chưa đủ rõ để xếp vào một mùa cụ thể. Các gam hồng đất lạnh, đỏ dâu, mận thường hợp — nên thử trực tiếp trước khi mua.",
+    studentTip: "Chụp lại cạnh cửa sổ ban ngày để app xếp nhóm chính xác hơn.",
+  },
+};
+
+const VN_NEUTRAL_PLAIN_GUIDE: VnPlainSeasonSummary = {
+  plainTitle: "Da trung tính, không ngả hẳn ấm hay lạnh",
+  shortTag: "Trung tính",
+  oneLiner:
+    "Da bạn nằm giữa tông ấm và lạnh, nên mặc được nhiều màu. Hồng đất, hồng đào, đỏ hồng thường an toàn nhất — các màu quá cam hoặc quá tím thì nên thử trước.",
+  studentTip: "Màu son gần với màu môi tự nhiên của bạn (hồng đất, hồng nude) là lựa chọn dễ dùng nhất.",
+};
+
+/**
+ * The verdict to show for a classification: the named season only when the photo clearly
+ * supports it, otherwise the broadest claim that still holds (family, warm/cool, or neutral).
+ */
+export function resolvePlainSeasonGuide(season: SeasonClassification): VnPlainSeasonSummary {
+  const { level, family, warm } = season.resolution;
+  if (level === "season") return VN_SEASON_PLAIN_GUIDE[season.season];
+  if (level === "family") return VN_FAMILY_PLAIN_GUIDE[family];
+  if (level === "undertone") return VN_UNDERTONE_PLAIN_GUIDE[warm ? "warm" : "cool"];
+  return VN_NEUTRAL_PLAIN_GUIDE;
+}

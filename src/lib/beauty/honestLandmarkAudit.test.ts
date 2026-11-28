@@ -152,6 +152,7 @@ function makeReport(landmarks: Array<[number, number, number]> | null): Consulta
       warmProbability: 0.16,
       skinHueDeg: 52,
       skinChroma: 18,
+      resolution: { level: "season", family: "Winter", familyProbability: 0.92, warm: false },
       probabilities: {
         "Cool Winter": 0.72,
         "Bright Winter": 0.12,

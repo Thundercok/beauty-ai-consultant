@@ -151,6 +151,7 @@ function makeSyntheticReport(options?: {
       undertone: "Cool (Pink/Blue)",
       skinHueDeg: 50.9,
       skinChroma: 20.6,
+      resolution: { level: "season", family: "Winter", familyProbability: 0.71, warm: false },
     },
     blendedTargets: { lip: "#BE5663", blush: "#DC7F8A", eyeshadow: "#866C6A" },
     advice: {

@@ -51,6 +51,12 @@ function makeBaseReport(overrides?: {
       undertone,
       skinHueDeg: undertone === "Warm (Golden)" ? 63 : 43,
       skinChroma: 16,
+      resolution: {
+        level: overrides?.isBorderline ? "undertone" : "season",
+        family: undertone === "Warm (Golden)" ? "Autumn" : "Winter",
+        familyProbability: 0.7,
+        warm: undertone === "Warm (Golden)",
+      },
     },
     blendedTargets: {
       lip: overrides?.targetLip ?? "#B44862",

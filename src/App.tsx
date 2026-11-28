@@ -6,6 +6,7 @@ import selfieTanOutdoorUrl from "./assets/images/selfie_tan_outdoor_179575593308
 import productCatalogCsv from "../data/product_database.csv?raw";
 import sampleFaceUrl from "../data/sample_face.jpg";
 import { parseProductCatalogCsv } from "./lib/beauty/productCatalog";
+import { resolvePlainSeasonGuide } from "./lib/beauty/vnBeautyGuide";
 import {
   CameraCaptureModal,
   type CapturedCameraFrame,
@@ -1226,6 +1227,7 @@ export default function App() {
         lipBaseHex={report?.lipMetrics.lipBaseHex ?? null}
         userSeason={report?.season.season ?? null}
         userUndertone={report?.season.undertone ?? null}
+        verdictLabel={report ? resolvePlainSeasonGuide(report.season).shortTag : undefined}
         hasPortraitProfile={Boolean(report)}
         isSaved={detailProduct ? savedIds.has(detailProduct.id) : false}
         onClose={() => setDetailProduct(null)}
@@ -1233,7 +1235,6 @@ export default function App() {
         onTryLipstick={handleTryLipstick}
         onRequestAnalysis={() => setPhotoSheetOpen(true)}
       />
-
       {/* Brief Floating Feedback Toast Notification */}
       <ToastNotification toast={toast} />
     </div>

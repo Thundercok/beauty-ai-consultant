@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { hexToLab } from "./bradfordCat";
-import { classifySeason, seasonSigmaForLight } from "./faceAnalysis";
+import {
+  SEASON_GAUSSIAN_PROTOTYPES,
+  classifySeason,
+  seasonFamily,
+  seasonSigmaForLight,
+} from "./faceAnalysis";
+import type { SeasonClassification } from "./types";
 import { blendTargetColorsLab, ciede2000 } from "./productMatcher";
 
 type Lab = [number, number, number];
@@ -103,4 +109,45 @@ test("daylight photos keep their personalised targets", () => {
       `daylight target moved ${worstSlot(before, after).toFixed(2)}`
     );
   }
+});
+
+/** Does a claim made under a lamp say something the daylight photo of the same face does not? */
+function contradicts(lamp: SeasonClassification, daylight: SeasonClassification): boolean {
+  const r = lamp.resolution;
+  if (r.level === "season") return lamp.season !== daylight.season;
+  if (r.level === "family") return r.family !== seasonFamily(daylight.season);
+  if (r.level === "undertone") return r.warm !== daylight.warmProbability >= 0.5;
+  return false;
+}
+
+test("the verdict only goes as far as the photo supports", () => {
+  let alwaysSeasonWrong = 0;
+  let resolvedWrong = 0;
+  for (const { cct, lab } of Object.values(RELIT)) {
+    const daylight = classifySeason(lab[4][0], lab[4][1], lab[4][2], cct[4]);
+    for (let i = 0; i < 4; i++) {
+      const lamp = classifySeason(lab[i][0], lab[i][1], lab[i][2], cct[i]);
+      if (lamp.season !== daylight.season) alwaysSeasonWrong++;
+      if (contradicts(lamp, daylight)) resolvedWrong++;
+    }
+  }
+  // Naming one of 12 seasons every time disagreed with daylight on 12 of these 16 photos.
+  assert.ok(alwaysSeasonWrong >= 10, `always-season disagreed ${alwaysSeasonWrong}/16`);
+  assert.ok(resolvedWrong <= 2, `resolved verdict contradicted daylight ${resolvedWrong}/16`);
+});
+
+test("a clear colour is still named", () => {
+  const [L, h, C] = SEASON_GAUSSIAN_PROTOTYPES["Deep Winter"];
+  const rad = (h * Math.PI) / 180;
+  const result = classifySeason(L, C * Math.cos(rad), C * Math.sin(rad), 6504);
+  assert.equal(result.resolution.level, "season");
+  assert.equal(result.season, "Deep Winter");
+  assert.equal(result.isBorderline, false);
+});
+
+test("skin between warm and cool is called neutral, not forced into a season", () => {
+  // The bundled sample portrait in daylight: hue sits on the warm/cool boundary.
+  const result = classifySeason(66.47, 12.34, 15.71, 6504);
+  assert.equal(result.resolution.level, "neutral");
+  assert.equal(result.isBorderline, true);
 });
