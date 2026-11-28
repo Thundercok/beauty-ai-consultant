@@ -477,7 +477,7 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
                       </h1>
                     </div>
                     <div className="text-[11px] sm:text-xs text-white/85 truncate">
-                      {translateItaCategory(report.skinMetrics.ITA_category)} ·{" "}
+                      Nhóm màu da ITA°: {translateItaCategory(report.skinMetrics.ITA_category)} ·{" "}
                       {SHAPE_VI_LABELS[report.faceShape.primary]}
                     </div>
                   </div>
