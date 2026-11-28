@@ -29,6 +29,8 @@ interface ProductDetailSheetProps {
   userSeason?: SeasonName | null;
   userUndertone?: SeasonClassification["undertone"] | null;
   hasPortraitProfile?: boolean;
+  /** The skin verdict as shown to the user, e.g. "Tông ấm" or "Thu" */
+  verdictLabel?: string;
   isSaved: boolean;
   onClose: () => void;
   onToggleSave: (id: number) => void;
@@ -43,6 +45,7 @@ export const ProductDetailSheet: React.FC<ProductDetailSheetProps> = ({
   userSeason,
   userUndertone = null,
   hasPortraitProfile = false,
+  verdictLabel,
   isSaved,
   onClose,
   onToggleSave,
@@ -90,7 +93,7 @@ export const ProductDetailSheet: React.FC<ProductDetailSheetProps> = ({
   });
   const typeLabel = PRODUCT_TYPE_VI_LABELS[product.productType] ?? product.productType;
   const textureLabel = TEXTURE_VI_LABELS[product.texture] ?? product.texture;
-  const seasonShort = userSeason ? SEASON_VI_LABELS[userSeason].title : null;
+  const seasonShort = verdictLabel ?? (userSeason ? SEASON_VI_LABELS[userSeason].title : null);
   const priceInfo = estimateProductPriceVn(product.brand, product.productType, product.name);
   const traits = evaluateVnStudentTraits({
     productType: product.productType,

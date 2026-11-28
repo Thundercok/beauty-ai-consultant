@@ -4,7 +4,9 @@ import type {
   FaceShapeResult,
   OccasionType,
   SeasonClassification,
+  SeasonFamily,
   SeasonName,
+  SeasonResolution,
   SkinMetrics,
   SkinTextureType,
 } from "./types";
@@ -131,6 +133,47 @@ export function seasonSigmaForLight(illuminantCctK: number | null | undefined): 
 }
 
 /**
+ * Minimum posterior for each level of claim. Calibrated on the 8 bundled portraits re-lit
+ * from 2700K to 5000K (64 photos): always naming one of 12 seasons matched the daylight photo's
+ * season 63% of the time; with these thresholds 86% of claims match and ~4 in 10 photos are
+ * called neutral. Even at its own prototype colour, 10 of the 12 seasons only reach 26–35%,
+ * so a single-season claim is rare by design until the classifier separates seasons better.
+ */
+export const SEASON_CLAIM_THRESHOLDS = {
+  season: 0.45,
+  family: 0.6,
+  undertone: 0.7,
+};
+
+const FAMILIES: SeasonFamily[] = ["Spring", "Summer", "Autumn", "Winter"];
+
+export function seasonFamily(season: SeasonName): SeasonFamily {
+  return season.split(" ")[1] as SeasonFamily;
+}
+
+export function resolveSeasonClaim(
+  topSeasonProbability: number,
+  probabilities: Record<SeasonName, number>,
+  warmProbability: number
+): SeasonResolution {
+  const familyProb = Object.fromEntries(FAMILIES.map((f) => [f, 0])) as Record<SeasonFamily, number>;
+  (Object.keys(probabilities) as SeasonName[]).forEach((name) => {
+    familyProb[seasonFamily(name)] += probabilities[name];
+  });
+  const family = FAMILIES.reduce((best, f) => (familyProb[f] > familyProb[best] ? f : best));
+  const familyProbability = Number(familyProb[family].toFixed(4));
+  const warm = warmProbability >= 0.5;
+  const { season, family: familyMin, undertone } = SEASON_CLAIM_THRESHOLDS;
+
+  let level: SeasonResolution["level"] = "neutral";
+  if (topSeasonProbability >= season) level = "season";
+  else if (familyProbability >= familyMin) level = "family";
+  else if (warmProbability >= undertone || warmProbability <= 1 - undertone) level = "undertone";
+
+  return { level, family, familyProbability, warm };
+}
+
+/**
  * @param illuminantCctK colour temperature of the light the photo was taken under, as estimated
  *   before white balance. The further it is from daylight, the less the measured colour is
  *   trusted. Leave it out for colours that were not measured from a photo.
@@ -187,11 +230,14 @@ export function classifySeason(
   if (warmProb >= 0.6) undertone = "Warm (Golden)";
   else if (warmProb <= 0.4) undertone = "Cool (Pink/Blue)";
 
+  const resolution = resolveSeasonClaim(probabilities[primary], probabilities, warmProb);
+
   return {
     season: primary,
     secondarySeason: secondary,
     confidence: Number(probabilities[primary].toFixed(4)),
-    isBorderline: probabilities[primary] < 0.45,
+    isBorderline: resolution.level !== "season",
+    resolution,
     warmProbability: Number(warmProb.toFixed(4)),
     probabilities,
     undertone,

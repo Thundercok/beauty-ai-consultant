@@ -42,6 +42,7 @@ function makeBaseReport(
       undertone: "Warm (Golden)" as const,
       skinHueDeg: 56,
       skinChroma: 18,
+      resolution: { level: "season" as const, family: "Spring" as const, familyProbability: 0.9, warm: true },
     },
     ...overrides,
   };

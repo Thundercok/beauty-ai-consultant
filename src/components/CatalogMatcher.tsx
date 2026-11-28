@@ -90,6 +90,7 @@ const VN_POPULAR_BRANDS = new Set([
   "BBIA",
   "Lemonade",
   "OFÉLIA",
+  "SUGARPLUM",
   "M.O.I Cosmetics",
   "Cỏ Mềm Homelab",
   "Gilaa",
@@ -99,7 +100,7 @@ const VN_POPULAR_BRANDS = new Set([
 ]);
 
 const CATEGORY_TABS: Array<{ id: CatalogFilterId; label: string }> = [
-  { id: "vn_popular", label: "Sinh viên hay dùng" },
+  { id: "vn_popular", label: "Ưu tiên túi tiền sinh viên" },
   { id: "lipstick", label: "Son môi" },
   { id: "blush", label: "Má hồng" },
   { id: "eyeshadow", label: "Phấn mắt" },
@@ -240,6 +241,17 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
       return scored
         .filter((item) => item.isPopular)
         .sort((a, b) => b.popularityScore - a.popularityScore);
+    }
+
+    if (activeType === "vn_popular") {
+      const budgetRank = { under_200k: 0, mid_200_350k: 1, luxury_350k_plus: 2 };
+      scored.sort((a, b) => {
+        const aPrice = estimateProductPriceVn(a.brand, a.productType, a.name);
+        const bPrice = estimateProductPriceVn(b.brand, b.productType, b.name);
+        return budgetRank[aPrice.tier] - budgetRank[bPrice.tier] ||
+          (a.deltaE ?? Infinity) - (b.deltaE ?? Infinity);
+      });
+      return scored;
     }
 
     scored.sort((a, b) => (a.deltaE ?? Infinity) - (b.deltaE ?? Infinity));

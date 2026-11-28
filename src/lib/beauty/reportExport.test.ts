@@ -94,6 +94,7 @@ function makeMockReport(): ConsultationReport {
       undertone: "Cool (Pink/Blue)",
       skinHueDeg: 54.6,
       skinChroma: 19.3,
+      resolution: { level: "family", family: "Winter", familyProbability: 0.61, warm: false },
     },
     blendedTargets: {
       lip: "#B83A52",
