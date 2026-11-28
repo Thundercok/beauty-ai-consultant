@@ -22,7 +22,7 @@ test("ITA bands use colorimetric labels without Fitzpatrick phototype equivalenc
 });
 
 test("skin metrics preserve the ITA band without phototype wording", () => {
-  const metrics = buildSkinMetrics(80, 8, 10, 0.4, 0.2, 120, "test");
+  const metrics = buildSkinMetrics(60, 8, 10, 0.4, 0.2, 120, "test");
   assert.equal(metrics.ITA_category, "Light");
   assert.equal(/Fitzpatrick|phototype/i.test(metrics.ITA_category), false);
 });
