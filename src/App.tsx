@@ -199,7 +199,7 @@ export default function App() {
   const [detailProduct, setDetailProduct] = useState<MatchedProduct | null>(null);
 
   const [wbMethod, setWbMethod] = useState<WhiteBalanceMethod>("planckian_grey_edge");
-  const [occasion, setOccasion] = useState<OccasionType>("office");
+  const [occasion, setOccasion] = useState<OccasionType>(DEFAULT_USER_PREFERENCES.occasion);
   const [texture, setTexture] = useState<SkinTextureType>("combination");
   const [catalogIlluminant, setCatalogIlluminant] = useState<IlluminantName>("D65");
 
@@ -697,29 +697,41 @@ export default function App() {
   // Never block the rendered analysis on slow MediaPipe WASM downloads; only show decoding state while reading a new file
   const isProcessingPortrait = isDecodingImage && !report;
 
+  const occasionTargets = useMemo(() => {
+    if (!report) return null;
+    const bundle = buildSeasonColorHarmonies(report.season.season, report.blendedTargets);
+    const palette = bundle.palettes.find((item) => item.id === occasion) ?? bundle.palettes[0];
+    if (!palette) return report.blendedTargets;
+    return {
+      lip: palette.lipstick.hex,
+      blush: palette.blush.hex,
+      eyeshadow: palette.eyeshadow.hex,
+    };
+  }, [report, occasion]);
+
   const topMatches = useMemo(() => {
-    if (!report || products.length === 0) {
+    if (!report || !occasionTargets || products.length === 0) {
       return { lipsticks: [], blushes: [], eyeshadows: [] };
     }
     return {
-      lipsticks: matchProducts(report.blendedTargets.lip, products, {
+      lipsticks: matchProducts(occasionTargets.lip, products, {
         productType: "lipstick",
         lipBaseLab: report.lipMetrics.lipBaseLab,
         topK: 300,
         catalogIlluminant,
       }),
-      blushes: matchProducts(report.blendedTargets.blush, products, {
+      blushes: matchProducts(occasionTargets.blush, products, {
         productType: "blush",
         topK: 6,
         catalogIlluminant,
       }),
-      eyeshadows: matchProducts(report.blendedTargets.eyeshadow, products, {
+      eyeshadows: matchProducts(occasionTargets.eyeshadow, products, {
         productType: "eyeshadow",
         topK: 3,
         catalogIlluminant,
       }),
     };
-  }, [report, products, catalogIlluminant]);
+  }, [report, occasionTargets, products, catalogIlluminant]);
 
   const sortedSeasons = useMemo(() => {
     if (!report) return [];
@@ -1063,7 +1075,7 @@ export default function App() {
         {activeTab === "shop" && (
           <CatalogMatcher
             products={products}
-            blendedTargets={report?.blendedTargets ?? null}
+            blendedTargets={occasionTargets}
             lipBaseLab={report?.lipMetrics.lipBaseLab ?? null}
             skinMetrics={report?.skinMetrics ?? null}
             userSeason={report?.season.season ?? null}

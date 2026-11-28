@@ -59,7 +59,7 @@ export interface UserBeautyPreferences {
 
 export const DEFAULT_USER_PREFERENCES: UserBeautyPreferences = {
   displayName: "",
-  occasion: "office",
+  occasion: "daily",
   texture: "combination",
   wbMethod: "planckian_grey_edge",
   catalogIlluminant: "D65",
