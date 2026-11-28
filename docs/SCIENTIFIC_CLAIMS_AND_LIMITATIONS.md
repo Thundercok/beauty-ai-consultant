@@ -17,7 +17,7 @@
 
 ## 2. Terminology requirements
 
-- Use **ITA-derived skin-tone category** when describing the ITA° output.
+- Use **ITA-derived skin-tone category** when describing the ITA° output. The runtime category values are plain ITA band names (Very Light, Light, Intermediate, Tan, Brown, Dark), with no Fitzpatrick labels.
 - Do not label ITA bands as Fitzpatrick I–VI. ITA and Fitzpatrick are different systems; Fitzpatrick concerns skin response to ultraviolet exposure and cannot be inferred from pixel color alone.
 - Call the 12-season and face-shape methods **rule-based / prototype-based estimates**, not trained AI classifiers.
 - Call the 0–100 analysis value an **analysis quality score** or **evidence-quality indicator**, not a correctness probability.

@@ -930,7 +930,7 @@ export function renderReportPage1Canvas(
   // 4-Column Tabular Colorimetry Strip
   const metrics = [
     { k: "CIELAB (L*/a*/b*)", v: payload.skinTone.labText },
-    { k: "Độ sáng ITA°", v: `${payload.skinTone.itaDegText} · ${payload.skinTone.lightnessVi}` },
+    { k: "Nhóm màu da ITA°", v: `${payload.skinTone.lightnessVi} · ${payload.skinTone.itaDegText}` },
     { k: "Ánh sáng gốc", v: `${payload.skinTone.cctText} · ${payload.skinTone.cctDescVi}` },
     { k: "Sắc ấm / Hue", v: `${payload.skinTone.warmProbPct}% · ${payload.skinTone.hueDegText}` },
   ];
