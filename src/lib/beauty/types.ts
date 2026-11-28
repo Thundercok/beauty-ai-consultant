@@ -72,7 +72,9 @@ export interface WhiteBalanceDiagnostics {
 }
 
 export interface SkinMetrics {
+  /** Individual Typology Angle (colorimetric descriptor); not a Fitzpatrick phototype. */
   ITA_deg: number;
+  /** Coarse ITA° band label only (e.g. "Very Light", "Tan", "Dark"). */
   ITA_category: string;
   L_star: number;
   a_star: number;
