@@ -42,6 +42,20 @@
 
 ---
 
+## Product Direction: Vietnam-First
+
+The product roadmap is explicitly Vietnam-first. Beauty recommendations must reflect varied Vietnamese users and preferences rather than treating European or North American aesthetics as universal defaults. The app must not equate lighter skin or any facial feature with greater attractiveness.
+
+The current product requirements and priorities are documented in:
+- [Vietnam-first product requirements and market risks](docs/VIETNAM_MARKET_PRODUCT_REQUIREMENTS.md) — iPhone still-photo capture, culturally relevant beauty guidance, catalog freshness, and deeper hair/dye consultation.
+- [Hair consultation scope](docs/HAIR_CONSULTATION_SCOPE.md) — hairstyle and hair-color guidance boundaries.
+- [Scientific claims and limitations](docs/SCIENTIFIC_CLAIMS_AND_LIMITATIONS.md) — terminology, evidence limits, and safe product claims.
+- [CV validation plan](docs/CV_VALIDATION_PLAN.md) — validation protocol and data governance.
+
+These documents describe requirements and planned work; they do not imply that the features are already implemented.
+
+---
+
 ## 2. Repository Structure
 
 ```text
