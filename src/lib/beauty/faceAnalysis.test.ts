@@ -6,12 +6,12 @@ import { translateItaCategory } from "./viLabels";
 
 test("ITA bands use colorimetric labels without Fitzpatrick phototype equivalence", () => {
   const cases = [
-    { lStar: 90, bStar: 10, category: "Very Light" },
-    { lStar: 80, bStar: 10, category: "Light" },
-    { lStar: 70, bStar: 10, category: "Intermediate" },
-    { lStar: 60, bStar: 10, category: "Tan" },
-    { lStar: 40, bStar: 10, category: "Brown" },
-    { lStar: 20, bStar: 10, category: "Dark" },
+    { lStar: 70, bStar: 10, category: "Very Light" },
+    { lStar: 60, bStar: 10, category: "Light" },
+    { lStar: 56, bStar: 10, category: "Intermediate" },
+    { lStar: 53, bStar: 10, category: "Tan" },
+    { lStar: 50, bStar: 10, category: "Brown" },
+    { lStar: 40, bStar: 10, category: "Dark" },
   ];
 
   for (const item of cases) {
