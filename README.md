@@ -33,9 +33,9 @@
 ### Five Product Areas (Vietnamese UI)
 
 1. **Tông da (Home / Tone):** Clean empty state on startup; after uploading/capturing a portrait (or opting into Demo Mode), removes room color cast, measures CIELAB skin/lip color, estimates ITA° and 12-season palette, displays interactive face-zone makeup guides (exportable as PNG), eyewear suggestions, and allows saving palettes to the local profile.
-2. **Thử son (Virtual Try-On):** Finite-layer Kubelka–Munk lipstick and blush rendering over the user's measured lip color, with single try-on, before/after makeup comparison slider, 2-shade comparison slider, and honest CIEDE2000 shade-fit scoring.
+2. **Thử son (Virtual Try-On):** Finite-layer Kubelka–Munk lipstick and blush rendering over the user's measured lip color, with single try-on, before/after makeup comparison slider, 2-shade comparison slider, and CIEDE2000-based relative color-similarity scoring (not a probability of cosmetic suitability).
 3. **Mỹ phẩm (Product Discovery):** Always browsable — including before uploading a photo in guest mode — with search, category tabs, brand dropdown, undertone filter, estimated Vietnam budget tiers, saved favorites, product detail sheet, Shopee/TikTok Shop search links, and explicit estimated-price disclaimers.
-4. **Chuyên sâu (Beauty Insights):** Lazy-loaded deep diagnostics including analysis quality/reliability indicator, interactive Recharts CIELAB skin tone variance chart (`L*`, `a*`, `b*`), auto face-shape geometry, facial symmetry & contouring advice, brutally honest landmark audit markers on the photo, relighting lab (2700K–6500K), chromophore maps, and A4 PDF / HD PNG / JSON report export.
+4. **Chuyên sâu (Beauty Insights):** Lazy-loaded deep diagnostics including heuristic analysis-quality indicator, interactive Recharts CIELAB skin tone variance chart (`L*`, `a*`, `b*`), auto face-shape geometry, facial symmetry & contouring advice, brutally honest landmark audit markers on the photo, relighting lab (2700K–6500K), chromophore maps, and A4 PDF / HD PNG / JSON report export.
 5. **Hồ sơ (My Beauty Profile):** Lazy-loaded local-first profile showing analysis history (up to 25 summaries), saved color palettes (up to 30), saved products, local default preferences, PWA installation & offline behavior guide, and individual/clear-all data controls.
 
 > **Honest Scope:** Outputs are decision support for cosmetic exploration. They are not dermatological or medical diagnoses, and displayed Vietnam prices are reference estimates rather than verified live store prices or stock.
@@ -132,16 +132,16 @@ npm run preview
 1. **Landmarks:** MediaPipe Face Landmarker locates 478 facial points after optional low-light contrast enhancement.
 2. **Illuminant Estimation & White Balance:** Non-skin pixels estimate scene illuminant projected onto the CIE daylight / Planckian locus (2500K–9000K), adapted to D65 via Bradford CAT.
 3. **Skin & Lip Sampling:** Landmark polygons + HSV/YCbCr gating + specular highlight rejection isolate valid skin/lip pixels. Strict validity gates reject photos with no face or insufficient valid skin pixels instead of fabricating a palette.
-4. **Classification & Matching:** ITA° + CIELAB feed a 12-season Gaussian classifier; CIEDE2000 matches products against blended targets; Kubelka–Munk blends lipstick pigment over the user's measured lip substrate.
+4. **Classification & Matching:** ITA° and CIELAB feed a 12-season classifier based on hand-authored Gaussian prototypes; this is a rule-based estimate, not a trained or population-validated classifier. CIEDE2000 measures relative color proximity against product targets; Kubelka–Munk approximates lipstick pigment blending over the measured lip substrate.
 5. **Reliability Indicator:** Lighting quality, landmark source, valid skin pixel count, and season margin produce an **analysis quality / reliability indicator** (capped at 30% when skin evidence is insufficient) — not a statistical probability of correctness.
 
 **Limitations:**
-- Rule-based heuristics (face shape, 12-season labels, facial audit notes, and Vietnam price tiers) are practical baselines, not clinical or retail ground truth.
+- Face-shape geometry, 12-season labels, facial audit notes, analysis-quality scores and Vietnam price tiers are heuristic estimates, not validated ground truth. The analysis-quality score is not a probability of correctness. ITA° categories are not Fitzpatrick phototypes.
 - Phone camera auto-beautification, harsh backlighting, and screen calibration can still shift apparent color.
 - Offline mode caches the app shell, catalog, and previously downloaded MediaPipe assets; opening external Shopee/TikTok Shop links requires an internet connection.
 
 ---
 
-## 5. License
+## 5. Validation & claim boundaries\n\nSee [Scientific Claims and Limitations](docs/SCIENTIFIC_CLAIMS_AND_LIMITATIONS.md) for the exact meaning of each score and output, and [Computer-Vision Validation Plan](docs/CV_VALIDATION_PLAN.md) for the proposed multi-device evaluation protocol. These documents describe current evidence gaps; they do not claim that population-level validation has already been completed.\n\n## 6. License
 
 Released under the [MIT License](LICENSE).
