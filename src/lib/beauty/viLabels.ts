@@ -67,12 +67,24 @@ export const UNDERTONE_VI_LABELS: Record<SeasonClassification["undertone"], stri
 };
 
 export function translateItaCategory(category: string): string {
-  if (category.includes("Very Light")) return "Da rất sáng";
-  if (category.includes("Light")) return "Da sáng";
-  if (category.includes("Intermediate")) return "Da sáng vừa";
-  if (category.includes("Tan")) return "Da trung bình ấm";
-  if (category.includes("Brown")) return "Da ngăm nâu";
-  return "Da nâu sẫm";
+  // Strip legacy parenthetical phototype text from already-persisted local reports.
+  const band = category.trim().split(" (")[0];
+  switch (band) {
+    case "Very Light":
+      return "Da rất sáng";
+    case "Light":
+      return "Da sáng";
+    case "Intermediate":
+      return "Da trung bình sáng";
+    case "Tan":
+      return "Da rám nắng";
+    case "Brown":
+      return "Da nâu";
+    case "Dark":
+      return "Da sẫm";
+    default:
+      return "Chưa xác định nhóm ITA";
+  }
 }
 
 export const PRODUCT_TYPE_VI_LABELS: Record<string, string> = {
