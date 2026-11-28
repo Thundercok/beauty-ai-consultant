@@ -67,7 +67,9 @@ export const UNDERTONE_VI_LABELS: Record<SeasonClassification["undertone"], stri
 };
 
 export function translateItaCategory(category: string): string {
-  switch (category.trim()) {
+  // Strip legacy parenthetical phototype text from already-persisted local reports.
+  const band = category.trim().split(" (")[0];
+  switch (band) {
     case "Very Light":
       return "Da rất sáng";
     case "Light":
