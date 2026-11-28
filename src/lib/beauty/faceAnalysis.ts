@@ -88,12 +88,14 @@ export function classifyFaceShapeFromRatios(r1: number, r2: number, r3: number):
 export function classifyItaCategory(lStar: number, bStar: number): { itaDeg: number; category: string } {
   const itaDeg = (Math.atan((lStar - 50) / (bStar + 1e-5)) * 180) / Math.PI;
   let category: string;
-  if (itaDeg > 55) category = "Very Light (Fitzpatrick I)";
-  else if (itaDeg > 41) category = "Light (Fitzpatrick II)";
-  else if (itaDeg > 28) category = "Intermediate (Fitzpatrick III)";
-  else if (itaDeg > 10) category = "Tan (Fitzpatrick IV)";
-  else if (itaDeg > -30) category = "Brown (Fitzpatrick V)";
-  else category = "Dark (Fitzpatrick VI)";
+  // ITA° is a colorimetric angle. These labels describe only the ITA band and
+  // must never be interpreted as Fitzpatrick phototypes or UV-response classes.
+  if (itaDeg > 55) category = "Very Light";
+  else if (itaDeg > 41) category = "Light";
+  else if (itaDeg > 28) category = "Intermediate";
+  else if (itaDeg > 10) category = "Tan";
+  else if (itaDeg > -30) category = "Brown";
+  else category = "Dark";
   return { itaDeg, category };
 }
 
