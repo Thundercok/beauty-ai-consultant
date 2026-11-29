@@ -19,12 +19,36 @@ export type SeasonName =
   | "Cool Winter"
   | "Deep Winter";
 
+/** Canonical 3-tier surface texture classification in the extended product schema. */
+export type ProductTexture = "matte" | "satin" | "glossy";
+
+/** Specific optical/surface finish types supported by the extended product schema. */
+export type ProductFinishType =
+  | "velvet_matte"
+  | "blur_matte"
+  | "true_matte"
+  | "powder_matte"
+  | "soft_satin"
+  | "cream_satin"
+  | "luminous_satin"
+  | "sheer_balm"
+  | "shimmer_pearl"
+  | "juicy_tint"
+  | "mirror_gloss"
+  | "dewy_glow"
+  | "water_stain"
+  | "natural";
+
 export interface CatalogProduct {
   id: number;
   product_name: string;
   brand: string;
   product_type: string;
   texture_type: string;
+  /** Extended schema canonical texture ("matte" | "satin" | "glossy"). */
+  texture?: ProductTexture;
+  /** Extended schema optical finish type (e.g. "blur_matte", "luminous_satin", "mirror_gloss"). */
+  finish?: ProductFinishType;
   hex_color: string;
   shade_name: string;
   undertone: string;
@@ -38,6 +62,10 @@ export interface MatchedProduct {
   shade: string;
   productType: string;
   texture: string;
+  /** Extended schema canonical texture ("matte" | "satin" | "glossy"). */
+  textureCategory?: ProductTexture;
+  /** Extended schema optical finish type. */
+  finish?: ProductFinishType;
   hex: string;
   renderedHex?: string;
   /** CIEDE2000 perceptual distance from target color, or null when browsing without a valid analysis */
@@ -95,6 +123,34 @@ export interface WhiteBalanceDiagnostics {
   lightingCondition?: LightingConditionLabel;
 }
 
+export interface VnBeautyLabTransform {
+  /** Raw Bradford D65 measured skin CIELAB [L*, a*, b*] prior to Vietnamese beauty calibration. */
+  rawLab: [number, number, number];
+  /** Transformed CIELAB [L*, a*, b*] calibrated for brighter, cleaner-saturation Vietnamese beauty ideals. */
+  adjustedLab: [number, number, number];
+  rawHex: string;
+  adjustedHex: string;
+  rawChroma: number;
+  adjustedChroma: number;
+  rawHueDeg: number;
+  adjustedHueDeg: number;
+  rawItaDeg: number;
+  adjustedItaDeg: number;
+  /** Signed shifts applied in CIELAB / CIELCh space. */
+  deltaL: number;
+  deltaA: number;
+  deltaB: number;
+  deltaChroma: number;
+  /** Clinical perceptual sallowness index (0.42*b* - 0.20*L*) before vs after transform. */
+  sallownessBefore: number;
+  sallownessAfter: number;
+  /** Relative reduction in excess yellow-dullness perception (%). */
+  sallowReductionPct: number;
+  /** True when the transformed CIELAB point required gamut pullback to stay strictly inside sRGB. */
+  gamutClamped: boolean;
+  profileId: "vn_luminous_fresh_v1";
+}
+
 export interface SkinMetrics {
   /** Individual Typology Angle (colorimetric descriptor); not a Fitzpatrick phototype. */
   ITA_deg: number;
@@ -107,6 +163,8 @@ export interface SkinMetrics {
   Hemoglobin_index: number;
   sampleCount: number;
   method: string;
+  /** Vietnamese beauty-ideal CIELAB lightness (L*), yellow-blue (b*), and chroma (C*ab) transformation. */
+  vnBeautyTransform?: VnBeautyLabTransform;
 }
 
 export interface LipMetrics {

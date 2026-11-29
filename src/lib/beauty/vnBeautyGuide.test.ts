@@ -47,6 +47,21 @@ test("estimateProductPriceVn assigns realistic Vietnamese student budget tiers",
 
   const clioCushion = estimateProductPriceVn("Clio", "foundation", "Kill Cover Cushion");
   assert.equal(clioCushion.tier, "luxury_350k_plus");
+
+  const fweePudding = estimateProductPriceVn("Fwee", "lipstick", "Lip & Cheek Blurry Pudding Pot ND03");
+  assert.equal(fweePudding.tier, "mid_200_350k");
+
+  const lakaTint = estimateProductPriceVn("Laka", "lipstick", "Fruity Glam Tint 103");
+  assert.equal(lakaTint.tier, "mid_200_350k");
+
+  const hinceCushion = estimateProductPriceVn("Hince", "foundation", "Second Skin Mesh Matte Cushion 21");
+  assert.equal(hinceCushion.tier, "luxury_350k_plus");
+
+  const dasiquePalette = estimateProductPriceVn("Dasique", "eyeshadow", "Shadow Palette 07");
+  assert.equal(dasiquePalette.tier, "luxury_350k_plus");
+
+  const joocyeeGloss = estimateProductPriceVn("Joocyee", "lipstick", "Glazed Rouge 514");
+  assert.equal(joocyeeGloss.tier, "under_200k");
 });
 
 test("evaluateVnStudentTraits identifies bare-face school shades and teeth-brightening reds accurately", () => {

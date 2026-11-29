@@ -114,7 +114,7 @@ interface ScatterDatum {
   deltaA: number;
   deltaB: number;
   role: ZoneLuminanceRole;
-  kind: "pixel" | "zone" | "ideal";
+  kind: "pixel" | "zone" | "ideal" | "vn_ideal";
 }
 
 const ChromaticityTooltip: React.FC<{
@@ -158,17 +158,33 @@ export const SkinToneLabChart: React.FC<SkinToneLabChartProps> = ({ report, face
 
   const analysis = useMemo(() => analyzeSkinLabVariance(report, faceBox), [report, faceBox]);
 
+  const vnTransform = report.skinMetrics.vnBeautyTransform ?? null;
+
   const { lDomain, deltaDomain, aDomain, bDomain } = useMemo(() => {
     const { zones, pixelCloud, idealNeutral } = analysis;
-    const allL = [idealNeutral.L, ...zones.map((z) => z.L)];
+    const allL = [
+      idealNeutral.L,
+      ...(vnTransform ? [vnTransform.adjustedLab[0]] : []),
+      ...zones.map((z) => z.L),
+    ];
     const minL = Math.max(0, Math.floor(Math.min(...allL) - 7));
     const maxL = Math.min(100, Math.ceil(Math.max(...allL) + 7));
 
     const allDeltas = zones.flatMap((z) => [z.deltaL, z.deltaA, z.deltaB]);
     const maxAbsDelta = Math.max(6, Math.ceil(Math.max(4, ...allDeltas.map(Math.abs)) + 2));
 
-    const allA = [idealNeutral.a, ...zones.map((z) => z.a), ...pixelCloud.map((p) => p.a)];
-    const allB = [idealNeutral.b, ...zones.map((z) => z.b), ...pixelCloud.map((p) => p.b)];
+    const allA = [
+      idealNeutral.a,
+      ...(vnTransform ? [vnTransform.adjustedLab[1]] : []),
+      ...zones.map((z) => z.a),
+      ...pixelCloud.map((p) => p.a),
+    ];
+    const allB = [
+      idealNeutral.b,
+      ...(vnTransform ? [vnTransform.adjustedLab[2]] : []),
+      ...zones.map((z) => z.b),
+      ...pixelCloud.map((p) => p.b),
+    ];
     const minA = Math.floor(Math.min(...allA) - 3);
     const maxA = Math.ceil(Math.max(...allA) + 3);
     const minB = Math.floor(Math.min(...allB) - 3);
@@ -180,7 +196,7 @@ export const SkinToneLabChart: React.FC<SkinToneLabChartProps> = ({ report, face
       aDomain: [minA, maxA] as [number, number],
       bDomain: [minB, maxB] as [number, number],
     };
-  }, [analysis]);
+  }, [analysis, vnTransform]);
 
   const scatterPixels = useMemo<ScatterDatum[]>(
     () =>
@@ -235,6 +251,28 @@ export const SkinToneLabChart: React.FC<SkinToneLabChartProps> = ({ report, face
       },
     ],
     [analysis.idealNeutral]
+  );
+
+  const scatterVnIdeal = useMemo<ScatterDatum[]>(
+    () =>
+      vnTransform
+        ? [
+            {
+              a: vnTransform.adjustedLab[1],
+              b: vnTransform.adjustedLab[2],
+              L: vnTransform.adjustedLab[0],
+              hex: vnTransform.adjustedHex,
+              title: "Chuẩn sáng tươi VN (CIELAB)",
+              subtitle: `ΔL ${formatSigned(vnTransform.deltaL)} · Δb ${formatSigned(vnTransform.deltaB)} · ΔC ${formatSigned(vnTransform.deltaChroma)}`,
+              deltaL: vnTransform.deltaL,
+              deltaA: vnTransform.deltaA,
+              deltaB: vnTransform.deltaB,
+              role: "highlight",
+              kind: "vn_ideal",
+            },
+          ]
+        : [],
+    [vnTransform]
   );
 
   if (!analysis.hasData) {
@@ -331,9 +369,17 @@ export const SkinToneLabChart: React.FC<SkinToneLabChartProps> = ({ report, face
                 <span className="inline-flex items-center gap-1.5">
                   <span className="w-4 border-t-2 border-dashed border-[#111111]" />
                   <span className="font-mono tabular-nums">
-                    Chuẩn trung tính (L* {idealNeutral.L.toFixed(1)})
+                    Chuẩn D65 (L* {idealNeutral.L.toFixed(1)})
                   </span>
                 </span>
+                {vnTransform && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-4 border-t-2 border-dashed border-[#059669]" />
+                    <span className="font-mono tabular-nums text-[#047857]">
+                      Mốc sáng tươi VN (L* {vnTransform.adjustedLab[0].toFixed(1)})
+                    </span>
+                  </span>
+                )}
                 <span className="inline-flex items-center gap-1.5">
                   <span className="w-4 border-t-2 border-[#DC2626]" />
                   <span>Độ lệch màu ΔE</span>
@@ -369,9 +415,17 @@ export const SkinToneLabChart: React.FC<SkinToneLabChartProps> = ({ report, face
                 <span className="inline-flex items-center gap-1.5">
                   <span className="w-3 h-3 rounded-full bg-[#DC2626] ring-2 ring-[#DC2626]/25" />
                   <span className="font-mono tabular-nums">
-                    Mốc trung tính ({idealNeutral.a.toFixed(1)}, {idealNeutral.b.toFixed(1)})
+                    Mốc D65 ({idealNeutral.a.toFixed(1)}, {idealNeutral.b.toFixed(1)})
                   </span>
                 </span>
+                {vnTransform && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-3 h-3 rounded-full bg-[#059669] ring-2 ring-[#059669]/25" />
+                    <span className="font-mono tabular-nums text-[#047857]">
+                      Chuẩn VN ({vnTransform.adjustedLab[1].toFixed(1)}, {vnTransform.adjustedLab[2].toFixed(1)})
+                    </span>
+                  </span>
+                )}
               </>
             )}
           </div>
@@ -457,13 +511,29 @@ export const SkinToneLabChart: React.FC<SkinToneLabChartProps> = ({ report, face
                   strokeWidth={1.5}
                   strokeDasharray="5 4"
                   label={{
-                    value: `Trung tính L* ${idealNeutral.L.toFixed(1)}`,
-                    position: "insideTopRight",
+                    value: `D65 ${idealNeutral.L.toFixed(1)}`,
+                    position: "insideBottomLeft",
                     fill: "#111111",
                     fontSize: 10,
                     fontWeight: 600,
                   }}
                 />
+                {vnTransform && (
+                  <ReferenceLine
+                    yAxisId="left"
+                    y={vnTransform.adjustedLab[0]}
+                    stroke="#059669"
+                    strokeWidth={1.5}
+                    strokeDasharray="3 3"
+                    label={{
+                      value: `VN ${vnTransform.adjustedLab[0].toFixed(1)}`,
+                      position: "insideTopRight",
+                      fill: "#047857",
+                      fontSize: 10,
+                      fontWeight: 600,
+                    }}
+                  />
+                )}
                 <Bar
                   yAxisId="left"
                   dataKey="L"
@@ -606,6 +676,12 @@ export const SkinToneLabChart: React.FC<SkinToneLabChartProps> = ({ report, face
                 <Scatter name="Màu trung tính lý tưởng" data={scatterIdeal} isAnimationActive={false}>
                   <Cell fill="#DC2626" stroke="#FFFFFF" strokeWidth={2.5} r={7.5} />
                 </Scatter>
+                {/* Vietnamese beauty-ideal CIELAB transformed target */}
+                {scatterVnIdeal.length > 0 && (
+                  <Scatter name="Chuẩn sáng tươi VN" data={scatterVnIdeal} isAnimationActive={false}>
+                    <Cell fill="#059669" stroke="#FFFFFF" strokeWidth={2.5} r={7.5} />
+                  </Scatter>
+                )}
               </ScatterChart>
             )}
           </ResponsiveContainer>
@@ -704,6 +780,69 @@ export const SkinToneLabChart: React.FC<SkinToneLabChartProps> = ({ report, face
           </div>
         )}
       </div>
+
+      {/* Vietnamese Beauty Ideal CIELAB Transformation Summary Strip */}
+      {vnTransform && (
+        <div
+          data-testid="vn-beauty-lab-transform-strip"
+          className="px-4 sm:px-5 py-3.5 bg-white space-y-2.5"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div className="metric-label text-[#047857]">
+              Hiệu chỉnh không gian màu CIELAB · Chuẩn sáng tươi Việt Nam
+            </div>
+            <span className="font-mono tabular-nums text-[11px] font-semibold text-[#047857]">
+              Giảm xỉn vàng {vnTransform.sallowReductionPct.toFixed(0)}%
+            </span>
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-1.5">
+                <span
+                  className="w-6 h-6 border border-black/15 shrink-0"
+                  style={{ backgroundColor: vnTransform.rawHex }}
+                  aria-label="Sắc da đo gốc D65"
+                />
+                <span className="text-xs text-[#737373]" aria-hidden="true">→</span>
+                <span
+                  className="w-6 h-6 border border-[#059669]/50 shrink-0"
+                  style={{ backgroundColor: vnTransform.adjustedHex }}
+                  aria-label="Sắc da chuẩn sáng tươi VN"
+                />
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-[#111111] truncate">
+                  Nâng sáng L* · Khử vàng xỉn b* · Tăng tươi C*
+                </div>
+                <div className="font-mono tabular-nums text-[10px] text-[#666666] flex flex-wrap items-center gap-x-1.5">
+                  <span className="whitespace-nowrap">
+                    D65 ({vnTransform.rawLab[0].toFixed(1)}, {vnTransform.rawLab[1].toFixed(1)},{" "}
+                    {vnTransform.rawLab[2].toFixed(1)})
+                  </span>
+                  <span aria-hidden="true">→</span>
+                  <span className="whitespace-nowrap text-[#047857] font-medium">
+                    VN ({vnTransform.adjustedLab[0].toFixed(1)},{" "}
+                    {vnTransform.adjustedLab[1].toFixed(1)}, {vnTransform.adjustedLab[2].toFixed(1)})
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 font-mono tabular-nums text-[11px] shrink-0">
+              <span className="text-[#047857] font-semibold">
+                ΔL* {formatSigned(vnTransform.deltaL)}
+              </span>
+              <span className="text-amber-700 font-semibold">
+                Δb* {formatSigned(vnTransform.deltaB)}
+              </span>
+              <span className="text-[#DC2626] font-semibold">
+                ΔC* {formatSigned(vnTransform.deltaChroma)}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 };

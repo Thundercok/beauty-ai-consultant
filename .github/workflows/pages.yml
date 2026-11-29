@@ -1,4 +1,4 @@
-name: Deploy to GitHub Pages
+name: Deploy Live to GitHub Pages
 
 on:
   push:
@@ -7,42 +7,92 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: pages-deploy
+  cancel-in-progress: false
 
 jobs:
-  build:
+  quality:
+    name: Pre-Deploy Quality Gate
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - uses: oven-sh/setup-bun@v2
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
 
-      - name: Install dependencies
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies (frozen lockfile)
         run: bun install --frozen-lockfile
 
-      - name: Build static site
+      - name: Typecheck
+        run: bun run lint
+
+      - name: Unit & Server Integration Tests
+        run: bun run test
+
+      - name: High/Critical Dependency Audit
+        run: bun audit --audit-level=high
+
+  build:
+    name: Build Static Production Site
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies (frozen lockfile)
+        run: bun install --frozen-lockfile
+
+      - name: Build static production bundle
         run: bun run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
 
-      # Opening a shared link straight to a deep path still loads the app.
-      - name: SPA fallback
-        run: cp dist/index.html dist/404.html
+      - name: Verify production bundle & SPA fallback
+        run: |
+          cp dist/index.html dist/404.html
+          test -s dist/index.html
+          test -s dist/404.html
+          test -s dist/manifest.webmanifest
+          test -s dist/sw.js
+          test -s dist/mediapipe/face_landmarker.task
+          ls dist/mediapipe/wasm/*.wasm >/dev/null
 
-      - uses: actions/upload-pages-artifact@v3
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
         with:
           path: dist
 
   deploy:
+    name: Publish Live Site
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
