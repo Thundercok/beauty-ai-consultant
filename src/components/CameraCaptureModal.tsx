@@ -226,6 +226,8 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
     if (!ctx) return;
 
     ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
     if (mirrored) {
       ctx.translate(width, 0);
       ctx.scale(-1, 1);

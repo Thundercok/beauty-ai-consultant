@@ -1,3 +1,9 @@
+import {
+  DEFAULT_PIPELINE_SEED,
+  canonicalFloat,
+  createSeededPrng,
+  type SeededPrng,
+} from "./seededPrng";
 import type { IlluminantName } from "./types";
 
 /** CIE 1931 2° standard illuminant whitepoints (ASTM E308 / Lindbloom). */
@@ -129,7 +135,11 @@ export function xyzToLab(
   const fx = f(xyz[0] / wp[0]);
   const fy = f(xyz[1] / wp[1]);
   const fz = f(xyz[2] / wp[2]);
-  return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+  return [
+    canonicalFloat(116 * fy - 16),
+    canonicalFloat(500 * (fx - fy)),
+    canonicalFloat(200 * (fy - fz)),
+  ];
 }
 
 export function adaptLabBradford(
@@ -177,4 +187,33 @@ export function labToRgb(lab: [number, number, number]): [number, number, number
 
 export function hexToLab(hex: string): [number, number, number] {
   return rgbToLab(hexToRgb(hex));
+}
+
+/**
+ * Create a seeded PRNG scoped to color-transform debugging or sensitivity checks.
+ * Never uses `Math.random()`.
+ */
+export function createColorTransformPrng(
+  seed: number | string = DEFAULT_PIPELINE_SEED
+): SeededPrng {
+  return createSeededPrng(seed).fork("bradford_cat");
+}
+
+/**
+ * Deterministic bounded Lab perturbation driven strictly by a seeded PRNG
+ * (for reproducible sensitivity tests & debugging; never mutates input or calls Math.random()).
+ */
+export function sampleDeterministicLabPerturbation(
+  lab: [number, number, number],
+  maxDelta: [number, number, number],
+  prng: SeededPrng = createColorTransformPrng()
+): [number, number, number] {
+  const dL = prng.nextRange(-Math.abs(maxDelta[0]), Math.abs(maxDelta[0]));
+  const dA = prng.nextRange(-Math.abs(maxDelta[1]), Math.abs(maxDelta[1]));
+  const dB = prng.nextRange(-Math.abs(maxDelta[2]), Math.abs(maxDelta[2]));
+  return [
+    Math.min(100, Math.max(0, canonicalFloat(lab[0] + dL))),
+    canonicalFloat(lab[1] + dA),
+    canonicalFloat(lab[2] + dB),
+  ];
 }

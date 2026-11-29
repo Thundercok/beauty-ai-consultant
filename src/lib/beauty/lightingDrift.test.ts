@@ -10,7 +10,11 @@ import {
   mat3Vec,
   srgbChannelToLinear,
 } from "./bradfordCat";
-import { illuminantLocusLinearRgb } from "./colorConstancy";
+import {
+  computeSignedDuv,
+  illuminantLocusLinearRgb,
+  projectToPlanckianLocus,
+} from "./colorConstancy";
 import { ciede2000 } from "./productMatcher";
 import * as pipeline from "./portraitPipeline";
 
@@ -140,4 +144,90 @@ test("clipped camera channels are not used to measure skin", () => {
     const idx = i * 4;
     assert.ok(scene[idx] < 255, `red-clipped pixel at x=${x} was sampled as skin`);
   }
+});
+
+test("fluorescent green Duv cast is bounded and reduces skin a* drift vs uncorrected green cast", () => {
+  const scene = syntheticPortrait();
+  const baseLab = measureSkin(scene);
+
+  // Simulate office fluorescent tube: D65 + ~7% linear green spike (~2-3 deg off-locus)
+  const fluor = new Uint8ClampedArray(scene.length);
+  for (let i = 0; i < scene.length; i += 4) {
+    const lr = srgbChannelToLinear(scene[i]) * 0.92;
+    const lg = srgbChannelToLinear(scene[i + 1]) * 1.00;
+    const lb = srgbChannelToLinear(scene[i + 2]) * 0.92;
+    fluor[i] = Math.round(linearChannelToSrgb(Math.min(1, lr)));
+    fluor[i + 1] = Math.round(linearChannelToSrgb(Math.min(1, lg)));
+    fluor[i + 2] = Math.round(linearChannelToSrgb(Math.min(1, lb)));
+    fluor[i + 3] = 255;
+  }
+
+  const report = analyze(fluor);
+  assert.equal(report.whiteBalance.duvTint, "green");
+  assert.equal(report.whiteBalance.duvCorrectionApplied, true);
+  assert.equal(report.whiteBalance.lightingCondition, "cool_fluorescent");
+  const fluorLab: [number, number, number] = [
+    report.skinMetrics.L_star,
+    report.skinMetrics.a_star,
+    report.skinMetrics.b_star,
+  ];
+  assert.ok(
+    Math.abs(fluorLab[1] - baseLab[1]) < 2.2,
+    `Expected fluorescent a* close to daylight (${baseLab[1].toFixed(2)}), got ${fluorLab[1].toFixed(2)}`
+  );
+});
+
+test("directional side-lighting filters cast shadow hemisphere without bleaching evenly lit deep skin", () => {
+  const scene = syntheticPortrait();
+  const evenReport = analyze(scene);
+  assert.equal(evenReport.whiteBalance.shadowSideFiltered, false);
+  assert.ok((evenReport.whiteBalance.sideShadowAsymmetry ?? 0) < 0.12);
+
+  // Cast a strong directional shadow across the right half of the face (45% luminance drop)
+  const sideLit = new Uint8ClampedArray(scene);
+  for (let y = 0; y < H; y++) {
+    for (let x = Math.floor(W / 2); x < W; x++) {
+      const i = (y * W + x) * 4;
+      const inFace = ((x - W / 2) / 70) ** 2 + ((y - H / 2) / 92) ** 2 <= 1;
+      if (!inFace) continue;
+      for (let c = 0; c < 3; c++) {
+        const lin = srgbChannelToLinear(sideLit[i + c]) * 0.45;
+        sideLit[i + c] = Math.round(linearChannelToSrgb(lin));
+      }
+    }
+  }
+
+  const sideReport = analyze(sideLit);
+  assert.equal(sideReport.whiteBalance.shadowSideFiltered, true);
+  assert.equal(sideReport.whiteBalance.lightingCondition, "side_lit");
+  assert.ok((sideReport.whiteBalance.sideShadowAsymmetry ?? 0) >= 0.24);
+  // Filtered L* should stay close to the evenly lit baseline instead of dropping into shadow
+  assert.ok(
+    Math.abs(sideReport.skinMetrics.L_star - evenReport.skinMetrics.L_star) < 2.5,
+    `Expected side-lit L* near ${evenReport.skinMetrics.L_star.toFixed(1)}, got ${sideReport.skinMetrics.L_star.toFixed(1)}`
+  );
+});
+
+test("computeSignedDuv returns ~0 on Planckian locus, positive for +Green fluorescent, and negative for -Magenta cast", () => {
+  const d65 = illuminantLocusLinearRgb(6504);
+  const d65Duv = computeSignedDuv(d65, d65, 6504);
+  assert.equal(d65Duv, 0);
+
+  const greenRaw: [number, number, number] = [d65[0] * 0.92, d65[1] * 1.08, d65[2] * 0.92];
+  const greenProj = projectToPlanckianLocus(greenRaw);
+  const greenDuv = computeSignedDuv(
+    greenProj.rawIlluminantLinear,
+    greenProj.illuminantLinear,
+    greenProj.cctKelvin
+  );
+  assert.ok(greenDuv > 0.004, `Expected positive Duv for green cast, got ${greenDuv}`);
+
+  const magentaRaw: [number, number, number] = [d65[0] * 1.07, d65[1] * 0.92, d65[2] * 1.07];
+  const magentaProj = projectToPlanckianLocus(magentaRaw);
+  const magentaDuv = computeSignedDuv(
+    magentaProj.rawIlluminantLinear,
+    magentaProj.illuminantLinear,
+    magentaProj.cctKelvin
+  );
+  assert.ok(magentaDuv < -0.004, `Expected negative Duv for magenta cast, got ${magentaDuv}`);
 });

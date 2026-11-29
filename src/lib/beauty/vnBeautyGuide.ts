@@ -536,3 +536,254 @@ export function resolvePlainSeasonGuide(season: SeasonClassification): VnPlainSe
   if (level === "undertone") return VN_UNDERTONE_PLAIN_GUIDE[warm ? "warm" : "cool"];
   return VN_NEUTRAL_PLAIN_GUIDE;
 }
+
+/**
+ * Culturally accurate, respectful Vietnamese complexion phrasing mapped from colorimetric ITA°
+ * and measured undertone. Avoids calling natural Vietnamese medium-warm skin "sun-tanned"
+ * while keeping raw ITA° bands transparently accessible in technical diagnostics.
+ */
+export function describeVnSkinToneLabel(
+  itaCategory: string,
+  undertone: SeasonClassification["undertone"]
+): string {
+  switch (itaCategory) {
+    case "Very Light":
+      return undertone === "Cool (Pink/Blue)"
+        ? "Da trắng hồng sáng"
+        : "Da trắng sáng trong trẻo";
+    case "Light":
+      return undertone === "Warm (Golden)"
+        ? "Da sáng ánh vàng nhẹ"
+        : undertone === "Cool (Pink/Blue)"
+          ? "Da sáng ánh hồng dịu"
+          : "Da sáng trung tính tự nhiên";
+    case "Intermediate":
+      return undertone === "Warm (Golden)"
+        ? "Da trung bình sáng ánh ấm"
+        : undertone === "Cool (Pink/Blue)"
+          ? "Da trung bình sáng dịu mát"
+          : "Da trung bình sáng tự nhiên";
+    case "Tan":
+      return undertone === "Cool (Pink/Blue)"
+        ? "Da trung bình khỏe khoắn"
+        : "Da vàng ấm · mật ong tự nhiên";
+    case "Brown":
+      return "Da ngăm khỏe khoắn";
+    case "Dark":
+      return "Da ngăm sâu cuốn hút";
+    default:
+      return "Sắc da tự nhiên";
+  }
+}
+
+export type VnBeautyStyleId = "han_viet" | "douyin_vn" | "thanh_lich";
+
+export interface VnBeautyStyleOption {
+  id: VnBeautyStyleId;
+  label: string;
+  shortTag: string;
+  taglineVi: string;
+}
+
+export const VN_BEAUTY_STYLE_OPTIONS: readonly VnBeautyStyleOption[] = [
+  {
+    id: "han_viet",
+    label: "Trong trẻo Hàn–Việt",
+    shortTag: "Đi học · Mặt mộc",
+    taglineVi: "Nền mỏng thoáng kiềm dầu, chân mày gẩy sợi nhẹ và son tint bóng lòng môi tươi tắn.",
+  },
+  {
+    id: "douyin_vn",
+    label: "Douyin Việt hóa",
+    shortTag: "Đi chơi · Ăn ảnh",
+    taglineVi: "Bọng mắt nhũ mịn, mi cụm tơi cong và má hồng say nắng tinh chỉnh cho sắc da Việt.",
+  },
+  {
+    id: "thanh_lich",
+    label: "Thanh lịch tôn da",
+    shortTag: "Công sở · Đi tiệc",
+    taglineVi: "Phối màu đơn sắc gọn nét, nền bán lì lâu trôi trời nóng ẩm và son sáng răng bật tông.",
+  },
+] as const;
+
+export interface VnBeautyStyleRecipe {
+  styleId: VnBeautyStyleId;
+  styleLabel: string;
+  shortTag: string;
+  taglineVi: string;
+  baseClimateVi: string;
+  browsVi: string;
+  eyesAndBlushVi: string;
+  lipsVi: string;
+  avoidVi: string;
+  recommendedFinishLabel: string;
+}
+
+function getVnClimateBaseStep(
+  styleId: VnBeautyStyleId,
+  texture: "combination" | "oily" | "dry"
+): string {
+  if (styleId === "han_viet") {
+    if (texture === "oily") {
+      return "Kem chống nắng nâng tông dịu kiềm dầu + chấm nhẹ che khuyết điểm ở nốt đỏ/thâm, phủ phấn bột khoáng không màu vùng chữ T để mặt thoáng nhẹ suốt buổi học.";
+    }
+    if (texture === "dry") {
+      return "Cấp ẩm mỏng trước khi thoa kem chống nắng nâng tông hoặc 1 lớp cushion căng khỏe tự nhiên, chỉ dặm phấn nhẹ quanh cánh mũi để giữ độ mướt không mốc.";
+    }
+    return "1 lớp kem chống nắng nâng tông nhẹ hoặc cushion bán lì mỏng tiệp da thật, khóa dầu riêng vùng chữ T bằng phấn bột mịn cho thời tiết nóng ẩm.";
+  }
+  if (styleId === "douyin_vn") {
+    if (texture === "oily") {
+      return "Cushion bán lì sáng hơn da tối đa nửa tông, tán thật mỏng bằng mút ẩm rồi khóa phấn bột kiềm dầu vùng chữ T và chấm bắt sáng mịn ở đầu mũi, khóe mắt.";
+    }
+    if (texture === "dry") {
+      return "Lót dưỡng cấp nước + nền lỏng mỏng sáng ráo, dặm sáng nhẹ vùng tam giác dưới mắt để gương mặt trong trẻo bắt đèn mà không lộ vảy khô.";
+    }
+    return "Nền bán lì mỏng trong veo (chọn sáng hơn tối đa 0,5 tông để không bị bệt xám trên da vàng), tập trung sáng nhẹ giữa mặt và khóa dầu chữ T.";
+  }
+  // thanh_lich
+  if (texture === "oily") {
+    return "Lót kiềm dầu vùng chữ T + cushion hoặc kem nền bán lì chống xuống tông, dặm phấn phủ hạt siêu mịn và xịt khóa nền giúp bền màu 6–8 tiếng trời ẩm.";
+  }
+  if (texture === "dry") {
+    return "Lót dưỡng ẩm mịn ráo + nền bán lì có dưỡng tán mỏng từng lớp, cố định bằng xịt khóa nền sương mịn để da căng khỏe tự nhiên dưới đèn phòng.";
+  }
+  return "Nền bán lì mịn tiệp đúng màu cổ chống oxy hóa xuống tông, phủ phấn bột mỏng vùng chữ T và xịt khóa nền giữ mặt ráo thoáng cả ngày.";
+}
+
+function getVnBrowStep(
+  styleId: VnBeautyStyleId,
+  faceShape: "Oval" | "Round" | "Square" | "Heart" | "Oblong" | "Diamond",
+  undertone: SeasonClassification["undertone"]
+): string {
+  const browShade =
+    undertone === "Warm (Golden)"
+      ? "nâu trà hoặc nâu hạt dẻ (nhạt hơn tóc 1 tông)"
+      : undertone === "Cool (Pink/Blue)"
+        ? "nâu xám tro lạnh (nhạt hơn tóc 1 tông)"
+        : "nâu xám tự nhiên";
+
+  const shapeAdjustment =
+    faceShape === "Round"
+      ? "hơi nâng nhẹ đỉnh ở 2/3 đuôi để mặt trông thanh hơn"
+      : faceShape === "Oblong"
+        ? "dáng ngang mềm để rút ngắn cảm giác mặt dài"
+        : faceShape === "Square"
+          ? "bo cong mềm dịu góc hàm"
+          : "ôm nhẹ theo đường xương mày sẵn có";
+
+  if (styleId === "han_viet") {
+    return `Chải gel dựng sợi ở đầu mày rồi phẩy vài nét sợi mảnh màu ${browShade}, dáng ${shapeAdjustment} — giữ đầu mày tơi tự nhiên, không vẽ khung đóng hộp.`;
+  }
+  if (styleId === "douyin_vn") {
+    return `Gẩy sợi mảnh màu ${browShade} với đầu mày phớt thật nhạt, đuôi thon nhẹ ${shapeAdjustment}, kết hợp chuốt mascara mày làm dịu sắc lông mày đen đậm.`;
+  }
+  return `Tỉa gọn dáng ${shapeAdjustment}, tán bột và gẩy sợi màu ${browShade} rõ đuôi hơn nhẹ nhàng rồi chuốt gel cố định cho khung mặt sáng và sang.`;
+}
+
+function getVnEyesBlushStep(
+  styleId: VnBeautyStyleId,
+  undertone: SeasonClassification["undertone"],
+  faceShape: "Oval" | "Round" | "Square" | "Heart" | "Oblong" | "Diamond"
+): string {
+  const blushTone =
+    undertone === "Warm (Golden)"
+      ? "cam đào sữa hoặc hồng san hô dịu"
+      : undertone === "Cool (Pink/Blue)"
+        ? "hồng phấn sữa hoặc hồng dâu lạnh nhẹ"
+        : "hồng đào đất dịu";
+
+  const eyeTone =
+    undertone === "Warm (Golden)"
+      ? "nâu trà sữa và đào nhạt"
+      : undertone === "Cool (Pink/Blue)"
+        ? "hồng đất lạnh và nâu xám nhạt"
+        : "nâu hạt dẻ nhạt và hồng trà sữa";
+
+  const blushDirection =
+    faceShape === "Round" || faceShape === "Square"
+      ? "tán xéo nhẹ hướng lên thái dương giúp gọn mặt"
+      : "tán ngang mềm ngay dưới bọng mắt tạo nét trẻ trung";
+
+  if (styleId === "han_viet") {
+    return `Phớt phấn mắt lì ${eyeTone}, kẻ sát chân mi bằng chì nâu siêu mảnh và kẹp mi cong tơi. Đánh má hồng ${blushTone} thật mỏng, ${blushDirection}.`;
+  }
+  if (styleId === "douyin_vn") {
+    return `Tán nền mắt ${eyeTone}, vẽ bóng bọng mắt cười thật mảnh + chấm nhũ mịn hạt nhỏ giữa bọng mắt và gắn/chuốt mi cụm tơi cong. Tán má hồng ${blushTone} ửng nhẹ dưới mắt phớt qua sống mũi kiểu say nắng (hạ độ đậm để hợp sắc da Việt).`;
+  }
+  return `Phối mắt đơn sắc ${eyeTone} nhấn nhẹ 1/3 đuôi mắt dưới để mắt sâu mà hiền, kẻ eyeliner nâu kéo đuôi mảnh 2–3mm. Đánh má hồng ${blushTone} đồng tông với son, ${blushDirection}.`;
+}
+
+function getVnLipStep(
+  styleId: VnBeautyStyleId,
+  season: SeasonName,
+  undertone: SeasonClassification["undertone"]
+): { lipsVi: string; recommendedFinishLabel: string } {
+  const isDeep = season.startsWith("Deep");
+  const shadeCue =
+    undertone === "Warm (Golden)"
+      ? isDeep
+        ? "đỏ gạch trầm hoặc đỏ nâu đất"
+        : "hồng đào ấm, san hô trong hoặc đỏ gạch sữa"
+      : undertone === "Cool (Pink/Blue)"
+        ? isDeep
+          ? "đỏ mận lạnh hoặc đỏ rượu vang tán mỏng"
+          : "hồng dâu dịu, hồng đất lạnh hoặc đỏ lạnh"
+        : "hồng đất tự nhiên, hồng trà sữa hoặc đỏ hồng dịu";
+
+  if (styleId === "han_viet") {
+    return {
+      lipsVi: `Dùng son tint bóng hoặc son dưỡng có màu tông ${shadeCue}, chấm tập trung lòng môi rồi bặm nhẹ mờ viền giúp mặt mộc tươi tắn và giữ môi ẩm mượt.`,
+      recommendedFinishLabel: "Son tint bóng lòng môi",
+    };
+  }
+  if (styleId === "douyin_vn") {
+    return {
+      lipsVi: `Lót viền môi mờ bằng son bùn/son kem nhung nhạt, nhấn đậm lòng môi tông ${shadeCue} rồi phủ một chấm son bóng kính ở giữa môi dưới cho hiệu ứng môi căng mọng.`,
+      recommendedFinishLabel: "Son bùn mờ + bóng kính",
+    };
+  }
+  return {
+    lipsVi: `Tán đều son kem nhung lì mịn hoặc bán bóng sắc nét tông ${shadeCue}, nhấn nhẹ lòng môi để bật tông da và giúp răng trông trắng sáng hơn dưới đèn.`,
+    recommendedFinishLabel: "Son nhung · Sáng răng",
+  };
+}
+
+/**
+ * Generates a contemporary Vietnamese beauty-standard makeup recipe customized to
+ * the user's selected aesthetic, personal color season, undertone, skin texture, and face shape.
+ */
+export function buildVnBeautyStyleRecipe(params: {
+  styleId: VnBeautyStyleId;
+  season: SeasonName;
+  undertone: SeasonClassification["undertone"];
+  texture: "combination" | "oily" | "dry";
+  faceShape: "Oval" | "Round" | "Square" | "Heart" | "Oblong" | "Diamond";
+}): VnBeautyStyleRecipe {
+  const meta =
+    VN_BEAUTY_STYLE_OPTIONS.find((item) => item.id === params.styleId) ??
+    VN_BEAUTY_STYLE_OPTIONS[0];
+  const lip = getVnLipStep(params.styleId, params.season, params.undertone);
+
+  const avoidByStyle: Record<VnBeautyStyleId, string> = {
+    han_viet:
+      "Tránh chồng nhiều lớp kem nền đặc dễ mốc trong trời nóng ẩm, tránh kẻ lông mày đóng khung đen cứng và đánh khối hóp má kiểu Tây.",
+    douyin_vn:
+      "Tránh đánh nền trắng bệch lệch tông cổ, tránh vẽ đường bọng mắt quá tối hoặc dán mi giả dày cứng che mất dáng mắt tự nhiên.",
+    thanh_lich:
+      "Tránh đánh phấn khối ánh cam gắt làm xỉn nền da Việt và tránh chọn màu son bợt nhạt làm lộ viền môi thiếu sức sống.",
+  };
+
+  return {
+    styleId: meta.id,
+    styleLabel: meta.label,
+    shortTag: meta.shortTag,
+    taglineVi: meta.taglineVi,
+    baseClimateVi: getVnClimateBaseStep(meta.id, params.texture),
+    browsVi: getVnBrowStep(meta.id, params.faceShape, params.undertone),
+    eyesAndBlushVi: getVnEyesBlushStep(meta.id, params.undertone, params.faceShape),
+    lipsVi: lip.lipsVi,
+    avoidVi: avoidByStyle[meta.id],
+    recommendedFinishLabel: lip.recommendedFinishLabel,
+  };
+}

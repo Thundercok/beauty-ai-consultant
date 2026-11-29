@@ -130,18 +130,18 @@ export const FaceShapeStyleGuide: React.FC<FaceShapeStyleGuideProps> = ({
     <section
       data-testid="face-shape-style-guide"
       aria-label="Gợi ý trang điểm và gọng kính theo dáng mặt"
-      className="bg-white rounded-3xl border border-zinc-200/85 p-4 sm:p-5 space-y-4 shadow-[0_2px_16px_rgba(0,0,0,0.03)]"
+      className="bg-white border border-[#E5E5E5] p-5 sm:p-6 space-y-4"
     >
       {/* Header: Face Shape Verdict */}
       <div className="flex items-start gap-3">
-        <div className="rounded-2xl bg-zinc-50 border border-zinc-200/70 p-2 shrink-0">
+        <div className="rounded-[4px] bg-[#F7F7F7] border border-[#E5E5E5] p-2 shrink-0">
           <FaceShapeSilhouette shape={report.faceShape.primary} />
         </div>
         <div className="min-w-0 flex-1 space-y-0.5">
-          <h2 className="text-base font-bold tracking-tight text-zinc-900">
+          <h2 className="text-base font-bold tracking-[-0.02em] text-[#111111]">
             {SHAPE_VI_LABELS[report.faceShape.primary]}
           </h2>
-          <p className="text-xs text-zinc-600 leading-relaxed">{styleProfile.headlineVi}</p>
+          <p className="text-xs text-[#525252] leading-relaxed">{styleProfile.headlineVi}</p>
         </div>
       </div>
 
@@ -149,7 +149,7 @@ export const FaceShapeStyleGuide: React.FC<FaceShapeStyleGuideProps> = ({
       <div
         role="tablist"
         aria-label="Chọn hướng dẫn theo dáng mặt"
-        className="grid grid-cols-2 gap-1 p-1 bg-zinc-100 rounded-xl"
+        className="grid grid-cols-2 gap-0.5 p-0.5 bg-[#F2F2F2] rounded-[4px]"
       >
         {(
           [
@@ -165,10 +165,10 @@ export const FaceShapeStyleGuide: React.FC<FaceShapeStyleGuideProps> = ({
               role="tab"
               aria-selected={active}
               onClick={() => setActiveTab(id)}
-              className={`min-h-[38px] px-2 text-xs font-medium rounded-lg inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
+              className={`min-h-[36px] px-2 text-xs font-medium rounded-[3px] inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
                 active
-                  ? "bg-white text-zinc-900 shadow-xs font-semibold"
-                  : "text-zinc-600 hover:text-zinc-900"
+                  ? "bg-white text-[#111111] shadow-2xs font-semibold"
+                  : "text-[#666666] hover:text-[#111111]"
               }`}
             >
               <Icon className="w-3.5 h-3.5 shrink-0" />
