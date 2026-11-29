@@ -210,7 +210,9 @@ export function blendTargetColorsLab(
     return { lip: p.lip_hex, blush: p.blush_hex, eyeshadow: p.eye_hex };
   }
 
-  const [topFamily, topFamilyWeight] = [...familyWeights.entries()].sort((a, b) => b[1] - a[1])[0];
+  const [topFamily, topFamilyWeight] = [...familyWeights.entries()].sort(
+    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0])
+  )[0];
   if (topFamilyWeight >= 0.6) {
     const familyEntries = entries.filter((entry) => familyOf(entry.name) === topFamily);
     const familyTotal = familyEntries.reduce((sum, entry) => sum + entry.prob, 0);
@@ -391,9 +393,13 @@ export function matchProducts(
 
   scored.sort((a, b) => {
     if (a.recommendationScore !== undefined && b.recommendationScore !== undefined) {
-      return b.recommendationScore - a.recommendationScore || (a.deltaE ?? Infinity) - (b.deltaE ?? Infinity);
+      return (
+        b.recommendationScore - a.recommendationScore ||
+        (a.deltaE ?? Infinity) - (b.deltaE ?? Infinity) ||
+        a.id - b.id
+      );
     }
-    return (a.deltaE ?? Infinity) - (b.deltaE ?? Infinity);
+    return (a.deltaE ?? Infinity) - (b.deltaE ?? Infinity) || a.id - b.id;
   });
   return scored.slice(0, topK);
 }

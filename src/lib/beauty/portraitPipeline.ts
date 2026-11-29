@@ -4,8 +4,12 @@ import {
   applyBradfordWhiteBalance,
   applyNaturalDaylightRelighting,
   buildBradfordRgbMatrix,
+  buildDuvAwareMeasurementIlluminant,
+  classifyLightingCondition,
+  computeSignedDuv,
   estimateNonskinIlluminant,
   illuminantLocusLinearRgb,
+  measureFaceSideShadowAsymmetry,
   projectToPlanckianLocus,
 } from "./colorConstancy";
 import { buildSkinMetrics, classifyFaceShapeFromRatios, classifySeason, resolveGlowupProfile } from "./faceAnalysis";
@@ -20,14 +24,23 @@ import {
   INNER_LIP_INDICES,
   OUTER_LIP_INDICES,
   SKIN_LANDMARKS,
+  canonicalizeLandmarks,
   computeConvexHull,
   fillPolygonMask,
 } from "./neuralLandmarks";
 import { ciede2000, blendTargetColorsLab } from "./productMatcher";
+import {
+  createSeededPrng,
+  fnv1a32,
+  hashRgbaInput,
+  normalizeSeed,
+  toHex32,
+} from "./seededPrng";
 import type {
   ConsultationReport,
   FaceLandmarksBox,
   OccasionType,
+  PipelineDeterminismMetadata,
   RelightingExperimentReport,
   SkinTextureType,
   WhiteBalanceDiagnostics,
@@ -391,13 +404,20 @@ function sampleSkinFromImage(
   /** Uncorrected camera pixels, used to find and rebuild channels the camera clipped */
   sourceRgba: Uint8ClampedArray = rgba,
   /** Linear-RGB matrix that turned sourceRgba into rgba; null when no correction was applied */
-  correctionRgb: number[][] | null = null
+  correctionRgb: number[][] | null = null,
+  /** Optional directional lighting asymmetry info for side-lit shadow rejection */
+  sideLighting?: {
+    asymmetry: number;
+    brighterSide: "left" | "right" | "even";
+    faceCenterX: number;
+  }
 ) {
   const n = width * height;
   const skinMask = new Uint8Array(n);
   const lVals: number[] = [];
   const aVals: number[] = [];
   const bVals: number[] = [];
+  const xCoords: number[] = [];
   let melIndexSum = 0;
   let hemIndexSum = 0;
   let skinCount = 0;
@@ -410,6 +430,7 @@ function sampleSkinFromImage(
     lVals.push(lStar);
     aVals.push(aStar);
     bVals.push(bStar);
+    xCoords.push(i % width);
     melIndexSum += 100 * Math.log10(255 / (r + 1));
     hemIndexSum += 100 * Math.log10((r + 1) / (g + 1));
     skinCount++;
@@ -480,6 +501,7 @@ function sampleSkinFromImage(
       lVals.push(lStar);
       aVals.push(aStar);
       bVals.push(bStar);
+      xCoords.push(i % width);
       melIndexSum += 100 * Math.log10(255 / (r + 1));
       hemIndexSum += 100 * Math.log10((r + 1) / (g + 1));
       skinCount++;
@@ -491,22 +513,60 @@ function sampleSkinFromImage(
   let cleanL = lVals;
   let cleanA = aVals;
   let cleanB = bVals;
+  let cleanX = xCoords;
   if (lVals.length >= 120) {
     const medA = median(aVals);
     const fL: number[] = [];
     const fA: number[] = [];
     const fB: number[] = [];
+    const fX: number[] = [];
     for (let i = 0; i < lVals.length; i++) {
       if (lVals[i] >= 20 && lVals[i] <= 88 && aVals[i] <= medA + 9.0) {
         fL.push(lVals[i]);
         fA.push(aVals[i]);
         fB.push(bVals[i]);
+        fX.push(xCoords[i]);
       }
     }
     if (fL.length >= 80) {
       cleanL = fL;
       cleanA = fA;
       cleanB = fB;
+      cleanX = fX;
+    }
+  }
+
+  // Under strong directional side-lighting (asymmetry >= 0.24), the shadowed cheek sits in
+  // ambient shadow and drags L* down + shifts hue cool. Preferring the properly illuminated
+  // (non-glare, non-clipped) hemisphere recovers true skin tone without bleaching evenly lit
+  // deep/tan complexions (which have low left/right asymmetry).
+  let shadowSideFiltered = false;
+  if (
+    sideLighting &&
+    sideLighting.asymmetry >= 0.24 &&
+    sideLighting.brighterSide !== "even" &&
+    cleanL.length >= 160
+  ) {
+    const litL: number[] = [];
+    const litA: number[] = [];
+    const litB: number[] = [];
+    const marginPx = width * 0.02;
+    for (let i = 0; i < cleanL.length; i++) {
+      const onBrightSide =
+        sideLighting.brighterSide === "left"
+          ? cleanX[i] <= sideLighting.faceCenterX + marginPx
+          : cleanX[i] >= sideLighting.faceCenterX - marginPx;
+      if (onBrightSide) {
+        litL.push(cleanL[i]);
+        litA.push(cleanA[i]);
+        litB.push(cleanB[i]);
+      }
+    }
+    if (litL.length >= 80) {
+      cleanL = litL;
+      cleanA = litA;
+      cleanB = litB;
+      shadowSideFiltered = true;
     }
   }
 
@@ -522,6 +582,7 @@ function sampleSkinFromImage(
     recoveredHighlightPixels,
     faceRegionPixels,
     usedRegionFallback,
+    shadowSideFiltered,
   };
 }
 
@@ -535,11 +596,28 @@ export function runPortraitAnalysisPipeline(
     occasion: OccasionType;
     texture: SkinTextureType;
     neuralLandmarks?: Array<[number, number, number]> | null;
+    /** Optional explicit PRNG seed for deterministic debugging/replay; defaults to RGBA content hash. */
+    seed?: number | string;
   }
 ): ConsultationReport {
-  const hasNeural = Boolean(options.neuralLandmarks && options.neuralLandmarks.length >= 468);
+  const inputFingerprint = hashRgbaInput(originalRgba, width, height);
+  const seedSource: PipelineDeterminismMetadata["seedSource"] =
+    options.seed !== undefined ? "explicit" : "content_hash";
+  const effectiveSeed =
+    options.seed !== undefined ? normalizeSeed(options.seed) : inputFingerprint.seed;
+  const pipelinePrng = createSeededPrng(effectiveSeed);
+  // Scoped deterministic child streams for pipeline stages (zero Math.random() anywhere)
+  const colorTransformPrng = pipelinePrng.fork("color_transform");
+  const landmarkPrng = pipelinePrng.fork("landmarks");
+  const skinSamplingPrng = pipelinePrng.fork("skin_sampling");
+
+  const canonicalNeural =
+    options.neuralLandmarks && options.neuralLandmarks.length >= 468
+      ? canonicalizeLandmarks(options.neuralLandmarks)
+      : null;
+  const hasNeural = canonicalNeural !== null;
   const masks = hasNeural
-    ? buildNeuralMasks(width, height, options.neuralLandmarks!)
+    ? buildNeuralMasks(width, height, canonicalNeural)
     : buildFallbackBoxMasks(width, height, box);
 
   const { faceHullMask, featureExclusionMask, innerLipMask, outerLipMask, ratios } = masks;
@@ -562,6 +640,9 @@ export function runPortraitAnalysisPipeline(
       estimatedCctK: null,
       offLocusDeg: null,
       illuminantLinear: [1, 1, 1],
+      signedDuv: null,
+      duvTint: "neutral",
+      duvCorrectionApplied: false,
     };
   } else {
     const rawMethod = options.wbMethod === "planckian_grey_edge" ? "grey_edge" : "sog";
@@ -571,21 +652,38 @@ export function runPortraitAnalysisPipeline(
     const illuminantExcludeMask = dilateMask(faceHullMask, width, height, margin);
     const rawIll = estimateNonskinIlluminant(originalRgba, width, height, illuminantExcludeMask, rawMethod, 3.5);
     const proj = projectToPlanckianLocus(rawIll);
+    const signedDuv = computeSignedDuv(
+      proj.rawIlluminantLinear,
+      proj.illuminantLinear,
+      proj.cctKelvin
+    );
+    const duvMeasurement = buildDuvAwareMeasurementIlluminant(proj);
     correctedRgba = applyNaturalDaylightRelighting(originalRgba, width, height, {
       planckianIlluminant: proj.illuminantLinear,
       rawIlluminant: proj.rawIlluminantLinear,
       cctKelvin: proj.cctKelvin,
       faceHullMask,
     });
-    colorimetricRgba = applyBradfordWhiteBalance(originalRgba, proj.illuminantLinear);
-    colorimetricMatrix = buildBradfordRgbMatrix(proj.illuminantLinear);
+    colorimetricRgba = applyBradfordWhiteBalance(originalRgba, duvMeasurement.illuminantLinear);
+    colorimetricMatrix = buildBradfordRgbMatrix(duvMeasurement.illuminantLinear);
     wbDiagnostics = {
       method: options.wbMethod,
       estimatedCctK: Number(proj.cctKelvin.toFixed(1)),
       offLocusDeg: Number(proj.offLocusDeg.toFixed(2)),
-      illuminantLinear: proj.illuminantLinear,
+      illuminantLinear: duvMeasurement.illuminantLinear,
+      signedDuv,
+      duvTint: duvMeasurement.duvTint,
+      duvCorrectionApplied: duvMeasurement.duvCorrectionApplied,
     };
   }
+
+  const sideLighting = measureFaceSideShadowAsymmetry(
+    colorimetricRgba,
+    width,
+    height,
+    faceHullMask,
+    featureExclusionMask
+  );
 
   const skinSample = sampleSkinFromImage(
     colorimetricRgba,
@@ -594,8 +692,22 @@ export function runPortraitAnalysisPipeline(
     faceHullMask,
     featureExclusionMask,
     originalRgba,
-    colorimetricMatrix
+    colorimetricMatrix,
+    sideLighting
   );
+
+  wbDiagnostics = {
+    ...wbDiagnostics,
+    sideShadowAsymmetry: sideLighting.asymmetry,
+    shadowSideFiltered: skinSample.shadowSideFiltered,
+    lightingCondition: classifyLightingCondition({
+      cctKelvin: wbDiagnostics.estimatedCctK,
+      offLocusDeg: wbDiagnostics.offLocusDeg,
+      duvTint: wbDiagnostics.duvTint ?? "neutral",
+      sideShadowAsymmetry: sideLighting.asymmetry,
+      meanFaceLuma: sideLighting.meanLuma,
+    }),
+  };
 
   const skinMetrics = buildSkinMetrics(
     skinSample.skinL,
@@ -714,6 +826,46 @@ export function runPortraitAnalysisPipeline(
     options.texture
   );
 
+  const outputHash = toHex32(
+    fnv1a32(
+      JSON.stringify({
+        wbMethod: wbDiagnostics.method,
+        cct: wbDiagnostics.estimatedCctK,
+        skin: [
+          skinMetrics.L_star,
+          skinMetrics.a_star,
+          skinMetrics.b_star,
+          skinMetrics.ITA_deg,
+          skinMetrics.sampleCount,
+        ],
+        lip: [lipMetrics.lipBaseHex, lipMetrics.lipBorderL, lipMetrics.hasDarkLipBorder],
+        faceShape: faceShape.primary,
+        season: [
+          season.season,
+          season.undertone,
+          season.confidence,
+          season.warmProbability,
+          season.resolution.level,
+        ],
+        targets: blendedTargets,
+        landmarkSource: hasNeural ? "mediapipe_468" : "fallback_box",
+      })
+    )
+  );
+
+  const determinism: PipelineDeterminismMetadata = {
+    prngAlgorithm: "mulberry32",
+    seed: pipelinePrng.seed,
+    seedSource,
+    inputHash: inputFingerprint.hex,
+    outputHash,
+    randomDraws:
+      pipelinePrng.getDrawCount() +
+      colorTransformPrng.getDrawCount() +
+      landmarkPrng.getDrawCount() +
+      skinSamplingPrng.getDrawCount(),
+  };
+
   return {
     whiteBalance: wbDiagnostics,
     faceShape,
@@ -724,14 +876,15 @@ export function runPortraitAnalysisPipeline(
     blendedTargets,
     advice,
     landmarkSource: hasNeural ? "mediapipe_468" : "fallback_box",
-    landmarkCount: options.neuralLandmarks?.length ?? 0,
+    landmarkCount: canonicalNeural?.length ?? 0,
     skinEvidence: {
       verifiedSkinPixels: skinSample.verifiedSkinCount,
       recoveredHighlightPixels: skinSample.recoveredHighlightPixels,
       faceRegionPixels: skinSample.faceRegionPixels,
       usedRegionFallback: skinSample.usedRegionFallback,
     },
-    neuralLandmarks: options.neuralLandmarks ?? null,
+    determinism,
+    neuralLandmarks: canonicalNeural,
     skinMask: skinSample.skinMask,
     faceHullMask,
     correctedRgba,

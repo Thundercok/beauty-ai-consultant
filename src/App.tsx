@@ -12,6 +12,7 @@ import {
   type CapturedCameraFrame,
 } from "./components/CameraCaptureModal";
 import { CatalogMatcher, type CatalogFilterId } from "./components/CatalogMatcher";
+import { DevConsoleOverlay } from "./components/DevConsoleOverlay";
 import { GettingStartedEmptyState } from "./components/GettingStartedEmptyState";
 import { OfflineIndicator } from "./components/OfflineIndicator";
 import { OnboardingModal } from "./components/OnboardingModal";
@@ -41,6 +42,12 @@ import {
 import { detectNeuralFaceLandmarks } from "./lib/beauty/neuralLandmarks";
 import { detectInitialFaceBox, runPortraitAnalysisPipeline } from "./lib/beauty/portraitPipeline";
 import { assessAnalysisValidity, type FaceDetectionOutcome } from "./lib/beauty/analysisValidity";
+import {
+  isDevConsoleShortcut,
+  summarizeSeededSuiteRun,
+  type SeededSuitePresetOutcome,
+  type SeededSuiteSummary,
+} from "./lib/beauty/devConsoleState";
 import { matchProducts } from "./lib/beauty/productMatcher";
 import { SEASON_VI_LABELS } from "./lib/beauty/viLabels";
 import type {
@@ -145,6 +152,8 @@ function imageElementToBuffer(
   if (!ctx) {
     throw new Error("Không thể khởi tạo khung vẽ 2D.");
   }
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
   ctx.drawImage(img, 0, 0, width, height);
   const imgData = ctx.getImageData(0, 0, width, height);
   return {
@@ -208,6 +217,8 @@ export default function App() {
   const [tryOnBlushId, setTryOnBlushId] = useState<number | null>(null);
   const [savedIds, setSavedIds] = useState<Set<number>>(() => loadSavedProductIds());
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [devConsoleOpen, setDevConsoleOpen] = useState(false);
+  const [debugSeedOverride, setDebugSeedOverride] = useState<string | null>(null);
   const [pulsingMobileTab, setPulsingMobileTab] = useState<AppTab | null>(null);
   const mobilePulseTimerRef = useRef<number | null>(null);
 
@@ -535,6 +546,125 @@ export default function App() {
     loadDemoPreset(nextPreset);
   }, [activeDemoId, loadDemoPreset]);
 
+  const handleRunSeededSuite = useCallback(
+    async (suiteSeed: string): Promise<SeededSuiteSummary> => {
+      const loadImageUrl = (url: string): Promise<HTMLImageElement> =>
+        new Promise((resolve, reject) => {
+          const img = new Image();
+          img.crossOrigin = "anonymous";
+          img.onload = () => resolve(img);
+          img.onerror = () => reject(new Error(`Could not load preset image: ${url}`));
+          img.src = url;
+        });
+
+      const rows: SeededSuitePresetOutcome[] = [];
+      for (const preset of DEMO_PORTRAIT_PRESETS) {
+        const startedAt = performance.now();
+        try {
+          const img = await loadImageUrl(preset.url);
+          const rawBuf = imageElementToBuffer(img, preset.label);
+          const buf: LoadedImageBuffer =
+            preset.simulatedCctK !== undefined
+              ? {
+                  ...rawBuf,
+                  rgba: simulateIndoorLightingRgba(rawBuf.rgba, preset.simulatedCctK),
+                }
+              : rawBuf;
+          const autoBox = detectInitialFaceBox(buf.rgba, buf.width, buf.height);
+          let landmarks: Array<[number, number, number]> | null = null;
+          try {
+            const lmResult = await detectNeuralFaceLandmarks(buf.rgba, buf.width, buf.height);
+            if (lmResult.faceCount === 1 && lmResult.landmarks && lmResult.landmarks.length >= 468) {
+              landmarks = lmResult.landmarks;
+            }
+          } catch {
+            // Fall back deterministically to autoBox if MediaPipe is unavailable
+            landmarks = null;
+          }
+
+          const suiteReport = runPortraitAnalysisPipeline(
+            buf.rgba,
+            buf.width,
+            buf.height,
+            autoBox,
+            {
+              wbMethod,
+              occasion,
+              texture,
+              neuralLandmarks: landmarks,
+              seed: suiteSeed,
+            }
+          );
+
+          rows.push({
+            presetId: preset.id,
+            label: preset.label,
+            subtitle: preset.subtitle,
+            status: "ok",
+            seed: suiteReport.determinism?.seed ?? 0,
+            inputHash: suiteReport.determinism?.inputHash ?? "00000000",
+            outputHash: suiteReport.determinism?.outputHash ?? "00000000",
+            estimatedCctK: suiteReport.whiteBalance.estimatedCctK,
+            offLocusDeg: suiteReport.whiteBalance.offLocusDeg,
+            signedDuv: suiteReport.whiteBalance.signedDuv ?? null,
+            duvTint: suiteReport.whiteBalance.duvTint ?? "neutral",
+            duvCorrectionApplied: Boolean(suiteReport.whiteBalance.duvCorrectionApplied),
+            sideShadowAsymmetry: suiteReport.whiteBalance.sideShadowAsymmetry ?? 0,
+            shadowSideFiltered: Boolean(suiteReport.whiteBalance.shadowSideFiltered),
+            lightingCondition: suiteReport.whiteBalance.lightingCondition ?? "daylight",
+            skinLab: [
+              suiteReport.skinMetrics.L_star,
+              suiteReport.skinMetrics.a_star,
+              suiteReport.skinMetrics.b_star,
+            ],
+            itaDeg: suiteReport.skinMetrics.ITA_deg,
+            season: suiteReport.season.season,
+            resolutionLevel: suiteReport.season.resolution.level,
+            undertone: suiteReport.season.undertone,
+            faceShape: suiteReport.faceShape.primary,
+            landmarkSource: suiteReport.landmarkSource,
+            landmarkCount: suiteReport.landmarkCount,
+            verifiedSkinPixels: suiteReport.skinEvidence.verifiedSkinPixels,
+            targetLipHex: suiteReport.blendedTargets.lip,
+            durationMs: Math.max(1, Math.round(performance.now() - startedAt)),
+          });
+        } catch (err) {
+          rows.push({
+            presetId: preset.id,
+            label: preset.label,
+            subtitle: preset.subtitle,
+            status: "error",
+            error: err instanceof Error ? err.message : "Preset analysis failed",
+            seed: 0,
+            inputHash: "00000000",
+            outputHash: "00000000",
+            estimatedCctK: null,
+            offLocusDeg: null,
+            signedDuv: null,
+            duvTint: "neutral",
+            duvCorrectionApplied: false,
+            sideShadowAsymmetry: 0,
+            shadowSideFiltered: false,
+            lightingCondition: "daylight",
+            skinLab: [0, 0, 0],
+            itaDeg: 0,
+            season: "—",
+            resolutionLevel: "—",
+            undertone: "—",
+            faceShape: "—",
+            landmarkSource: "fallback_box",
+            landmarkCount: 0,
+            verifiedSkinPixels: 0,
+            targetLipHex: "#888888",
+            durationMs: Math.max(1, Math.round(performance.now() - startedAt)),
+          });
+        }
+      }
+      return summarizeSeededSuiteRun(rows, suiteSeed, wbMethod);
+    },
+    [wbMethod, occasion, texture]
+  );
+
   useEffect(() => {
     // The catalog is bundled into the build so the app runs 100% statically with zero backend.
     try {
@@ -566,6 +696,33 @@ export default function App() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && devConsoleOpen) {
+        setDevConsoleOpen(false);
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      if (
+        isDevConsoleShortcut({
+          key: event.key,
+          code: event.code,
+          ctrlKey: event.ctrlKey,
+          metaKey: event.metaKey,
+          shiftKey: event.shiftKey,
+          altKey: event.altKey,
+          targetTagName: target?.tagName ?? null,
+          isContentEditable: target?.isContentEditable ?? false,
+        })
+      ) {
+        event.preventDefault();
+        setDevConsoleOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [devConsoleOpen]);
 
   const handleCompleteOnboarding = useCallback(() => {
     setOnboardingOpen(false);
@@ -676,9 +833,15 @@ export default function App() {
       imageBuffer.width,
       imageBuffer.height,
       faceBox,
-      { wbMethod, occasion, texture, neuralLandmarks }
+      {
+        wbMethod,
+        occasion,
+        texture,
+        neuralLandmarks,
+        seed: debugSeedOverride !== null ? debugSeedOverride : undefined,
+      }
     );
-  }, [imageBuffer, faceBox, wbMethod, occasion, texture, neuralLandmarks]);
+  }, [imageBuffer, faceBox, wbMethod, occasion, texture, neuralLandmarks, debugSeedOverride]);
 
   const analysisValidity = useMemo(
     () =>
@@ -1246,6 +1409,28 @@ export default function App() {
         onToggleSave={handleToggleSave}
         onTryLipstick={handleTryLipstick}
         onRequestAnalysis={() => setPhotoSheetOpen(true)}
+      />
+      {/* Hidden Development Console Overlay (toggled via Ctrl+Shift+D / Alt+Shift+D / Ctrl+`) */}
+      <DevConsoleOverlay
+        open={devConsoleOpen}
+        onClose={() => setDevConsoleOpen(false)}
+        overrideSeed={debugSeedOverride}
+        onOverrideSeedChange={setDebugSeedOverride}
+        pipelineParams={{
+          wbMethod,
+          catalogIlluminant,
+          occasion,
+          texture,
+          landmarkStatus,
+          faceDetection,
+          imageWidth: imageBuffer?.width ?? null,
+          imageHeight: imageBuffer?.height ?? null,
+          sourceLabel: imageBuffer?.sourceLabel ?? null,
+          faceBox,
+        }}
+        report={rawReport}
+        presetCount={DEMO_PORTRAIT_PRESETS.length}
+        onRunSeededSuite={handleRunSeededSuite}
       />
       {/* Brief Floating Feedback Toast Notification */}
       <ToastNotification toast={toast} />
