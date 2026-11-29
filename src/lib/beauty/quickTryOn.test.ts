@@ -22,7 +22,7 @@ function makeProduct(
     texture: "Juicy Tint",
     hex,
     undertone: "Neutral",
-    bestSeasons: ["Soft Autumn"],
+    bestSeasons: "Soft Autumn",
     deltaE: 2.0,
     matchTier: "Great Match",
     renderedHex: hex,
