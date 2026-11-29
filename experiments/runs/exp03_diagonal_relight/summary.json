@@ -1,0 +1,4039 @@
+{
+  "experiment": "exp03_synthetic_relight_stress",
+  "status": "synthetic engineering audit; not physiological validation",
+  "fixture_count": 7,
+  "transforms": {
+    "reference": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "scalar_dim_0.65": [
+      0.65,
+      0.65,
+      0.65
+    ],
+    "scalar_bright_1.25": [
+      1.25,
+      1.25,
+      1.25
+    ],
+    "scalar_bright_1.60": [
+      1.6,
+      1.6,
+      1.6
+    ],
+    "warm_diagonal": [
+      1.35,
+      1.0,
+      0.65
+    ],
+    "cool_diagonal": [
+      0.72,
+      1.0,
+      1.32
+    ],
+    "green_cast_diagonal": [
+      0.88,
+      1.12,
+      0.88
+    ],
+    "spatial_scalar_gradient": "spatial_scalar_gradient",
+    "spatial_warm_to_cool_gradient": "spatial_warm_to_cool_gradient",
+    "mixed_warm_cool_regions": "mixed_warm_cool_regions",
+    "warm_diagonal_extreme": [
+      1.65,
+      1.0,
+      0.48
+    ]
+  },
+  "roi_definition": "fixed centered crop; not a skin mask",
+  "scoring": "fixed-common-mask per-image Pearson r, RMSE, bias; also current basis recomputed with each transform's own 12/245 mask; arithmetic mean across JPEG fixtures",
+  "aggregate_mean_scores": {
+    "scalar_dim_0.65": {
+      "linear_log_rgb": {
+        "mean_melanin_r": 0.999969320930558,
+        "mean_melanin_rmse": 0.008015192677596504,
+        "mean_melanin_bias": -1.1678907140739735e-13,
+        "mean_hemoglobin_r": 0.9999521482578368,
+        "mean_hemoglobin_rmse": 0.008643484787035216,
+        "mean_hemoglobin_bias": -1.072989291453234e-13,
+        "mean_shading_r": 0.9999370678351163,
+        "mean_shading_rmse": 0.01073939222381132,
+        "mean_shading_bias": 1.4781677341083275e-14
+      },
+      "raw_srgb_log": {
+        "mean_melanin_r": 0.9998833110411519,
+        "mean_melanin_rmse": 0.021792932220429894,
+        "mean_melanin_bias": 1.3708070196670651e-14,
+        "mean_hemoglobin_r": 0.9998763116306606,
+        "mean_hemoglobin_rmse": 0.018698093392199737,
+        "mean_hemoglobin_bias": 5.925011860481562e-15,
+        "mean_shading_r": 0.9998346800354491,
+        "mean_shading_rmse": 0.025902330794949243,
+        "mean_shading_bias": 2.6951025871072966e-14
+      },
+      "current_basis_decomposition": {
+        "mean_melanin_r": 0.9997067974501122,
+        "mean_melanin_rmse": 0.0293873969199149,
+        "mean_melanin_bias": 3.019342690160819e-13,
+        "mean_hemoglobin_r": 0.9988544892036112,
+        "mean_hemoglobin_rmse": 0.018660120214543604,
+        "mean_hemoglobin_bias": -5.594090994825092e-14,
+        "mean_shading_r": 0.99993667832652,
+        "mean_shading_rmse": 0.02346084804562373,
+        "mean_shading_bias": -3.525776002600925e-13
+      }
+    },
+    "scalar_bright_1.25": {
+      "linear_log_rgb": {
+        "mean_melanin_r": 0.9999823860125178,
+        "mean_melanin_rmse": 0.006071289136281346,
+        "mean_melanin_bias": 6.005776020736252e-15,
+        "mean_hemoglobin_r": 0.9999721042708235,
+        "mean_hemoglobin_rmse": 0.00659715167347527,
+        "mean_hemoglobin_bias": 5.693096583206235e-14,
+        "mean_shading_r": 0.9999615867419231,
+        "mean_shading_rmse": 0.008464203573070902,
+        "mean_shading_bias": 6.271560170665984e-14
+      },
+      "raw_srgb_log": {
+        "mean_melanin_r": 0.9999679782261909,
+        "mean_melanin_rmse": 0.009278412870654581,
+        "mean_melanin_bias": -6.140745898215984e-15,
+        "mean_hemoglobin_r": 0.9999596294554742,
+        "mean_hemoglobin_rmse": 0.008111335636476855,
+        "mean_hemoglobin_bias": -1.1697042856660396e-14,
+        "mean_shading_r": 0.9999269742214877,
+        "mean_shading_rmse": 0.01216178522842541,
+        "mean_shading_bias": -1.2860320925380906e-14
+      },
+      "current_basis_decomposition": {
+        "mean_melanin_r": 0.9998100962720936,
+        "mean_melanin_rmse": 0.023628191237883546,
+        "mean_melanin_bias": 5.766570245649783e-14,
+        "mean_hemoglobin_r": 0.9993264496428363,
+        "mean_hemoglobin_rmse": 0.014311987930783693,
+        "mean_hemoglobin_bias": 5.751365026480165e-14,
+        "mean_shading_r": 0.9999621716080898,
+        "mean_shading_rmse": 0.018168481612554525,
+        "mean_shading_bias": -3.0122940373830173e-14
+      }
+    },
+    "scalar_bright_1.60": {
+      "linear_log_rgb": {
+        "mean_melanin_r": 0.9999857867167516,
+        "mean_melanin_rmse": 0.005453322034788463,
+        "mean_melanin_bias": -7.789141284372173e-14,
+        "mean_hemoglobin_r": 0.9999771751209116,
+        "mean_hemoglobin_rmse": 0.005963601781469194,
+        "mean_hemoglobin_bias": 2.766688236400154e-14,
+        "mean_shading_r": 0.9999701243413366,
+        "mean_shading_rmse": 0.007389633651011941,
+        "mean_shading_bias": 4.8776486568888364e-14
+      },
+      "raw_srgb_log": {
+        "mean_melanin_r": 0.9999331558708301,
+        "mean_melanin_rmse": 0.017480946057993357,
+        "mean_melanin_bias": 2.7085373119400227e-14,
+        "mean_hemoglobin_r": 0.9999328795857919,
+        "mean_hemoglobin_rmse": 0.015012870127438436,
+        "mean_hemoglobin_bias": -1.8239537911777785e-15,
+        "mean_shading_r": 0.9999044956359256,
+        "mean_shading_rmse": 0.020528684782002794,
+        "mean_shading_bias": -2.2254732586369897e-14
+      },
+      "current_basis_decomposition": {
+        "mean_melanin_r": 0.9998553344660471,
+        "mean_melanin_rmse": 0.020595717329830787,
+        "mean_melanin_bias": 1.4147254934415057e-13,
+        "mean_hemoglobin_r": 0.9994531417527005,
+        "mean_hemoglobin_rmse": 0.012875606112256332,
+        "mean_hemoglobin_bias": 1.141787063502985e-13,
+        "mean_shading_r": 0.9999703204541025,
+        "mean_shading_rmse": 0.01609274166590275,
+        "mean_shading_bias": -2.2964932852290876e-13
+      }
+    },
+    "warm_diagonal": {
+      "linear_log_rgb": {
+        "mean_melanin_r": 0.9999830997116241,
+        "mean_melanin_rmse": 0.00595732628550858,
+        "mean_melanin_bias": -4.7986977206243614e-14,
+        "mean_hemoglobin_r": 1.0,
+        "mean_hemoglobin_rmse": 0.0,
+        "mean_hemoglobin_bias": 0.0,
+        "mean_shading_r": 0.9999370678351163,
+        "mean_shading_rmse": 0.01073939222381132,
+        "mean_shading_bias": 1.4781677341083275e-14
+      },
+      "raw_srgb_log": {
+        "mean_melanin_r": 0.9999578843625948,
+        "mean_melanin_rmse": 0.011951405616095496,
+        "mean_melanin_bias": 3.0952570303029647e-14,
+        "mean_hemoglobin_r": 1.0,
+        "mean_hemoglobin_rmse": 0.0,
+        "mean_hemoglobin_bias": 0.0,
+        "mean_shading_r": 0.9998346800354491,
+        "mean_shading_rmse": 0.025902330794949243,
+        "mean_shading_bias": 2.6951025871072966e-14
+      },
+      "current_basis_decomposition": {
+        "mean_melanin_r": 0.9997636656291428,
+        "mean_melanin_rmse": 0.026414659891097862,
+        "mean_melanin_bias": 7.678755389947342e-14,
+        "mean_hemoglobin_r": 0.9997178502671936,
+        "mean_hemoglobin_rmse": 0.009281337293932804,
+        "mean_hemoglobin_bias": 4.9048863674084855e-14,
+        "mean_shading_r": 0.9999565954727299,
+        "mean_shading_rmse": 0.01929459966581534,
+        "mean_shading_bias": -1.3230921445566501e-13
+      }
+    },
+    "cool_diagonal": {
+      "linear_log_rgb": {
+        "mean_melanin_r": 0.9999716052195777,
+        "mean_melanin_rmse": 0.00770612787827519,
+        "mean_melanin_bias": -9.38081704204648e-14,
+        "mean_hemoglobin_r": 1.0,
+        "mean_hemoglobin_rmse": 0.0,
+        "mean_hemoglobin_bias": 0.0,
+        "mean_shading_r": 0.9999620855761228,
+        "mean_shading_rmse": 0.008359741478789656,
+        "mean_shading_bias": 3.944831523708217e-14
+      },
+      "raw_srgb_log": {
+        "mean_melanin_r": 0.9999259446065898,
+        "mean_melanin_rmse": 0.016131618098322007,
+        "mean_melanin_bias": -2.7195342247619724e-14,
+        "mean_hemoglobin_r": 1.0,
+        "mean_hemoglobin_rmse": 0.0,
+        "mean_hemoglobin_bias": 0.0,
+        "mean_shading_r": 0.9999266628207952,
+        "mean_shading_rmse": 0.013823958133442624,
+        "mean_shading_bias": -2.7446556177595124e-14
+      },
+      "current_basis_decomposition": {
+        "mean_melanin_r": 0.9998484546903932,
+        "mean_melanin_rmse": 0.021206339223995837,
+        "mean_melanin_bias": 1.75504996335466e-13,
+        "mean_hemoglobin_r": 0.9996508422724986,
+        "mean_hemoglobin_rmse": 0.010354949549302111,
+        "mean_hemoglobin_bias": 9.006981852479879e-14,
+        "mean_shading_r": 0.9999503299770867,
+        "mean_shading_rmse": 0.02097979077899134,
+        "mean_shading_bias": -2.7108394648170344e-13
+      }
+    },
+    "green_cast_diagonal": {
+      "linear_log_rgb": {
+        "mean_melanin_r": 0.9999765787560693,
+        "mean_melanin_rmse": 0.006965873626549482,
+        "mean_melanin_bias": 2.5599734860205302e-14,
+        "mean_hemoglobin_r": 0.9999705616005077,
+        "mean_hemoglobin_rmse": 0.006789569422436635,
+        "mean_hemoglobin_bias": 6.108528051828905e-14,
+        "mean_shading_r": 0.9999549225187757,
+        "mean_shading_rmse": 0.009077266865552363,
+        "mean_shading_bias": 3.932160827344978e-15
+      },
+      "raw_srgb_log": {
+        "mean_melanin_r": 0.9999649670313213,
+        "mean_melanin_rmse": 0.006836487906844278,
+        "mean_melanin_bias": -9.943547544566126e-15,
+        "mean_hemoglobin_r": 0.999965571436979,
+        "mean_hemoglobin_rmse": 0.005046933227261387,
+        "mean_hemoglobin_bias": 1.3879030969739219e-14,
+        "mean_shading_r": 0.9999441863110555,
+        "mean_shading_rmse": 0.008009906542800366,
+        "mean_shading_bias": 3.166717835159329e-14
+      },
+      "current_basis_decomposition": {
+        "mean_melanin_r": 0.9997864729721947,
+        "mean_melanin_rmse": 0.024943412363623407,
+        "mean_melanin_bias": -1.070546157775092e-13,
+        "mean_hemoglobin_r": 0.9992029301429441,
+        "mean_hemoglobin_rmse": 0.015618545613744737,
+        "mean_hemoglobin_bias": 7.377335942894274e-14,
+        "mean_shading_r": 0.9999522287316428,
+        "mean_shading_rmse": 0.02020459237966764,
+        "mean_shading_bias": 8.828175145723244e-14
+      }
+    },
+    "spatial_scalar_gradient": {
+      "linear_log_rgb": {
+        "mean_melanin_r": 0.9799463929463267,
+        "mean_melanin_rmse": 0.19634172817545373,
+        "mean_melanin_bias": 1.7833089192656677e-14,
+        "mean_hemoglobin_r": 0.9767112905282679,
+        "mean_hemoglobin_rmse": 0.19631480587610392,
+        "mean_hemoglobin_bias": -9.100671748947501e-15,
+        "mean_shading_r": 0.9804708400017148,
+        "mean_shading_rmse": 0.19639018896443777,
+        "mean_shading_bias": -9.763537880315708e-15
+      },
+      "raw_srgb_log": {
+        "mean_melanin_r": 0.9809333102760648,
+        "mean_melanin_rmse": 0.09852233802663495,
+        "mean_melanin_bias": -7.373748674966394e-15,
+        "mean_hemoglobin_r": 0.9771084643579913,
+        "mean_hemoglobin_rmse": 0.0982321288836959,
+        "mean_hemoglobin_bias": 7.642068545856448e-15,
+        "mean_shading_r": 0.9801778483945124,
+        "mean_shading_rmse": 0.10393229751954348,
+        "mean_shading_bias": 1.863866825103151e-14
+      },
+      "current_basis_decomposition": {
+        "mean_melanin_r": 0.9997435998830903,
+        "mean_melanin_rmse": 0.027524777522887373,
+        "mean_melanin_bias": -2.4728683094991623e-14,
+        "mean_hemoglobin_r": 0.999094330839222,
+        "mean_hemoglobin_rmse": 0.016591218151272062,
+        "mean_hemoglobin_bias": -3.1731409953310724e-14,
+        "mean_shading_r": 0.9862117179669913,
+        "mean_shading_rmse": 0.34058819785477884,
+        "mean_shading_bias": 4.948465494075612e-14
+      }
+    },
+    "spatial_warm_to_cool_gradient": {
+      "linear_log_rgb": {
+        "mean_melanin_r": 0.9905195459408386,
+        "mean_melanin_rmse": 0.1320785797504775,
+        "mean_melanin_bias": -8.705088348460509e-15,
+        "mean_hemoglobin_r": 1.0,
+        "mean_hemoglobin_rmse": 0.0,
+        "mean_hemoglobin_bias": 0.0,
+        "mean_shading_r": 0.9892290304326964,
+        "mean_shading_rmse": 0.14486724697445585,
+        "mean_shading_bias": 2.899606028036828e-14
+      },
+      "raw_srgb_log": {
+        "mean_melanin_r": 0.9909619411816263,
+        "mean_melanin_rmse": 0.06416025889403945,
+        "mean_melanin_bias": -2.0961859029356415e-15,
+        "mean_hemoglobin_r": 1.0,
+        "mean_hemoglobin_rmse": 0.0,
+        "mean_hemoglobin_bias": 0.0,
+        "mean_shading_r": 0.9891110742292017,
+        "mean_shading_rmse": 0.07490750927056981,
+        "mean_shading_bias": -1.5252477786179163e-14
+      },
+      "current_basis_decomposition": {
+        "mean_melanin_r": 0.9363414814132204,
+        "mean_melanin_rmse": 0.46104620293011805,
+        "mean_melanin_bias": 7.725943767818561e-14,
+        "mean_hemoglobin_r": 0.980678949656071,
+        "mean_hemoglobin_rmse": 0.07951463592518694,
+        "mean_hemoglobin_bias": -5.59646781693373e-15,
+        "mean_shading_r": 0.9710741799607298,
+        "mean_shading_rmse": 0.4857314999187002,
+        "mean_shading_bias": -5.5051561660140155e-14
+      }
+    },
+    "mixed_warm_cool_regions": {
+      "linear_log_rgb": {
+        "mean_melanin_r": 0.9530268163538685,
+        "mean_melanin_rmse": 0.30539784300615663,
+        "mean_melanin_bias": -5.5743339737071937e-14,
+        "mean_hemoglobin_r": 1.0,
+        "mean_hemoglobin_rmse": 0.0,
+        "mean_hemoglobin_bias": 0.0,
+        "mean_shading_r": 0.9419608775734988,
+        "mean_shading_rmse": 0.344208722682197,
+        "mean_shading_bias": 1.457772606950456e-14
+      },
+      "raw_srgb_log": {
+        "mean_melanin_r": 0.9557762273836727,
+        "mean_melanin_rmse": 0.14663190675943352,
+        "mean_melanin_bias": -2.8529321558574393e-15,
+        "mean_hemoglobin_r": 1.0,
+        "mean_hemoglobin_rmse": 0.0,
+        "mean_hemoglobin_bias": 0.0,
+        "mean_shading_r": 0.9425339657940607,
+        "mean_shading_rmse": 0.17698550786017941,
+        "mean_shading_bias": -5.233474067622262e-15
+      },
+      "current_basis_decomposition": {
+        "mean_melanin_r": 0.7017680955999361,
+        "mean_melanin_rmse": 1.0905050394387976,
+        "mean_melanin_bias": 8.29693009352626e-14,
+        "mean_hemoglobin_r": 0.9082955330362908,
+        "mean_hemoglobin_rmse": 0.17462551660126407,
+        "mean_hemoglobin_bias": 5.840876227036108e-14,
+        "mean_shading_r": 0.8673111203968816,
+        "mean_shading_rmse": 1.1369051878586265,
+        "mean_shading_bias": -1.5063882594923409e-13
+      }
+    },
+    "warm_diagonal_extreme": {
+      "linear_log_rgb": {
+        "mean_melanin_r": 0.9999857251343557,
+        "mean_melanin_rmse": 0.005464032487669127,
+        "mean_melanin_bias": -4.926048040490991e-14,
+        "mean_hemoglobin_r": 1.0,
+        "mean_hemoglobin_rmse": 0.0,
+        "mean_hemoglobin_bias": 0.0,
+        "mean_shading_r": 0.9999126597826804,
+        "mean_shading_rmse": 0.012657334765864198,
+        "mean_shading_bias": 3.141965493118577e-14
+      },
+      "raw_srgb_log": {
+        "mean_melanin_r": 0.9999273851218604,
+        "mean_melanin_rmse": 0.018481325697630956,
+        "mean_melanin_bias": 4.440251224990862e-14,
+        "mean_hemoglobin_r": 1.0,
+        "mean_hemoglobin_rmse": 0.0,
+        "mean_hemoglobin_bias": 0.0,
+        "mean_shading_r": 0.9995577583262908,
+        "mean_shading_rmse": 0.04836446031633718,
+        "mean_shading_bias": 3.036867539975285e-14
+      },
+      "current_basis_decomposition": {
+        "mean_melanin_r": 0.9996797836706651,
+        "mean_melanin_rmse": 0.030834521384403395,
+        "mean_melanin_bias": 1.1792188237723065e-13,
+        "mean_hemoglobin_r": 0.9996938785208932,
+        "mean_hemoglobin_rmse": 0.00963354206856718,
+        "mean_hemoglobin_bias": 4.1403416272449524e-14,
+        "mean_shading_r": 0.999952350362882,
+        "mean_shading_rmse": 0.019991255714602328,
+        "mean_shading_bias": -1.5499131907490087e-13
+      }
+    }
+  },
+  "current_basis_per_transform_mask_aggregate": {
+    "scalar_dim_0.65": {
+      "mean_melanin_r": 0.9997523164639209,
+      "mean_melanin_rmse": 0.04175308989406134,
+      "mean_melanin_bias": 0.016712630278844728,
+      "mean_hemoglobin_r": 0.9989448209225799,
+      "mean_hemoglobin_rmse": 0.01899615928215858,
+      "mean_hemoglobin_bias": -0.0011717841313817249,
+      "mean_shading_r": 0.9999424442969275,
+      "mean_shading_rmse": 0.16026807776796384,
+      "mean_shading_bias": 0.15889117565751376
+    },
+    "scalar_bright_1.25": {
+      "mean_melanin_r": 0.9997829654963987,
+      "mean_melanin_rmse": 0.18562052526541487,
+      "mean_melanin_bias": -0.17645176461140405,
+      "mean_hemoglobin_r": 0.9992421534336214,
+      "mean_hemoglobin_rmse": 0.03859158861689204,
+      "mean_hemoglobin_bias": -0.030343995243341564,
+      "mean_shading_r": 0.9999679759475899,
+      "mean_shading_rmse": 0.3944623299409556,
+      "mean_shading_bias": -0.39383800285158355
+    },
+    "scalar_bright_1.60": {
+      "mean_melanin_r": 0.999812976918497,
+      "mean_melanin_rmse": 0.2944464883088091,
+      "mean_melanin_bias": -0.2858412597917529,
+      "mean_hemoglobin_r": 0.9993149897176712,
+      "mean_hemoglobin_rmse": 0.030008294071515135,
+      "mean_hemoglobin_bias": -0.008015928606278281,
+      "mean_shading_r": 0.9999720494661846,
+      "mean_shading_rmse": 1.1918376087802467,
+      "mean_shading_bias": -1.1916323933865238
+    },
+    "warm_diagonal": {
+      "mean_melanin_r": 0.9997389253150778,
+      "mean_melanin_rmse": 0.21777397637500057,
+      "mean_melanin_bias": -0.20455709900885335,
+      "mean_hemoglobin_r": 0.9997087484641322,
+      "mean_hemoglobin_rmse": 0.04628731269993937,
+      "mean_hemoglobin_bias": -0.04170615241634694,
+      "mean_shading_r": 0.99996051295571,
+      "mean_shading_rmse": 0.3138981901132189,
+      "mean_shading_bias": -0.3031786671048744
+    },
+    "cool_diagonal": {
+      "mean_melanin_r": 0.9998421584064493,
+      "mean_melanin_rmse": 0.12915806084285,
+      "mean_melanin_bias": -0.1261532030273194,
+      "mean_hemoglobin_r": 0.9996262622391049,
+      "mean_hemoglobin_rmse": 0.033982434519432815,
+      "mean_hemoglobin_bias": -0.030175984846483157,
+      "mean_shading_r": 0.999958358825623,
+      "mean_shading_rmse": 0.0637747701890223,
+      "mean_shading_bias": -0.019662278517640415
+    },
+    "green_cast_diagonal": {
+      "mean_melanin_r": 0.9997495791206303,
+      "mean_melanin_rmse": 0.06824268969669485,
+      "mean_melanin_bias": -0.05690961113576034,
+      "mean_hemoglobin_r": 0.9990228847753697,
+      "mean_hemoglobin_rmse": 0.024926062557197863,
+      "mean_hemoglobin_bias": -0.01428155741017935,
+      "mean_shading_r": 0.9999572004217495,
+      "mean_shading_rmse": 0.050142886593804836,
+      "mean_shading_bias": 0.019993665668091427
+    },
+    "spatial_scalar_gradient": {
+      "mean_melanin_r": 0.9997740441962869,
+      "mean_melanin_rmse": 0.04825300944097657,
+      "mean_melanin_bias": -0.02515367043052563,
+      "mean_hemoglobin_r": 0.9991136863761058,
+      "mean_hemoglobin_rmse": 0.01971709699254309,
+      "mean_hemoglobin_bias": -0.009581707133388713,
+      "mean_shading_r": 0.9833632324494985,
+      "mean_shading_rmse": 0.35948965910064035,
+      "mean_shading_bias": 0.0500365030490937
+    },
+    "spatial_warm_to_cool_gradient": {
+      "mean_melanin_r": 0.9229943099660004,
+      "mean_melanin_rmse": 0.4762586982355476,
+      "mean_melanin_bias": -0.09394166047942201,
+      "mean_hemoglobin_r": 0.9752755093493362,
+      "mean_hemoglobin_rmse": 0.08479146830770126,
+      "mean_hemoglobin_bias": -0.020344913478585365,
+      "mean_shading_r": 0.9724471268529069,
+      "mean_shading_rmse": 0.49009083259520875,
+      "mean_shading_bias": -0.0345215511917984
+    },
+    "mixed_warm_cool_regions": {
+      "mean_melanin_r": 0.6571572185770763,
+      "mean_melanin_rmse": 1.1308365606005875,
+      "mean_melanin_bias": -0.1708946655761095,
+      "mean_hemoglobin_r": 0.8811102173945862,
+      "mean_hemoglobin_rmse": 0.1864581178017574,
+      "mean_hemoglobin_bias": -0.03641663918647803,
+      "mean_shading_r": 0.8594892058302925,
+      "mean_shading_rmse": 1.1678877293785261,
+      "mean_shading_bias": -0.07816495439522865
+    },
+    "warm_diagonal_extreme": {
+      "mean_melanin_r": 0.9996768062496965,
+      "mean_melanin_rmse": 0.3286441383613597,
+      "mean_melanin_bias": -0.31041102616957356,
+      "mean_hemoglobin_r": 0.9996916806297822,
+      "mean_hemoglobin_rmse": 0.05548784173126731,
+      "mean_hemoglobin_bias": -0.0469294321355169,
+      "mean_shading_r": 0.9999531507259231,
+      "mean_shading_rmse": 0.6454470331287893,
+      "mean_shading_bias": -0.6390932901276105
+    }
+  },
+  "images": [
+    {
+      "image": "demo_beauty_bright_1795711946366.jpg",
+      "dimensions": [
+        358,
+        480
+      ],
+      "fixed_center_crop_dimensions": [
+        215,
+        365
+      ],
+      "common_valid_pixels": 11892,
+      "common_valid_fraction_of_crop": 0.15153870659445684,
+      "clipped_pixel_fraction_by_transform": {
+        "reference": 0.0,
+        "scalar_dim_0.65": 0.0,
+        "scalar_bright_1.25": 0.3166103854730806,
+        "scalar_bright_1.60": 0.7383370500159286,
+        "warm_diagonal": 0.5049251353934374,
+        "cool_diagonal": 0.19992354252946798,
+        "green_cast_diagonal": 0.026352341510035043,
+        "spatial_scalar_gradient": 0.0,
+        "spatial_warm_to_cool_gradient": 0.1336221726664543,
+        "mixed_warm_cool_regions": 0.3619751513220771,
+        "warm_diagonal_extreme": 0.7749474354890092
+      },
+      "valid_fraction_by_transform": {
+        "reference": 0.9845555909525326,
+        "scalar_dim_0.65": 0.9777763618986939,
+        "scalar_bright_1.25": 0.44182223638101303,
+        "scalar_bright_1.60": 0.18964001274291176,
+        "warm_diagonal": 0.3242816183497929,
+        "cool_diagonal": 0.6506785600509717,
+        "green_cast_diagonal": 0.7978082191780822,
+        "spatial_scalar_gradient": 0.9085313794201975,
+        "spatial_warm_to_cool_gradient": 0.6944504619305512,
+        "mixed_warm_cool_regions": 0.48718700223000955,
+        "warm_diagonal_extreme": 0.1522395667410003
+      },
+      "comparisons_to_reference": {
+        "scalar_dim_0.65": {
+          "linear_log_rgb": {
+            "melanin_r": 0.999972868684566,
+            "melanin_rmse": 0.010319791939506669,
+            "melanin_bias": 1.0682220141893541e-13,
+            "hemoglobin_r": 0.999951812875529,
+            "hemoglobin_rmse": 0.010296795489155956,
+            "hemoglobin_bias": -5.5971447531342916e-14,
+            "shading_r": 0.9999289373723149,
+            "shading_rmse": 0.011562378848763606,
+            "shading_bias": 8.176904606941939e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9998838625118738,
+            "melanin_rmse": 0.032370710370269846,
+            "melanin_bias": 1.4727091617066053e-14,
+            "hemoglobin_r": 0.9998826998853536,
+            "hemoglobin_rmse": 0.02572809810842366,
+            "hemoglobin_bias": -5.3761532356392783e-14,
+            "shading_r": 0.9998298537805189,
+            "shading_rmse": 0.029683961094883027,
+            "shading_bias": 5.94628431406367e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9994743841743794,
+            "melanin_rmse": 0.032101355196961195,
+            "melanin_bias": 1.916672897309687e-13,
+            "hemoglobin_r": 0.9988662110781502,
+            "hemoglobin_rmse": 0.022129269947809407,
+            "hemoglobin_bias": -2.699064296800232e-13,
+            "shading_r": 0.9999504459953658,
+            "shading_rmse": 0.02877693535119146,
+            "shading_bias": 1.302543676685047e-13
+          }
+        },
+        "scalar_bright_1.25": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9999844884625372,
+            "melanin_rmse": 0.007794983117039054,
+            "melanin_bias": 1.572074682563445e-14,
+            "hemoglobin_r": 0.999971275668437,
+            "hemoglobin_rmse": 0.007933449002322106,
+            "hemoglobin_bias": 1.1064531956868481e-14,
+            "shading_r": 0.9999562842918068,
+            "shading_rmse": 0.009151322468913424,
+            "shading_bias": 2.0992961825672005e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999687652236419,
+            "melanin_rmse": 0.01351401738776017,
+            "melanin_bias": -1.4817911072023616e-16,
+            "hemoglobin_r": 0.9999601772928246,
+            "hemoglobin_rmse": 0.01075821006107579,
+            "hemoglobin_bias": 8.11280631193293e-15,
+            "shading_r": 0.9999167970812075,
+            "shading_rmse": 0.013965599870853409,
+            "shading_bias": 1.7661994003589438e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9996431924558421,
+            "melanin_rmse": 0.026457153114720702,
+            "melanin_bias": 1.9894987477537838e-14,
+            "hemoglobin_r": 0.999254752405069,
+            "hemoglobin_rmse": 0.01793523344180009,
+            "hemoglobin_bias": -1.1010290485517386e-14,
+            "shading_r": 0.9999721333279882,
+            "shading_rmse": 0.021639307045417756,
+            "shading_bias": 1.8613507043194182e-14
+          }
+        },
+        "scalar_bright_1.60": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9999872881901369,
+            "melanin_rmse": 0.007052868314413013,
+            "melanin_bias": -1.5390153926836927e-14,
+            "hemoglobin_r": 0.9999770619960847,
+            "hemoglobin_rmse": 0.0070782768218461585,
+            "hemoglobin_bias": 3.945404193207629e-14,
+            "shading_r": 0.9999659584448947,
+            "shading_rmse": 0.007999738239546748,
+            "shading_bias": 4.4779238059466245e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999355338240592,
+            "melanin_rmse": 0.025718684064226897,
+            "melanin_bias": 3.2157257011948025e-14,
+            "hemoglobin_r": 0.999935937188712,
+            "hemoglobin_rmse": 0.020409836799667107,
+            "hemoglobin_bias": 1.5044959709417527e-14,
+            "shading_r": 0.9999014949330848,
+            "shading_rmse": 0.023389445940126957,
+            "shading_bias": 2.9439843320191436e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9997340898834072,
+            "melanin_rmse": 0.022811717619097744,
+            "melanin_bias": 5.994182987542832e-14,
+            "hemoglobin_r": 0.9994377104224568,
+            "hemoglobin_rmse": 0.015593650522249723,
+            "hemoglobin_bias": 6.243251234976104e-14,
+            "shading_r": 0.9999771153312184,
+            "shading_rmse": 0.019527679045246365,
+            "shading_bias": -6.915285326841368e-14
+          }
+        },
+        "warm_diagonal": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9999843809834065,
+            "melanin_rmse": 0.007819524710139128,
+            "melanin_bias": 7.044296005723727e-16,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9999289373723149,
+            "shading_rmse": 0.011562378848763606,
+            "shading_bias": 8.176904606941939e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999574878605344,
+            "melanin_rmse": 0.01759585647841319,
+            "melanin_bias": 2.2783733266064698e-14,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9998298537805189,
+            "shading_rmse": 0.029683961094883027,
+            "shading_bias": 5.94628431406367e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9995740676897658,
+            "melanin_rmse": 0.028867917136678096,
+            "melanin_bias": 1.961670352262675e-13,
+            "hemoglobin_r": 0.9997157091137059,
+            "hemoglobin_rmse": 0.011088447873861441,
+            "hemoglobin_bias": -4.589502526944859e-14,
+            "shading_r": 0.9999666578935756,
+            "shading_rmse": 0.023571284650338364,
+            "shading_bias": -9.47840117116111e-14
+          }
+        },
+        "cool_diagonal": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9999745789003419,
+            "melanin_rmse": 0.0099754090876086,
+            "melanin_bias": 8.309027868706993e-14,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9999562093627162,
+            "shading_rmse": 0.009109790071283472,
+            "shading_bias": 2.5801127501272815e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999288679268679,
+            "melanin_rmse": 0.023732942625752155,
+            "melanin_bias": -2.2504104944221672e-14,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9999199752947207,
+            "shading_rmse": 0.01587715647436678,
+            "shading_bias": 1.5853372357822686e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9997197187677712,
+            "melanin_rmse": 0.02344784741651647,
+            "melanin_bias": -9.282181481563342e-15,
+            "hemoglobin_r": 0.9996111615581694,
+            "hemoglobin_rmse": 0.012956125545087314,
+            "hemoglobin_bias": -1.1325228044674866e-13,
+            "shading_r": 0.9999593104761353,
+            "shading_rmse": 0.026075266037399715,
+            "shading_bias": 1.684828977756607e-13
+          }
+        },
+        "green_cast_diagonal": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9999806366167049,
+            "melanin_rmse": 0.008721533907489937,
+            "melanin_bias": 1.0953662762862103e-13,
+            "hemoglobin_r": 0.9999708266832796,
+            "hemoglobin_rmse": 0.008032244857750113,
+            "hemoglobin_bias": 2.0223311757137714e-14,
+            "shading_r": 0.9999513173208923,
+            "shading_rmse": 0.009594892256204104,
+            "shading_bias": -1.3679008219517124e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999673128465464,
+            "melanin_rmse": 0.009619616238796013,
+            "melanin_bias": -6.949480793496237e-15,
+            "hemoglobin_r": 0.9999660665724035,
+            "hemoglobin_rmse": 0.006397886686344132,
+            "hemoglobin_bias": 1.5264539641634005e-14,
+            "shading_r": 0.9999406949337075,
+            "shading_rmse": 0.00882819684571147,
+            "shading_bias": 3.148865852446438e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9996191428368334,
+            "melanin_rmse": 0.02736377925672118,
+            "melanin_bias": -1.5830786993366134e-13,
+            "hemoglobin_r": 0.9990583512059472,
+            "hemoglobin_rmse": 0.020187312135644286,
+            "hemoglobin_bias": -8.7777899461107e-14,
+            "shading_r": 0.9999676530987934,
+            "shading_rmse": 0.023216450065311492,
+            "shading_bias": 2.888573448154893e-13
+          }
+        },
+        "spatial_scalar_gradient": {
+          "linear_log_rgb": {
+            "melanin_r": 0.991831836556075,
+            "melanin_rmse": 0.18588603027542921,
+            "melanin_bias": 9.263106408540183e-14,
+            "hemoglobin_r": 0.9850250538620967,
+            "hemoglobin_rmse": 0.18555243978810892,
+            "hemoglobin_bias": -7.639589151890885e-15,
+            "shading_r": 0.9820501682064021,
+            "shading_rmse": 0.1856924025418519,
+            "shading_bias": 2.126489738118228e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9909955661320494,
+            "melanin_rmse": 0.101963722419887,
+            "melanin_bias": -3.1153463036101264e-15,
+            "hemoglobin_r": 0.98414894808522,
+            "hemoglobin_rmse": 0.09898991544127668,
+            "hemoglobin_bias": -1.7178021908091894e-14,
+            "shading_r": 0.9809085085765517,
+            "shading_rmse": 0.10224093535901348,
+            "shading_bias": 2.2346365890874323e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9995380109677553,
+            "melanin_rmse": 0.030084673634589505,
+            "melanin_bias": -1.6567473931599833e-14,
+            "hemoglobin_r": 0.9991931181740424,
+            "hemoglobin_rmse": 0.01868587096584523,
+            "hemoglobin_bias": -1.354338026784756e-13,
+            "shading_r": 0.9943036340940749,
+            "shading_rmse": 0.3227760800228447,
+            "shading_bias": 1.9270334851318197e-13
+          }
+        },
+        "spatial_warm_to_cool_gradient": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9958713588534883,
+            "melanin_rmse": 0.12697286721625986,
+            "melanin_bias": 3.634630437186567e-14,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9900607041820162,
+            "shading_rmse": 0.13738232886822943,
+            "shading_bias": -3.227078133064498e-15
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9954805861518182,
+            "melanin_rmse": 0.06625246204270738,
+            "melanin_bias": -1.001403990189983e-15,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9895042909726515,
+            "shading_rmse": 0.07406812819090834,
+            "shading_bias": 6.985330578347907e-15
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.8982061242844193,
+            "melanin_rmse": 0.43875497541029196,
+            "melanin_bias": -3.8985446033362776e-14,
+            "hemoglobin_r": 0.986066676392229,
+            "hemoglobin_rmse": 0.07730817021148859,
+            "hemoglobin_bias": -4.153234918591861e-14,
+            "shading_r": 0.9869482455028794,
+            "shading_rmse": 0.46482550495802333,
+            "shading_bias": 9.081945495756411e-14
+          }
+        },
+        "mixed_warm_cool_regions": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9745897428759758,
+            "melanin_rmse": 0.31428660460587465,
+            "melanin_bias": 4.1132848145977817e-14,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9388255444441852,
+            "shading_rmse": 0.3542005382930678,
+            "shading_bias": 2.00675145671365e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9744787815866164,
+            "melanin_rmse": 0.15709330650578177,
+            "melanin_bias": 4.2658256491416374e-15,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9390812711129948,
+            "shading_rmse": 0.18609361417843134,
+            "shading_bias": 1.9376808712327658e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.5164567450666473,
+            "melanin_rmse": 1.1221492557762287,
+            "melanin_bias": 1.297045215933422e-14,
+            "hemoglobin_r": 0.9234005707952547,
+            "hemoglobin_rmse": 0.17978531718366286,
+            "hemoglobin_bias": -6.00836419149848e-14,
+            "shading_r": 0.9184206185049008,
+            "shading_rmse": 1.1699226864910344,
+            "shading_bias": 7.482089097109215e-14
+          }
+        },
+        "warm_diagonal_extreme": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9999871921226585,
+            "melanin_rmse": 0.007081783401988674,
+            "melanin_bias": 5.1319564511579855e-14,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.999898429897018,
+            "shading_rmse": 0.013815534931453056,
+            "shading_bias": 6.488583262644365e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999290937089711,
+            "melanin_rmse": 0.027259305740537133,
+            "melanin_bias": 4.323364553828568e-14,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9995396884561565,
+            "shading_rmse": 0.056061916408008436,
+            "shading_bias": 2.003285977511322e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9994184014196471,
+            "melanin_rmse": 0.03378031245025513,
+            "melanin_bias": 1.1205022035608551e-13,
+            "hemoglobin_r": 0.9996999241140153,
+            "hemoglobin_rmse": 0.011381478104366245,
+            "hemoglobin_bias": -9.691016535799635e-14,
+            "shading_r": 0.9999669126197028,
+            "shading_rmse": 0.023480653857206893,
+            "shading_bias": 4.626190673952696e-14
+          }
+        }
+      },
+      "current_basis_using_per_transform_masks": {
+        "scalar_dim_0.65": {
+          "melanin_r": 0.9996981984015526,
+          "melanin_rmse": 0.017724263643878798,
+          "melanin_bias": -0.0007059644111877782,
+          "hemoglobin_r": 0.9991446425338439,
+          "hemoglobin_rmse": 0.01346329104884125,
+          "hemoglobin_bias": -0.0061136833896572925,
+          "shading_r": 0.9999569349013366,
+          "shading_rmse": 0.09262188398704413,
+          "shading_bias": 0.09135250707260442
+        },
+        "scalar_bright_1.25": {
+          "melanin_r": 0.9995389479328154,
+          "melanin_rmse": 0.4895943621281516,
+          "melanin_bias": -0.4891283799067718,
+          "hemoglobin_r": 0.9991822838645917,
+          "hemoglobin_rmse": 0.12830432136941616,
+          "hemoglobin_bias": -0.1274922243323997,
+          "shading_r": 0.9999775053014002,
+          "shading_rmse": 0.7122157687566546,
+          "shading_bias": -0.7119984955746095
+        },
+        "scalar_bright_1.60": {
+          "melanin_r": 0.9996115145578123,
+          "melanin_rmse": 0.3980168486790854,
+          "melanin_bias": -0.39712342685387036,
+          "hemoglobin_r": 0.9992828507767806,
+          "hemoglobin_rmse": 0.024421129041996618,
+          "hemoglobin_bias": 0.016227723792100256,
+          "shading_r": 0.9999744147576752,
+          "shading_rmse": 2.88411951530678,
+          "shading_bias": -2.884027669001804
+        },
+        "warm_diagonal": {
+          "melanin_r": 0.9994462436505177,
+          "melanin_rmse": 0.5803486266370678,
+          "melanin_bias": -0.5798098837663909,
+          "hemoglobin_r": 0.9996934960813357,
+          "hemoglobin_rmse": 0.15152207340595497,
+          "hemoglobin_bias": -0.15122974279523027,
+          "shading_r": 0.9999751246486814,
+          "shading_rmse": 0.87192260792437,
+          "shading_bias": -0.8717143599919635
+        },
+        "cool_diagonal": {
+          "melanin_r": 0.999721450194993,
+          "melanin_rmse": 0.34938214445298665,
+          "melanin_bias": -0.3490450821944051,
+          "hemoglobin_r": 0.9996123570723199,
+          "hemoglobin_rmse": 0.11820979250707116,
+          "hemoglobin_bias": -0.11791645998016377,
+          "shading_r": 0.9999694344153698,
+          "shading_rmse": 0.12428377069820917,
+          "shading_bias": -0.12316986067847537
+        },
+        "green_cast_diagonal": {
+          "melanin_r": 0.9996246491586924,
+          "melanin_rmse": 0.16932318717539596,
+          "melanin_bias": -0.16823193299221018,
+          "hemoglobin_r": 0.9989493545451453,
+          "hemoglobin_rmse": 0.061192752701135535,
+          "hemoglobin_bias": -0.05957207551392207,
+          "shading_r": 0.9999707379969229,
+          "shading_rmse": 0.06450698494938656,
+          "shading_bias": -0.06267641399795033
+        },
+        "spatial_scalar_gradient": {
+          "melanin_r": 0.9996998504673822,
+          "melanin_rmse": 0.0594447233054004,
+          "melanin_bias": -0.05676133559023185,
+          "hemoglobin_r": 0.9992877565595146,
+          "hemoglobin_rmse": 0.025896704757470405,
+          "hemoglobin_bias": -0.023378907392469107,
+          "shading_r": 0.9816835324020597,
+          "shading_rmse": 0.3537660192285894,
+          "shading_bias": 0.01167178417132249
+        },
+        "spatial_warm_to_cool_gradient": {
+          "melanin_r": 0.8777883376308082,
+          "melanin_rmse": 0.45832492294612615,
+          "melanin_bias": -0.2426378847733233,
+          "hemoglobin_r": 0.9750592073763635,
+          "hemoglobin_rmse": 0.1043263098110912,
+          "hemoglobin_bias": -0.07479301006708351,
+          "shading_r": 0.9810781104298678,
+          "shading_rmse": 0.4592977583812842,
+          "shading_bias": -0.19035641914364684
+        },
+        "mixed_warm_cool_regions": {
+          "melanin_r": 0.4854376076263703,
+          "melanin_rmse": 1.1278749193938555,
+          "melanin_bias": -0.4717651471925185,
+          "hemoglobin_r": 0.8816149929417706,
+          "hemoglobin_rmse": 0.21762091397441385,
+          "hemoglobin_bias": -0.14283664397914053,
+          "shading_r": 0.9019358022434819,
+          "shading_rmse": 1.141251924757133,
+          "shading_bias": -0.4014418409023261
+        },
+        "warm_diagonal_extreme": {
+          "melanin_r": 0.9994138779529776,
+          "melanin_rmse": 0.4650787161448657,
+          "melanin_bias": -0.46382632421104686,
+          "hemoglobin_r": 0.9996987246632703,
+          "hemoglobin_rmse": 0.0525902298655311,
+          "hemoglobin_bias": -0.05132764749075974,
+          "shading_r": 0.9999669480390958,
+          "shading_rmse": 2.226542920621041,
+          "shading_bias": -2.2264168271375535
+        }
+      }
+    },
+    {
+      "image": "demo_beauty_sunlit_1795711975051.jpg",
+      "dimensions": [
+        358,
+        480
+      ],
+      "fixed_center_crop_dimensions": [
+        215,
+        365
+      ],
+      "common_valid_pixels": 33990,
+      "common_valid_fraction_of_crop": 0.43313157056387386,
+      "clipped_pixel_fraction_by_transform": {
+        "reference": 0.0014526919401083149,
+        "scalar_dim_0.65": 0.0,
+        "scalar_bright_1.25": 0.19153870659445682,
+        "scalar_bright_1.60": 0.3636699585855368,
+        "warm_diagonal": 0.2455431666135712,
+        "cool_diagonal": 0.11283848359350111,
+        "green_cast_diagonal": 0.060044600191143674,
+        "spatial_scalar_gradient": 0.03715833067856005,
+        "spatial_warm_to_cool_gradient": 0.05478177763618987,
+        "mixed_warm_cool_regions": 0.10823829244982479,
+        "warm_diagonal_extreme": 0.42173940745460337
+      },
+      "valid_fraction_by_transform": {
+        "reference": 0.8772347881490921,
+        "scalar_dim_0.65": 0.9490028671551449,
+        "scalar_bright_1.25": 0.7071296591271106,
+        "scalar_bright_1.60": 0.4998407136030583,
+        "warm_diagonal": 0.6479388340235744,
+        "cool_diagonal": 0.8476839757884677,
+        "green_cast_diagonal": 0.86464479133482,
+        "spatial_scalar_gradient": 0.8861930551130933,
+        "spatial_warm_to_cool_gradient": 0.8631538706594457,
+        "mixed_warm_cool_regions": 0.835374323032813,
+        "warm_diagonal_extreme": 0.4336285441223319
+      },
+      "comparisons_to_reference": {
+        "scalar_dim_0.65": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9999694969185391,
+            "melanin_rmse": 0.00654413847496099,
+            "melanin_bias": -1.5643237743055166e-13,
+            "hemoglobin_r": 0.9999613218922413,
+            "hemoglobin_rmse": 0.008434957715429816,
+            "hemoglobin_bias": -9.10153192393006e-14,
+            "shading_r": 0.9999572573298161,
+            "shading_rmse": 0.011168845549027183,
+            "shading_bias": 4.0278248521128697e-13
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999048716114864,
+            "melanin_rmse": 0.015264044669366853,
+            "melanin_bias": -1.1676397484147148e-14,
+            "hemoglobin_r": 0.9998778239557592,
+            "hemoglobin_rmse": 0.01785449567473762,
+            "hemoglobin_bias": -1.0996166221374754e-14,
+            "shading_r": 0.9998547420727261,
+            "shading_rmse": 0.027438619549425485,
+            "shading_bias": -5.833557951036836e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9997486226418458,
+            "melanin_rmse": 0.030114810893014817,
+            "melanin_bias": 1.2444876419630424e-12,
+            "hemoglobin_r": 0.9988443195947121,
+            "hemoglobin_rmse": 0.017395095264083494,
+            "hemoglobin_bias": -1.9406102693220048e-13,
+            "shading_r": 0.9999166325349663,
+            "shading_rmse": 0.020908822031891202,
+            "shading_bias": -8.967484138146356e-13
+          }
+        },
+        "scalar_bright_1.25": {
+          "linear_log_rgb": {
+            "melanin_r": 0.999981802084545,
+            "melanin_rmse": 0.00505883793475993,
+            "melanin_bias": -9.130489832865384e-14,
+            "hemoglobin_r": 0.9999780108658682,
+            "hemoglobin_rmse": 0.006364897476795663,
+            "hemoglobin_bias": -1.031074803844024e-13,
+            "shading_r": 0.9999742224688642,
+            "shading_rmse": 0.008700760713215558,
+            "shading_bias": 2.292572721836164e-13
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999720313761045,
+            "melanin_rmse": 0.006521944749023105,
+            "melanin_bias": 2.4764055341673652e-14,
+            "hemoglobin_r": 0.9999651140057443,
+            "hemoglobin_rmse": 0.007769918492459513,
+            "hemoglobin_bias": 1.5483936580685678e-15,
+            "shading_r": 0.9999442384197402,
+            "shading_rmse": 0.012667439552624594,
+            "shading_bias": 1.373423293305048e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9998408722090875,
+            "melanin_rmse": 0.02387188239275826,
+            "melanin_bias": 7.896788842131979e-13,
+            "hemoglobin_r": 0.9993556792408953,
+            "hemoglobin_rmse": 0.012991791810506512,
+            "hemoglobin_bias": -1.9715005346602955e-13,
+            "shading_r": 0.999947165244254,
+            "shading_rmse": 0.016713959186552094,
+            "shading_bias": -5.424432502666489e-13
+          }
+        },
+        "scalar_bright_1.60": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9999855381288897,
+            "melanin_rmse": 0.004506588643837371,
+            "melanin_bias": -1.6509904162637074e-13,
+            "hemoglobin_r": 0.9999817562490215,
+            "hemoglobin_rmse": 0.005793301462123827,
+            "hemoglobin_bias": -1.703931004334772e-13,
+            "shading_r": 0.999979950140913,
+            "shading_rmse": 0.007644123740893782,
+            "shading_bias": 2.48141548497534e-13
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999449755494934,
+            "melanin_rmse": 0.012486463681792738,
+            "melanin_bias": 3.52256944152583e-14,
+            "hemoglobin_r": 0.9999366985719194,
+            "hemoglobin_rmse": 0.014503562257704342,
+            "hemoglobin_bias": -3.0500031254154206e-14,
+            "shading_r": 0.999916482377229,
+            "shading_rmse": 0.02186334662996409,
+            "shading_bias": -1.1153618645197792e-13
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9998817685562484,
+            "melanin_rmse": 0.020605464024193998,
+            "melanin_bias": 1.0026197517933335e-12,
+            "hemoglobin_r": 0.9994536899693105,
+            "hemoglobin_rmse": 0.011956969664095162,
+            "hemoglobin_bias": -2.368750810223204e-13,
+            "shading_r": 0.9999607282750126,
+            "shading_rmse": 0.014331742562071387,
+            "shading_bias": -7.761969028357395e-13
+          }
+        },
+        "warm_diagonal": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9999835287238514,
+            "melanin_rmse": 0.0048069328500346085,
+            "melanin_bias": -1.8826740369356043e-13,
+            "hemoglobin_r": 0.9999999999999999,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9999572573298161,
+            "shading_rmse": 0.011168845549027183,
+            "shading_bias": 4.0278248521128697e-13
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999644651032837,
+            "melanin_rmse": 0.008493238272090104,
+            "melanin_bias": 6.080878666152391e-14,
+            "hemoglobin_r": 0.9999999999999999,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9998547420727261,
+            "shading_rmse": 0.027438619549425485,
+            "shading_bias": -5.833557951036836e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9997945465698578,
+            "melanin_rmse": 0.02715755469420504,
+            "melanin_bias": 1.1309812097668636e-12,
+            "hemoglobin_r": 0.9997276701899593,
+            "hemoglobin_rmse": 0.008442530282900141,
+            "hemoglobin_bias": 2.5019899852037993e-15,
+            "shading_r": 0.9999419931086647,
+            "shading_rmse": 0.01741863336720955,
+            "shading_bias": -9.258141375237078e-13
+          }
+        },
+        "cool_diagonal": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9999717106209686,
+            "melanin_rmse": 0.006310383843891377,
+            "melanin_bias": -2.912643713218135e-13,
+            "hemoglobin_r": 0.9999999999999999,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9999749577173871,
+            "shading_rmse": 0.008556320593877328,
+            "shading_bias": 3.443513984304272e-15
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999320979347613,
+            "melanin_rmse": 0.011617159738119146,
+            "melanin_bias": -6.977324801415715e-14,
+            "hemoglobin_r": 0.9999999999999999,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9999407233355554,
+            "shading_rmse": 0.014670895488386139,
+            "shading_bias": -7.388076617095332e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9998723672388802,
+            "melanin_rmse": 0.021379496996969123,
+            "melanin_bias": 2.5846300354119555e-13,
+            "hemoglobin_r": 0.9997043794468474,
+            "hemoglobin_rmse": 0.00880847437476406,
+            "hemoglobin_bias": 3.452342805081608e-13,
+            "shading_r": 0.9999364421056139,
+            "shading_rmse": 0.01830751022020632,
+            "shading_bias": -7.012728079253753e-13
+          }
+        },
+        "green_cast_diagonal": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9999736462767801,
+            "melanin_rmse": 0.006084512207579456,
+            "melanin_bias": 3.6624986982923545e-14,
+            "hemoglobin_r": 0.999976543015464,
+            "hemoglobin_rmse": 0.006625928048611319,
+            "hemoglobin_bias": -3.189354896360369e-14,
+            "shading_r": 0.9999667946586632,
+            "shading_rmse": 0.00983547247012514,
+            "shading_bias": 9.006063849308865e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999698200383977,
+            "melanin_rmse": 0.004769715660375764,
+            "melanin_bias": -1.84323022015037e-14,
+            "hemoglobin_r": 0.9999711704919637,
+            "hemoglobin_rmse": 0.0047470813130754425,
+            "hemoglobin_bias": 5.026342520910081e-14,
+            "shading_r": 0.9999548514560315,
+            "shading_rmse": 0.00873335961613269,
+            "shading_bias": 3.3664653556391416e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.999810764535604,
+            "melanin_rmse": 0.026032337636080424,
+            "melanin_bias": 2.3462172350735627e-13,
+            "hemoglobin_r": 0.9992150512652131,
+            "hemoglobin_rmse": 0.014345581716521057,
+            "hemoglobin_bias": -1.4885065492305116e-13,
+            "shading_r": 0.9999295488760906,
+            "shading_rmse": 0.019196949638382487,
+            "shading_bias": -3.5120414307786345e-14
+          }
+        },
+        "spatial_scalar_gradient": {
+          "linear_log_rgb": {
+            "melanin_r": 0.975199694942968,
+            "melanin_rmse": 0.1957192965741286,
+            "melanin_bias": 1.5532853026748596e-14,
+            "hemoglobin_r": 0.9847516518058842,
+            "hemoglobin_rmse": 0.19572271947164524,
+            "hemoglobin_bias": 2.785812507747396e-14,
+            "shading_r": 0.9914726038360583,
+            "shading_rmse": 0.19567601397375398,
+            "shading_bias": 1.6240761800028386e-13
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9767561907641102,
+            "melanin_rmse": 0.0917194422910394,
+            "melanin_bias": -4.060692157146204e-14,
+            "hemoglobin_r": 0.9847373736420899,
+            "hemoglobin_rmse": 0.09595670923889826,
+            "hemoglobin_bias": -6.858921916586494e-14,
+            "shading_r": 0.9912502584733013,
+            "shading_rmse": 0.10362649993959784,
+            "shading_bias": 5.3566435063875e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9997774325749732,
+            "melanin_rmse": 0.028241248922741654,
+            "melanin_bias": 3.34369438416873e-13,
+            "hemoglobin_r": 0.9991153961266009,
+            "hemoglobin_rmse": 0.015222965406287259,
+            "hemoglobin_bias": -5.942867067337492e-14,
+            "shading_r": 0.977710157299958,
+            "shading_rmse": 0.33964006416871767,
+            "shading_bias": -1.399930153821194e-13
+          }
+        },
+        "spatial_warm_to_cool_gradient": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9859962730288709,
+            "melanin_rmse": 0.13983670991411565,
+            "melanin_bias": -1.4189950251072551e-14,
+            "hemoglobin_r": 0.9999999999999999,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9951157597601907,
+            "shading_rmse": 0.14598323772524616,
+            "shading_bias": 3.487048576077064e-13
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9872093318329708,
+            "melanin_rmse": 0.06482244057492652,
+            "melanin_bias": -8.296563723697221e-15,
+            "hemoglobin_r": 0.9999999999999999,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9949816341698388,
+            "shading_rmse": 0.07435082249009183,
+            "shading_bias": -1.2089720548914689e-13
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9748781788368084,
+            "melanin_rmse": 0.47053036391473213,
+            "melanin_bias": 8.513234313506174e-13,
+            "hemoglobin_r": 0.9869881275113717,
+            "hemoglobin_rmse": 0.08775742592684778,
+            "hemoglobin_bias": -1.7517940940481435e-13,
+            "shading_r": 0.9607915847077286,
+            "shading_rmse": 0.5058167673625994,
+            "shading_bias": -4.453286355282979e-13
+          }
+        },
+        "mixed_warm_cool_regions": {
+          "linear_log_rgb": {
+            "melanin_r": 0.938402294319753,
+            "melanin_rmse": 0.30688695177103587,
+            "melanin_bias": -1.826949823486352e-13,
+            "hemoglobin_r": 0.9999999999999999,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.976754981228242,
+            "shading_rmse": 0.34609779895191506,
+            "shading_bias": 2.637206853143942e-13
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9443129866019584,
+            "melanin_rmse": 0.14357190288145683,
+            "melanin_bias": -2.7001878226731575e-14,
+            "hemoglobin_r": 0.9999999999999999,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9753171189368889,
+            "shading_rmse": 0.1798246242943093,
+            "shading_bias": -2.5145561812036168e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9338027548141543,
+            "melanin_rmse": 1.0963349879591138,
+            "melanin_bias": 7.915734557972503e-13,
+            "hemoglobin_r": 0.9579495400629607,
+            "hemoglobin_rmse": 0.1753501102653406,
+            "hemoglobin_bias": 7.246323445833514e-14,
+            "shading_r": 0.8760281957471941,
+            "shading_rmse": 1.1427045631609771,
+            "shading_bias": -7.484400206911026e-13
+          }
+        },
+        "warm_diagonal_extreme": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9999857268704285,
+            "melanin_rmse": 0.004474482605141786,
+            "melanin_bias": -1.9620705962179497e-13,
+            "hemoglobin_r": 0.9999999999999999,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.999941865410355,
+            "shading_rmse": 0.013016610674500733,
+            "shading_bias": -1.4410335564157308e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999412718169388,
+            "melanin_rmse": 0.01310069775626391,
+            "melanin_bias": 6.81937067045357e-14,
+            "hemoglobin_r": 0.9999999999999999,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9995963672129807,
+            "shading_rmse": 0.05082515874295384,
+            "shading_bias": -7.476690640540083e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9997212350476085,
+            "melanin_rmse": 0.03159605639664862,
+            "melanin_bias": 1.338572938543234e-13,
+            "hemoglobin_r": 0.9996980587812853,
+            "hemoglobin_rmse": 0.008893824725505348,
+            "hemoglobin_bias": 2.417772301218374e-13,
+            "shading_r": 0.9999323962476919,
+            "shading_rmse": 0.018808132637929135,
+            "shading_bias": -4.5265745321570225e-13
+          }
+        }
+      },
+      "current_basis_using_per_transform_masks": {
+        "scalar_dim_0.65": {
+          "melanin_r": 0.9997895326149083,
+          "melanin_rmse": 0.13657843384727625,
+          "melanin_bias": 0.13426362046446094,
+          "hemoglobin_r": 0.9990038039696576,
+          "hemoglobin_rmse": 0.030844786697502277,
+          "hemoglobin_bias": 0.027144996432795793,
+          "shading_r": 0.9999308797019326,
+          "shading_rmse": 0.1814354659428102,
+          "shading_bias": 0.1805764640332068
+        },
+        "scalar_bright_1.25": {
+          "melanin_r": 0.999837539756637,
+          "melanin_rmse": 0.12513092279015345,
+          "melanin_bias": -0.12296833205255307,
+          "hemoglobin_r": 0.9992861149448898,
+          "hemoglobin_rmse": 0.019788435686258612,
+          "hemoglobin_bias": -0.014376031678207809,
+          "shading_r": 0.9999583416380091,
+          "shading_rmse": 0.35868569803108724,
+          "shading_bias": -0.35828582596599645
+        },
+        "scalar_bright_1.60": {
+          "melanin_r": 0.9998435924140454,
+          "melanin_rmse": 0.4037803379759342,
+          "melanin_bias": -0.40311083433314865,
+          "hemoglobin_r": 0.9992865991440031,
+          "hemoglobin_rmse": 0.06800904609267583,
+          "hemoglobin_bias": -0.0665723007766008,
+          "shading_r": 0.9999675204110846,
+          "shading_rmse": 1.0349245589347873,
+          "shading_bias": -1.0347877302402342
+        },
+        "warm_diagonal": {
+          "melanin_r": 0.9998169376383065,
+          "melanin_rmse": 0.13383271691932488,
+          "melanin_bias": -0.13138451949431224,
+          "hemoglobin_r": 0.9997727062157404,
+          "hemoglobin_rmse": 0.0202000913189674,
+          "hemoglobin_bias": -0.018647145637216363,
+          "shading_r": 0.9999441310113458,
+          "shading_rmse": 0.19235262722786886,
+          "shading_bias": -0.1916157172397263
+        },
+        "cool_diagonal": {
+          "melanin_r": 0.9998644989465969,
+          "melanin_rmse": 0.08232811943842386,
+          "melanin_bias": -0.07998759880640201,
+          "hemoglobin_r": 0.9996828769245394,
+          "hemoglobin_rmse": 0.020040172054892107,
+          "hemoglobin_bias": -0.018245806007821854,
+          "shading_r": 0.9999506048183495,
+          "shading_rmse": 0.03125356371388503,
+          "shading_bias": -0.025899490410961016
+        },
+        "green_cast_diagonal": {
+          "melanin_r": 0.9997774821785607,
+          "melanin_rmse": 0.04083840547098854,
+          "melanin_bias": -0.03200863017063186,
+          "hemoglobin_r": 0.999113895613018,
+          "hemoglobin_rmse": 0.016944816690832205,
+          "hemoglobin_bias": -0.009644209650971364,
+          "shading_r": 0.999948163621034,
+          "shading_rmse": 0.040670409337014046,
+          "shading_bias": 0.036716296622185646
+        },
+        "spatial_scalar_gradient": {
+          "melanin_r": 0.9998085881946355,
+          "melanin_rmse": 0.046159607785630954,
+          "melanin_bias": 0.03954373765537205,
+          "hemoglobin_r": 0.999179456423149,
+          "hemoglobin_rmse": 0.01525415063525667,
+          "hemoglobin_bias": 0.007412562741999509,
+          "shading_r": 0.9747315969992495,
+          "shading_rmse": 0.3754489461955663,
+          "shading_bias": 0.09384671342021408
+        },
+        "spatial_warm_to_cool_gradient": {
+          "melanin_r": 0.9310716734268814,
+          "melanin_rmse": 0.4901872115177344,
+          "melanin_bias": -0.016198857731529105,
+          "hemoglobin_r": 0.9739240929167231,
+          "hemoglobin_rmse": 0.08146939209555032,
+          "hemoglobin_bias": -0.005504222468153663,
+          "shading_r": 0.9558073222247979,
+          "shading_rmse": 0.5140936648395426,
+          "shading_bias": 0.048687149875817855
+        },
+        "mixed_warm_cool_regions": {
+          "melanin_r": 0.8178753354838163,
+          "melanin_rmse": 1.1235756720202172,
+          "melanin_bias": -0.0485096487041375,
+          "hemoglobin_r": 0.8983181275720218,
+          "hemoglobin_rmse": 0.1802010761952584,
+          "hemoglobin_bias": -0.014593438653633075,
+          "shading_r": 0.8071169304306489,
+          "shading_rmse": 1.1716050974612566,
+          "shading_bias": 0.05651883333036329
+        },
+        "warm_diagonal_extreme": {
+          "melanin_r": 0.999721967096967,
+          "melanin_rmse": 0.4876239747575519,
+          "melanin_bias": -0.486600291596802,
+          "hemoglobin_r": 0.9996984404585406,
+          "hemoglobin_rmse": 0.09962169490675361,
+          "hemoglobin_bias": -0.09922425774225171,
+          "shading_r": 0.9999323589337064,
+          "shading_rmse": 0.38802581145670634,
+          "shading_bias": -0.38756998240731033
+        }
+      }
+    },
+    {
+      "image": "demo_beauty_warm_1795711945979.jpg",
+      "dimensions": [
+        358,
+        480
+      ],
+      "fixed_center_crop_dimensions": [
+        215,
+        365
+      ],
+      "common_valid_pixels": 36657,
+      "common_valid_fraction_of_crop": 0.4671169162153552,
+      "clipped_pixel_fraction_by_transform": {
+        "reference": 0.0,
+        "scalar_dim_0.65": 0.0,
+        "scalar_bright_1.25": 0.16285441223319527,
+        "scalar_bright_1.60": 0.35069767441860467,
+        "warm_diagonal": 0.2241860465116279,
+        "cool_diagonal": 0.08401401720293086,
+        "green_cast_diagonal": 0.00028034405861739406,
+        "spatial_scalar_gradient": 0.00030582988212806626,
+        "spatial_warm_to_cool_gradient": 0.06934692577253902,
+        "mixed_warm_cool_regions": 0.2239694170117872,
+        "warm_diagonal_extreme": 0.37699904428161835
+      },
+      "valid_fraction_by_transform": {
+        "reference": 0.9565466709143039,
+        "scalar_dim_0.65": 0.9566741000318573,
+        "scalar_bright_1.25": 0.7332143994902836,
+        "scalar_bright_1.60": 0.5400828289264097,
+        "warm_diagonal": 0.6698056705957312,
+        "cool_diagonal": 0.8695635552723797,
+        "green_cast_diagonal": 0.8823829244982478,
+        "spatial_scalar_gradient": 0.9037145587766805,
+        "spatial_warm_to_cool_gradient": 0.7806944886906658,
+        "mixed_warm_cool_regions": 0.6770054157374961,
+        "warm_diagonal_extreme": 0.4674227460974833
+      },
+      "comparisons_to_reference": {
+        "scalar_dim_0.65": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9999657674932529,
+            "melanin_rmse": 0.005864653088757492,
+            "melanin_bias": -2.2391689215721324e-13,
+            "hemoglobin_r": 0.9999582583717049,
+            "hemoglobin_rmse": 0.007290422260210714,
+            "hemoglobin_bias": -1.763316799470676e-13,
+            "shading_r": 0.9999539612464704,
+            "shading_rmse": 0.00978452029750906,
+            "shading_bias": -1.1400397680379556e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9998903987261899,
+            "melanin_rmse": 0.012540017757010209,
+            "melanin_bias": -6.681935590929243e-14,
+            "hemoglobin_r": 0.9998922210063138,
+            "hemoglobin_rmse": 0.013764362790535552,
+            "hemoglobin_bias": 6.00006112333591e-14,
+            "shading_r": 0.9998650438029565,
+            "shading_rmse": 0.02212877314839574,
+            "shading_bias": 7.135239255126687e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.999745272703351,
+            "melanin_rmse": 0.0265165596018986,
+            "melanin_bias": 4.377549085089217e-13,
+            "hemoglobin_r": 0.9984801980637132,
+            "hemoglobin_rmse": 0.015315371775068183,
+            "hemoglobin_bias": -3.414654354920988e-14,
+            "shading_r": 0.9999085207991422,
+            "shading_rmse": 0.018659728024862446,
+            "shading_bias": -6.138833761798612e-13
+          }
+        },
+        "scalar_bright_1.25": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9999810549638039,
+            "melanin_rmse": 0.0043662967752801365,
+            "melanin_bias": -8.936239853445479e-15,
+            "hemoglobin_r": 0.9999759969832668,
+            "hemoglobin_rmse": 0.005529967521219746,
+            "hemoglobin_bias": 1.3897351865565688e-13,
+            "shading_r": 0.999973109292385,
+            "shading_rmse": 0.007484978579270216,
+            "shading_bias": 9.465949831242055e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999693927375582,
+            "melanin_rmse": 0.005576883401710097,
+            "melanin_bias": -3.039098103581491e-14,
+            "hemoglobin_r": 0.9999646102417924,
+            "hemoglobin_rmse": 0.006157283659484063,
+            "hemoglobin_bias": -2.7348345434640154e-14,
+            "shading_r": 0.999948026861143,
+            "shading_rmse": 0.010204033308900066,
+            "shading_bias": 4.948871907005987e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9998467653430897,
+            "melanin_rmse": 0.020478878991391676,
+            "melanin_bias": 2.040062747316617e-14,
+            "hemoglobin_r": 0.9991034587560813,
+            "hemoglobin_rmse": 0.011784868069089002,
+            "hemoglobin_bias": 2.006974908954651e-13,
+            "shading_r": 0.9999489679482422,
+            "shading_rmse": 0.013937043677615377,
+            "shading_bias": -6.107097077911224e-14
+          }
+        },
+        "scalar_bright_1.60": {
+          "linear_log_rgb": {
+            "melanin_r": 0.999984223301724,
+            "melanin_rmse": 0.003981361583559206,
+            "melanin_bias": -2.521924193454628e-13,
+            "hemoglobin_r": 0.9999801627304354,
+            "hemoglobin_rmse": 0.005026128691366255,
+            "hemoglobin_bias": 1.6129285695955764e-13,
+            "shading_r": 0.9999781342071947,
+            "shading_rmse": 0.0067292056813454786,
+            "shading_bias": -7.328602871431276e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999370275642807,
+            "melanin_rmse": 0.010212295249007191,
+            "melanin_bias": 3.534202390024799e-15,
+            "hemoglobin_r": 0.9999423088045042,
+            "hemoglobin_rmse": 0.011255457386005344,
+            "hemoglobin_bias": -3.551337446860108e-14,
+            "shading_r": 0.9999223724209803,
+            "shading_rmse": 0.01765244707527951,
+            "shading_bias": -8.214088795103654e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.999878997650067,
+            "melanin_rmse": 0.01821041715458843,
+            "melanin_bias": -2.0934068481172626e-13,
+            "hemoglobin_r": 0.9992545823361296,
+            "hemoglobin_rmse": 0.010730479413668568,
+            "hemoglobin_bias": 6.220177746642422e-13,
+            "shading_r": 0.9999586432924228,
+            "shading_rmse": 0.012541730981739425,
+            "shading_bias": -4.3366138474215397e-13
+          }
+        },
+        "warm_diagonal": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9999812791257392,
+            "melanin_rmse": 0.00433840282511384,
+            "melanin_bias": -1.883717468412206e-13,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9999539612464704,
+            "shading_rmse": 0.00978452029750906,
+            "shading_bias": -1.1400397680379556e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999605198216097,
+            "melanin_rmse": 0.006982307269338084,
+            "melanin_bias": 2.1414168992506977e-14,
+            "hemoglobin_r": 0.9999999999999999,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9998650438029565,
+            "shading_rmse": 0.02212877314839574,
+            "shading_bias": 7.135239255126687e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.999792268435756,
+            "melanin_rmse": 0.023902215129732927,
+            "melanin_bias": 1.3436106398124193e-13,
+            "hemoglobin_r": 0.9996448886712256,
+            "hemoglobin_rmse": 0.007404455495484059,
+            "hemoglobin_bias": 2.307848649888665e-13,
+            "shading_r": 0.9999355368808566,
+            "shading_rmse": 0.015659138789102533,
+            "shading_bias": -4.3744566822273804e-13
+          }
+        },
+        "cool_diagonal": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9999675034318606,
+            "melanin_rmse": 0.005717769137785996,
+            "melanin_bias": -2.0100514415361887e-13,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9999735904681054,
+            "shading_rmse": 0.007394552259943243,
+            "shading_bias": 5.503088747410132e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999276838539197,
+            "melanin_rmse": 0.009475700334198305,
+            "melanin_bias": -7.668151152833877e-14,
+            "hemoglobin_r": 0.9999999999999999,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9999449359545471,
+            "shading_rmse": 0.01161648989702022,
+            "shading_bias": -1.1649512622195494e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9998770320849951,
+            "melanin_rmse": 0.018362945413378042,
+            "melanin_bias": 3.0507602155101826e-13,
+            "hemoglobin_r": 0.999584416655713,
+            "hemoglobin_rmse": 0.008010230626143517,
+            "hemoglobin_bias": 2.092455146174856e-13,
+            "shading_r": 0.9999322194754044,
+            "shading_rmse": 0.016079284116853644,
+            "shading_bias": -5.460719218017077e-13
+          }
+        },
+        "green_cast_diagonal": {
+          "linear_log_rgb": {
+            "melanin_r": 0.999972424802917,
+            "melanin_rmse": 0.005272514288199374,
+            "melanin_bias": -4.624564546312989e-14,
+            "hemoglobin_r": 0.9999745207714236,
+            "hemoglobin_rmse": 0.005707031046596897,
+            "hemoglobin_bias": 9.493310921359804e-14,
+            "shading_r": 0.9999671604675303,
+            "shading_rmse": 0.008247578539999667,
+            "shading_bias": -9.884630843481333e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999629878053009,
+            "melanin_rmse": 0.004178369581536833,
+            "melanin_bias": -4.662460595016701e-14,
+            "hemoglobin_r": 0.9999706012470516,
+            "hemoglobin_rmse": 0.003923750246008635,
+            "hemoglobin_bias": 3.4710604809286233e-14,
+            "shading_r": 0.9999589019714434,
+            "shading_rmse": 0.006947965511521227,
+            "shading_bias": 4.9632738835089674e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9998323069604684,
+            "melanin_rmse": 0.021434970584077458,
+            "melanin_bias": -3.4505924229362647e-13,
+            "hemoglobin_r": 0.9989934630343364,
+            "hemoglobin_rmse": 0.01252688810875162,
+            "hemoglobin_bias": 2.7499837557599837e-13,
+            "shading_r": 0.9999310054763818,
+            "shading_rmse": 0.01620786921681449,
+            "shading_bias": 5.508195100956571e-14
+          }
+        },
+        "spatial_scalar_gradient": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9596033390936304,
+            "melanin_rmse": 0.20464880889191106,
+            "melanin_bias": 2.8340298526887834e-14,
+            "hemoglobin_r": 0.9665601158548833,
+            "hemoglobin_rmse": 0.20474250512698328,
+            "hemoglobin_bias": -6.53023994071077e-14,
+            "shading_r": 0.9806980593000867,
+            "shading_rmse": 0.20470519398167586,
+            "shading_bias": -1.9770909288581444e-13
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9636461292198438,
+            "melanin_rmse": 0.09466928122891281,
+            "melanin_bias": -4.009293162687048e-14,
+            "hemoglobin_r": 0.968715572885623,
+            "hemoglobin_rmse": 0.09519536385835473,
+            "hemoglobin_bias": 2.6434508042671093e-14,
+            "shading_r": 0.9819700117594408,
+            "shading_rmse": 0.09649790318374168,
+            "shading_bias": 8.834246044412343e-15
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9997952940926651,
+            "melanin_rmse": 0.02367231573642065,
+            "melanin_bias": -3.9907067626610784e-13,
+            "hemoglobin_r": 0.9988123609893894,
+            "hemoglobin_rmse": 0.013546642587951341,
+            "hemoglobin_bias": -3.8659372841918695e-14,
+            "shading_r": 0.972608087618771,
+            "shading_rmse": 0.3548369042050601,
+            "shading_bias": 2.6722625106924526e-13
+          }
+        },
+        "spatial_warm_to_cool_gradient": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9834277928723583,
+            "melanin_rmse": 0.13162038167771317,
+            "melanin_bias": -1.1549183375386036e-13,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9899418146154493,
+            "shading_rmse": 0.14983444119283776,
+            "shading_bias": -7.880265323590424e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.984771164013531,
+            "melanin_rmse": 0.06032444693049983,
+            "melanin_bias": -1.8504310698257416e-14,
+            "hemoglobin_r": 0.9999999999999999,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9906207041064555,
+            "shading_rmse": 0.07103952559608169,
+            "shading_bias": 2.2670998274409068e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9164443421750982,
+            "melanin_rmse": 0.47262598728725236,
+            "melanin_bias": -9.04234782063845e-14,
+            "hemoglobin_r": 0.9615455602350873,
+            "hemoglobin_rmse": 0.0763150488016661,
+            "hemoglobin_bias": 1.8105629873609632e-13,
+            "shading_r": 0.9362445164280996,
+            "shading_rmse": 0.4905018851968562,
+            "shading_bias": -1.8348932173832259e-13
+          }
+        },
+        "mixed_warm_cool_regions": {
+          "linear_log_rgb": {
+            "melanin_r": 0.92356485273679,
+            "melanin_rmse": 0.28890899869189934,
+            "melanin_bias": -1.7094739054520216e-13,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9476388475378575,
+            "shading_rmse": 0.325395254259418,
+            "shading_bias": -2.077296120957482e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9287142005302226,
+            "melanin_rmse": 0.13336385179408852,
+            "melanin_bias": -1.2777635142348202e-14,
+            "hemoglobin_r": 0.9999999999999999,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9480767262125721,
+            "shading_rmse": 0.1599969994622559,
+            "shading_bias": 1.2718709155041257e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.5633281472322926,
+            "melanin_rmse": 1.0311133838981303,
+            "melanin_bias": 9.686191766160656e-14,
+            "hemoglobin_r": 0.8096788917718651,
+            "hemoglobin_rmse": 0.16524852031306808,
+            "hemoglobin_bias": 2.1517909743844733e-13,
+            "shading_r": 0.7131192687445539,
+            "shading_rmse": 1.0753011897592604,
+            "shading_bias": -3.846936560817648e-13
+          }
+        },
+        "warm_diagonal_extreme": {
+          "linear_log_rgb": {
+            "melanin_r": 0.999983929427295,
+            "melanin_rmse": 0.004020133071844785,
+            "melanin_bias": -2.0986911214377734e-13,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9999387672314891,
+            "shading_rmse": 0.011261773456531976,
+            "shading_bias": 3.434805431322498e-13
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999335036048033,
+            "melanin_rmse": 0.010807211479764076,
+            "melanin_bias": 3.4635881229987457e-14,
+            "hemoglobin_r": 0.9999999999999999,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9996360804977182,
+            "shading_rmse": 0.040845096389873665,
+            "shading_bias": 5.713804879734275e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.999727289081118,
+            "melanin_rmse": 0.02735095131274934,
+            "melanin_bias": 1.0068169847677292e-12,
+            "hemoglobin_r": 0.9996062859735647,
+            "hemoglobin_rmse": 0.0078039620471474355,
+            "hemoglobin_bias": 6.090791273508307e-14,
+            "shading_r": 0.9999286408198147,
+            "shading_rmse": 0.01647504606528011,
+            "shading_bias": -9.075508892469429e-13
+          }
+        }
+      },
+      "current_basis_using_per_transform_masks": {
+        "scalar_dim_0.65": {
+          "melanin_r": 0.9998152341122826,
+          "melanin_rmse": 0.02255001973019113,
+          "melanin_bias": 0.006850234512402769,
+          "hemoglobin_r": 0.9987144767913317,
+          "hemoglobin_rmse": 0.013071880974994225,
+          "hemoglobin_bias": -0.0030861596364150923,
+          "shading_r": 0.9999104791738479,
+          "shading_rmse": 0.08120004868095859,
+          "shading_bias": 0.07968698074825978
+        },
+        "scalar_bright_1.25": {
+          "melanin_r": 0.9998544858636637,
+          "melanin_rmse": 0.2551850727201747,
+          "melanin_bias": -0.2544642181293303,
+          "hemoglobin_r": 0.9991051265875247,
+          "hemoglobin_rmse": 0.03543134001591864,
+          "hemoglobin_bias": -0.03349037037706188,
+          "shading_r": 0.9999584970443338,
+          "shading_rmse": 0.2561144290868894,
+          "shading_bias": -0.2557425408603957
+        },
+        "scalar_bright_1.60": {
+          "melanin_r": 0.9998641771153679,
+          "melanin_rmse": 0.45943881748505466,
+          "melanin_bias": -0.45903085624945955,
+          "hemoglobin_r": 0.9992057950473747,
+          "hemoglobin_rmse": 0.04459011819979675,
+          "hemoglobin_bias": -0.04302628213225873,
+          "shading_r": 0.999966316476422,
+          "shading_rmse": 0.7352536453871392,
+          "shading_bias": -0.7351209308269121
+        },
+        "warm_diagonal": {
+          "melanin_r": 0.9998107925530877,
+          "melanin_rmse": 0.3166253885046918,
+          "melanin_bias": -0.3158472351678298,
+          "hemoglobin_r": 0.9996662770228457,
+          "hemoglobin_rmse": 0.049348835783814445,
+          "hemoglobin_bias": -0.04884875720399981,
+          "shading_r": 0.9999420688389363,
+          "shading_rmse": 0.170270171165013,
+          "shading_bias": -0.1696417269562963
+        },
+        "cool_diagonal": {
+          "melanin_r": 0.9998914211860619,
+          "melanin_rmse": 0.14080976055887262,
+          "melanin_bias": -0.13990724922722703,
+          "hemoglobin_r": 0.9995904804898895,
+          "hemoglobin_rmse": 0.03091599171989407,
+          "hemoglobin_bias": -0.030074048565475835,
+          "shading_r": 0.9999423045292043,
+          "shading_rmse": 0.014899197785657455,
+          "shading_bias": -0.0037953348814583772
+        },
+        "green_cast_diagonal": {
+          "melanin_r": 0.9998282429386667,
+          "melanin_rmse": 0.1187437259140533,
+          "melanin_bias": -0.11703282796741804,
+          "hemoglobin_r": 0.9988923522821985,
+          "hemoglobin_rmse": 0.028118966414534277,
+          "hemoglobin_bias": -0.025427997017858153,
+          "shading_r": 0.9999400379120784,
+          "shading_rmse": 0.015117315189635987,
+          "shading_bias": -0.001059418536088065
+        },
+        "spatial_scalar_gradient": {
+          "melanin_r": 0.9998243897855119,
+          "melanin_rmse": 0.08823408787074799,
+          "melanin_bias": -0.08583277534260575,
+          "hemoglobin_r": 0.9988935146811604,
+          "hemoglobin_rmse": 0.0214953512679864,
+          "hemoglobin_bias": -0.017873596188184564,
+          "shading_r": 0.9683632677026853,
+          "shading_rmse": 0.3507625847734142,
+          "shading_bias": -0.010318646132194796
+        },
+        "spatial_warm_to_cool_gradient": {
+          "melanin_r": 0.9113990179551686,
+          "melanin_rmse": 0.5141742883055737,
+          "melanin_bias": -0.22504716792451457,
+          "hemoglobin_r": 0.9601096605843986,
+          "hemoglobin_rmse": 0.0829752563235231,
+          "hemoglobin_bias": -0.03758206802838939,
+          "shading_r": 0.9503839834679989,
+          "shading_rmse": 0.49380111648679204,
+          "shading_bias": -0.11982503492052322
+        },
+        "mixed_warm_cool_regions": {
+          "melanin_r": 0.47216144035273505,
+          "melanin_rmse": 1.156006113012141,
+          "melanin_bias": -0.31546176432675826,
+          "hemoglobin_r": 0.7744209356361299,
+          "hemoglobin_rmse": 0.18398671813143172,
+          "hemoglobin_bias": -0.04658461618022841,
+          "shading_r": 0.75584061870814,
+          "shading_rmse": 1.1797408481061924,
+          "shading_bias": -0.21755354932244314
+        },
+        "warm_diagonal_extreme": {
+          "melanin_r": 0.9997270022367183,
+          "melanin_rmse": 0.5946022200817089,
+          "melanin_bias": -0.5939707640791412,
+          "hemoglobin_r": 0.9996056997754463,
+          "hemoglobin_rmse": 0.09303400157268947,
+          "hemoglobin_bias": -0.09270354524303942,
+          "shading_r": 0.9999300219319713,
+          "shading_rmse": 0.3275204804159485,
+          "shading_bias": -0.32710450857263335
+        }
+      }
+    },
+    {
+      "image": "sample_beauty_portrait_1795710529500.jpg",
+      "dimensions": [
+        358,
+        480
+      ],
+      "fixed_center_crop_dimensions": [
+        215,
+        365
+      ],
+      "common_valid_pixels": 34930,
+      "common_valid_fraction_of_crop": 0.4451099076138898,
+      "clipped_pixel_fraction_by_transform": {
+        "reference": 2.548582351067219e-05,
+        "scalar_dim_0.65": 0.0,
+        "scalar_bright_1.25": 0.2387639375597324,
+        "scalar_bright_1.60": 0.445989168525008,
+        "warm_diagonal": 0.3449761070404587,
+        "cool_diagonal": 0.0010704045874482318,
+        "green_cast_diagonal": 2.548582351067219e-05,
+        "spatial_scalar_gradient": 0.0018094934692577255,
+        "spatial_warm_to_cool_gradient": 0.04962089837527875,
+        "mixed_warm_cool_regions": 0.08452373367314431,
+        "warm_diagonal_extreme": 0.4603376871615164
+      },
+      "valid_fraction_by_transform": {
+        "reference": 0.9623701815864926,
+        "scalar_dim_0.65": 0.9553998088563237,
+        "scalar_bright_1.25": 0.6202612296909844,
+        "scalar_bright_1.60": 0.5023892959541255,
+        "warm_diagonal": 0.5494870978018477,
+        "cool_diagonal": 0.869041095890411,
+        "green_cast_diagonal": 0.9571073590315387,
+        "spatial_scalar_gradient": 0.8884358075820324,
+        "spatial_warm_to_cool_gradient": 0.8766103854730806,
+        "mixed_warm_cool_regions": 0.809213125199108,
+        "warm_diagonal_extreme": 0.4452373367314431
+      },
+      "comparisons_to_reference": {
+        "scalar_dim_0.65": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9999717768468702,
+            "melanin_rmse": 0.008741224857216045,
+            "melanin_bias": -3.0741150630885285e-14,
+            "hemoglobin_r": 0.9999357037943242,
+            "hemoglobin_rmse": 0.009222352212859487,
+            "hemoglobin_bias": 6.262331684483422e-14,
+            "shading_r": 0.9998969429271806,
+            "shading_rmse": 0.010717647698409424,
+            "shading_bias": -1.0156387611830687e-13
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999042419753913,
+            "melanin_rmse": 0.024223080741464665,
+            "melanin_bias": -7.814952998119532e-15,
+            "hemoglobin_r": 0.9998728043715548,
+            "hemoglobin_rmse": 0.019103677354993923,
+            "hemoglobin_bias": 6.522346997514328e-14,
+            "shading_r": 0.9997861969174546,
+            "shading_rmse": 0.022730706414444888,
+            "shading_bias": -4.152881238945534e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9997495432144881,
+            "melanin_rmse": 0.02942524739053095,
+            "melanin_bias": -3.149143827026327e-13,
+            "hemoglobin_r": 0.9988967266377486,
+            "hemoglobin_rmse": 0.020163659699937213,
+            "hemoglobin_bias": 2.017228004383629e-13,
+            "shading_r": 0.9999570954398798,
+            "shading_rmse": 0.024344588620414824,
+            "shading_bias": 7.868641641814805e-14
+          }
+        },
+        "scalar_bright_1.25": {
+          "linear_log_rgb": {
+            "melanin_r": 0.999983955770079,
+            "melanin_rmse": 0.0065734855389724765,
+            "melanin_bias": 2.822840412289856e-14,
+            "hemoglobin_r": 0.9999630277344391,
+            "hemoglobin_rmse": 0.006981055291467327,
+            "hemoglobin_bias": 6.690933076542493e-14,
+            "shading_r": 0.9999371880666533,
+            "shading_rmse": 0.008433721242075958,
+            "shading_bias": 2.498748734724629e-16
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999725076877133,
+            "melanin_rmse": 0.010274983452298027,
+            "melanin_bias": -1.595781750212091e-14,
+            "hemoglobin_r": 0.9999542755978683,
+            "hemoglobin_rmse": 0.008198233472434618,
+            "hemoglobin_bias": -2.0908630299982153e-14,
+            "shading_r": 0.9998975392462518,
+            "shading_rmse": 0.010917940318265368,
+            "shading_bias": -4.076721147256847e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9998213132510978,
+            "melanin_rmse": 0.024855403667025492,
+            "melanin_bias": -1.2718801423201326e-13,
+            "hemoglobin_r": 0.9994417273303488,
+            "hemoglobin_rmse": 0.014319207449916781,
+            "hemoglobin_bias": 8.282168411024771e-14,
+            "shading_r": 0.9999715844915857,
+            "shading_rmse": 0.01981114789929769,
+            "shading_bias": 1.0195271162915869e-13
+          }
+        },
+        "scalar_bright_1.60": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9999865766830346,
+            "melanin_rmse": 0.006013182803430194,
+            "melanin_bias": -1.0644629879644047e-13,
+            "hemoglobin_r": 0.9999692521406085,
+            "hemoglobin_rmse": 0.006364102325195591,
+            "hemoglobin_bias": 6.502744393786664e-15,
+            "shading_r": 0.9999506635708844,
+            "shading_rmse": 0.0074160373559154155,
+            "shading_bias": -1.2288540258844922e-13
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999477519857463,
+            "melanin_rmse": 0.01933951909472648,
+            "melanin_bias": -5.4479689519401666e-15,
+            "hemoglobin_r": 0.9999311634940179,
+            "hemoglobin_rmse": 0.015171839508613408,
+            "hemoglobin_bias": -7.92073090324271e-15,
+            "shading_r": 0.9998792813265667,
+            "shading_rmse": 0.017834365444422216,
+            "shading_bias": 3.168800908917868e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9998688892140077,
+            "melanin_rmse": 0.02129202199866224,
+            "melanin_bias": -2.1435245346364071e-13,
+            "hemoglobin_r": 0.9994919747363451,
+            "hemoglobin_rmse": 0.013662899554239298,
+            "hemoglobin_bias": 2.0589483453423397e-13,
+            "shading_r": 0.9999783456340575,
+            "shading_rmse": 0.017271423713923647,
+            "shading_bias": -1.0645133659630887e-13
+          }
+        },
+        "warm_diagonal": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9999839208665223,
+            "melanin_rmse": 0.006581732377688324,
+            "melanin_bias": -5.5284872967389764e-14,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9998969429271806,
+            "shading_rmse": 0.010717647698409424,
+            "shading_bias": -1.0156387611830687e-13
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999652737133695,
+            "melanin_rmse": 0.013207119678609575,
+            "melanin_bias": 1.0675838493604804e-14,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9997861969174546,
+            "shading_rmse": 0.022730706414444888,
+            "shading_bias": -4.152881238945534e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9997994183665851,
+            "melanin_rmse": 0.02633217185817132,
+            "melanin_bias": -1.9692209818446673e-13,
+            "hemoglobin_r": 0.9997348424941623,
+            "hemoglobin_rmse": 0.009878578197678236,
+            "hemoglobin_bias": 1.2183802969290776e-13,
+            "shading_r": 0.9999707475682207,
+            "shading_rmse": 0.020072756644761144,
+            "shading_bias": -1.254552653510953e-14
+          }
+        },
+        "cool_diagonal": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9999734113775285,
+            "melanin_rmse": 0.008467611141854441,
+            "melanin_bias": -2.1697413087199946e-14,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9999381524139778,
+            "shading_rmse": 0.008310858755490721,
+            "shading_bias": -5.6197398104434946e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999353927297712,
+            "melanin_rmse": 0.017963305679352996,
+            "melanin_bias": -3.475272047107438e-14,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9998997354503483,
+            "shading_rmse": 0.012191663320817177,
+            "shading_bias": -2.011448233536508e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9998701927208532,
+            "melanin_rmse": 0.021185538653577092,
+            "melanin_bias": -1.1660249379585978e-13,
+            "hemoglobin_r": 0.99966258144885,
+            "hemoglobin_rmse": 0.01113971865461785,
+            "hemoglobin_bias": 5.681345587067592e-14,
+            "shading_r": 0.999963675360304,
+            "shading_rmse": 0.02239212947157028,
+            "shading_bias": 1.4348518556148366e-14
+          }
+        },
+        "green_cast_diagonal": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9999777643764022,
+            "melanin_rmse": 0.007752186156856435,
+            "melanin_bias": -1.2754234478679487e-14,
+            "hemoglobin_r": 0.9999595986281502,
+            "hemoglobin_rmse": 0.007304069554039618,
+            "hemoglobin_bias": 6.370153951042152e-14,
+            "shading_r": 0.9999241348481703,
+            "shading_rmse": 0.00919833718578218,
+            "shading_bias": 4.722852512737435e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999710442501042,
+            "melanin_rmse": 0.007177669803486788,
+            "melanin_bias": -5.279080287077635e-15,
+            "hemoglobin_r": 0.9999561050130398,
+            "hemoglobin_rmse": 0.005261729512467553,
+            "hemoglobin_bias": 1.4321641814389905e-14,
+            "shading_r": 0.9999144889221133,
+            "shading_rmse": 0.007374127557616933,
+            "shading_bias": -2.388241336728158e-15
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.999822514571785,
+            "melanin_rmse": 0.02477651701579784,
+            "melanin_bias": 2.6019533888866353e-14,
+            "hemoglobin_r": 0.9992341660803201,
+            "hemoglobin_rmse": 0.016766489946644026,
+            "hemoglobin_bias": 1.0018805138503647e-13,
+            "shading_r": 0.9999658422426185,
+            "shading_rmse": 0.02169569935388749,
+            "shading_bias": -5.32523861187814e-14
+          }
+        },
+        "spatial_scalar_gradient": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9861879522613655,
+            "melanin_rmse": 0.1927549734830044,
+            "melanin_bias": 1.0133523310800214e-14,
+            "hemoglobin_r": 0.9728421353146512,
+            "hemoglobin_rmse": 0.19285905620021637,
+            "hemoglobin_bias": 7.825937626728478e-14,
+            "shading_r": 0.9709950898353684,
+            "shading_rmse": 0.19294851523693596,
+            "shading_bias": 1.0714488112784426e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9852118931676477,
+            "melanin_rmse": 0.10048531749085761,
+            "melanin_bias": -7.81535983621616e-15,
+            "hemoglobin_r": 0.9724997555823593,
+            "hemoglobin_rmse": 0.09978345645596115,
+            "hemoglobin_bias": 6.777353116480507e-14,
+            "shading_r": 0.9709659313884063,
+            "shading_rmse": 0.10404533069824463,
+            "shading_bias": 1.265836053847109e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.999766447850027,
+            "melanin_rmse": 0.028423809944253215,
+            "melanin_bias": -1.0403499800353238e-13,
+            "hemoglobin_r": 0.9991320710792415,
+            "hemoglobin_rmse": 0.01786597548523262,
+            "hemoglobin_bias": 1.1840617235618668e-13,
+            "shading_r": 0.991855936029657,
+            "shading_rmse": 0.3342945563455959,
+            "shading_bias": 5.216966280675017e-14
+          }
+        },
+        "spatial_warm_to_cool_gradient": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9941583593335831,
+            "melanin_rmse": 0.12982874425882038,
+            "melanin_bias": 6.358391244573406e-14,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9835311027003639,
+            "shading_rmse": 0.14234884768376452,
+            "shading_bias": 3.9805039374044204e-15
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9938024363514125,
+            "melanin_rmse": 0.06499987253628349,
+            "melanin_bias": -1.2337365280231914e-14,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9835124090693603,
+            "shading_rmse": 0.0748866535657689,
+            "shading_bias": 1.3548929131988901e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9584932653967888,
+            "melanin_rmse": 0.45304241731382866,
+            "melanin_bias": -4.502233112519652e-14,
+            "hemoglobin_r": 0.9861749123336093,
+            "hemoglobin_rmse": 0.07823100856424933,
+            "hemoglobin_bias": -7.797784430441848e-14,
+            "shading_r": 0.9855112617102462,
+            "shading_rmse": 0.4773621574683613,
+            "shading_bias": 1.4749020149420992e-13
+          }
+        },
+        "mixed_warm_cool_regions": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9762662643509502,
+            "melanin_rmse": 0.28648344245461804,
+            "melanin_bias": 2.8328950344372915e-14,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9225073046484351,
+            "shading_rmse": 0.3226522109271339,
+            "shading_bias": -1.4436243020733694e-13
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9756828477119392,
+            "melanin_rmse": 0.14105721874880872,
+            "melanin_bias": -2.085126612835766e-14,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9253597724858764,
+            "shading_rmse": 0.16626425892722868,
+            "shading_bias": -1.7526585202716928e-15
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.8901755517775743,
+            "melanin_rmse": 1.0223599154665457,
+            "melanin_bias": -3.7175237917443407e-13,
+            "hemoglobin_r": 0.9518276603513066,
+            "hemoglobin_rmse": 0.1640056023952434,
+            "hemoglobin_bias": 4.576928587060479e-14,
+            "shading_r": 0.9482337986556363,
+            "shading_rmse": 1.066168797027582,
+            "shading_bias": 2.3810118237510855e-13
+          }
+        },
+        "warm_diagonal_extreme": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9999867355036656,
+            "melanin_rmse": 0.005976900403970877,
+            "melanin_bias": -6.724290622043326e-14,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9998570730652881,
+            "shading_rmse": 0.012618623775096462,
+            "shading_bias": 2.7527231377051415e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999414263430144,
+            "melanin_rmse": 0.020541761975643006,
+            "melanin_bias": 2.856491644041692e-14,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9994735081275088,
+            "shading_rmse": 0.04234167677681537,
+            "shading_bias": 1.0401873719335779e-13
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9997271591040884,
+            "melanin_rmse": 0.030731824993960082,
+            "melanin_bias": 1.240050273872136e-13,
+            "hemoglobin_r": 0.9997267323621606,
+            "hemoglobin_rmse": 0.010016552015606951,
+            "hemoglobin_bias": 6.498553325706874e-14,
+            "shading_r": 0.9999694642865564,
+            "shading_rmse": 0.020513820128027833,
+            "shading_bias": -1.934428823505601e-13
+          }
+        }
+      },
+      "current_basis_using_per_transform_masks": {
+        "scalar_dim_0.65": {
+          "melanin_r": 0.9997374880609643,
+          "melanin_rmse": 0.024477426533071844,
+          "melanin_bias": 0.006253547855547322,
+          "hemoglobin_r": 0.9988776189036123,
+          "hemoglobin_rmse": 0.01815601568459351,
+          "hemoglobin_bias": -0.008742590829226168,
+          "shading_r": 0.9999639918596542,
+          "shading_rmse": 0.1349567972706783,
+          "shading_bias": 0.1335445442117061
+        },
+        "scalar_bright_1.25": {
+          "melanin_r": 0.9997549358806922,
+          "melanin_rmse": 0.2952356796175722,
+          "melanin_bias": -0.294114514621141,
+          "hemoglobin_r": 0.999321912686484,
+          "hemoglobin_rmse": 0.04041768826133653,
+          "hemoglobin_bias": -0.03754991335024729,
+          "shading_r": 0.9999725305446376,
+          "shading_rmse": 0.8300501978184265,
+          "shading_bias": -0.8297935094391308
+        },
+        "scalar_bright_1.60": {
+          "melanin_r": 0.9998270012728391,
+          "melanin_rmse": 0.28130091401858687,
+          "melanin_bias": -0.28028208894641776,
+          "hemoglobin_r": 0.9993539596504888,
+          "hemoglobin_rmse": 0.018722825338191928,
+          "hemoglobin_bias": 0.01003151369704297,
+          "shading_r": 0.9999766036376738,
+          "shading_rmse": 1.545106197967886,
+          "shading_bias": -1.5449826874516082
+        },
+        "warm_diagonal": {
+          "melanin_r": 0.9997583874218263,
+          "melanin_rmse": 0.32279556274376914,
+          "melanin_bias": -0.32170095006559374,
+          "hemoglobin_r": 0.9997105769991125,
+          "hemoglobin_rmse": 0.05164376249129558,
+          "hemoglobin_bias": -0.05068933273023305,
+          "shading_r": 0.9999731431943825,
+          "shading_rmse": 0.7792527578801703,
+          "shading_bias": -0.7790070192547259
+        },
+        "cool_diagonal": {
+          "melanin_r": 0.9998414636850615,
+          "melanin_rmse": 0.10669063458730171,
+          "melanin_bias": -0.10507011914308109,
+          "hemoglobin_r": 0.9996033772317373,
+          "hemoglobin_rmse": 0.032020408445754864,
+          "hemoglobin_bias": -0.030471948682400444,
+          "shading_r": 0.9999707471742237,
+          "shading_rmse": 0.10177136598119464,
+          "shading_bias": -0.09994124381930172
+        },
+        "green_cast_diagonal": {
+          "melanin_r": 0.9997514005562194,
+          "melanin_rmse": 0.0234537879480265,
+          "melanin_bias": -0.004370384850159661,
+          "hemoglobin_r": 0.9989858239146536,
+          "hemoglobin_rmse": 0.016525520000693208,
+          "hemoglobin_bias": -0.005369751576505442,
+          "shading_r": 0.9999733060297071,
+          "shading_rmse": 0.02983626444300068,
+          "shading_bias": 0.02399752771522433
+        },
+        "spatial_scalar_gradient": {
+          "melanin_r": 0.9997471334985629,
+          "melanin_rmse": 0.055823838701748944,
+          "melanin_bias": -0.05063126367204111,
+          "hemoglobin_r": 0.9990910620100315,
+          "hemoglobin_rmse": 0.02381930209595985,
+          "hemoglobin_bias": -0.018775914904117223,
+          "shading_r": 0.9894788920156151,
+          "shading_rmse": 0.35093622130553437,
+          "shading_bias": 0.002611187075703485
+        },
+        "spatial_warm_to_cool_gradient": {
+          "melanin_r": 0.9464886132458962,
+          "melanin_rmse": 0.4581653424317087,
+          "melanin_bias": -0.07916105717799068,
+          "hemoglobin_r": 0.9785183117428613,
+          "hemoglobin_rmse": 0.08504313042570284,
+          "hemoglobin_bias": -0.025497910573461777,
+          "shading_r": 0.9810633735312025,
+          "shading_rmse": 0.4830080411114056,
+          "shading_bias": -0.049885079729070525
+        },
+        "mixed_warm_cool_regions": {
+          "melanin_r": 0.8395036336649697,
+          "melanin_rmse": 1.1266713233667416,
+          "melanin_bias": -0.13147621273044144,
+          "hemoglobin_r": 0.9109761959633039,
+          "hemoglobin_rmse": 0.18448509824886497,
+          "hemoglobin_bias": -0.04346880828897441,
+          "shading_r": 0.8994625031598964,
+          "shading_rmse": 1.1720304290892398,
+          "shading_bias": -0.11035037290237983
+        },
+        "warm_diagonal_extreme": {
+          "melanin_r": 0.9997268850435508,
+          "melanin_rmse": 0.3046727760695303,
+          "melanin_bias": -0.3031165991293897,
+          "hemoglobin_r": 0.9997266164637388,
+          "hemoglobin_rmse": 0.03348934429273248,
+          "hemoglobin_bias": -0.031954136363519584,
+          "shading_r": 0.9999694477231086,
+          "shading_rmse": 1.0892204646783952,
+          "shading_bias": -1.0890268609152844
+        }
+      }
+    },
+    {
+      "image": "selfie_cafe_warm_1795755930772.jpg",
+      "dimensions": [
+        358,
+        480
+      ],
+      "fixed_center_crop_dimensions": [
+        215,
+        365
+      ],
+      "common_valid_pixels": 27215,
+      "common_valid_fraction_of_crop": 0.3467983434214718,
+      "clipped_pixel_fraction_by_transform": {
+        "reference": 0.0008920038228735266,
+        "scalar_dim_0.65": 0.0,
+        "scalar_bright_1.25": 0.028238292449824783,
+        "scalar_bright_1.60": 0.25007964319847087,
+        "warm_diagonal": 0.07542529467983435,
+        "cool_diagonal": 0.0012742911755336094,
+        "green_cast_diagonal": 0.0016056068811723479,
+        "spatial_scalar_gradient": 0.0021025804396304555,
+        "spatial_warm_to_cool_gradient": 0.007875119464797707,
+        "mixed_warm_cool_regions": 0.036189869385154505,
+        "warm_diagonal_extreme": 0.28433258999681427
+      },
+      "valid_fraction_by_transform": {
+        "reference": 0.7835998725708825,
+        "scalar_dim_0.65": 0.7501497292131252,
+        "scalar_bright_1.25": 0.7249442497610704,
+        "scalar_bright_1.60": 0.5046957629818414,
+        "warm_diagonal": 0.591130933418286,
+        "cool_diagonal": 0.8015291494106404,
+        "green_cast_diagonal": 0.7821089518955081,
+        "spatial_scalar_gradient": 0.7650716788786238,
+        "spatial_warm_to_cool_gradient": 0.7616438356164383,
+        "mixed_warm_cool_regions": 0.7020962089837528,
+        "warm_diagonal_extreme": 0.3500732717425932
+      },
+      "comparisons_to_reference": {
+        "scalar_dim_0.65": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9999699800563433,
+            "melanin_rmse": 0.006772600781392621,
+            "melanin_bias": -4.3528530240316275e-14,
+            "hemoglobin_r": 0.9999542803164689,
+            "hemoglobin_rmse": 0.00820373659629256,
+            "hemoglobin_bias": -2.005885608062108e-13,
+            "shading_r": 0.9999533336765162,
+            "shading_rmse": 0.0119119866286263,
+            "shading_bias": -1.2566968308245048e-13
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9998544836080319,
+            "melanin_rmse": 0.01977057882708901,
+            "melanin_bias": -1.7828513279367312e-14,
+            "hemoglobin_r": 0.9998638086753678,
+            "hemoglobin_rmse": 0.017825963204131042,
+            "hemoglobin_bias": 4.24226518327083e-14,
+            "shading_r": 0.9998452715616167,
+            "shading_rmse": 0.034785891802161434,
+            "shading_bias": 6.794997332681377e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9998670523401586,
+            "melanin_rmse": 0.031459498630717356,
+            "melanin_bias": 4.5374233694434894e-14,
+            "hemoglobin_r": 0.9989099132407754,
+            "hemoglobin_rmse": 0.017456883202959468,
+            "hemoglobin_bias": -2.28452347981462e-13,
+            "shading_r": 0.9999392148535071,
+            "shading_rmse": 0.021851848556107722,
+            "shading_bias": -5.988192569849902e-14
+          }
+        },
+        "scalar_bright_1.25": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9999827650236034,
+            "melanin_rmse": 0.005132503520522276,
+            "melanin_bias": -7.170415077218092e-14,
+            "hemoglobin_r": 0.9999732791035367,
+            "hemoglobin_rmse": 0.006271853753900395,
+            "hemoglobin_bias": 1.3454505030051462e-13,
+            "shading_r": 0.9999688364985498,
+            "shading_rmse": 0.009940647024387187,
+            "shading_bias": 4.757934100191563e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999637978950628,
+            "melanin_rmse": 0.008321344731599711,
+            "melanin_bias": 1.0424176270984262e-14,
+            "hemoglobin_r": 0.9999570778497923,
+            "hemoglobin_rmse": 0.007858433728626435,
+            "hemoglobin_bias": 4.009697222423245e-14,
+            "shading_r": 0.9999236019555051,
+            "shading_rmse": 0.01680439432027355,
+            "shading_bias": -5.0778937263807975e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9999122778481847,
+            "melanin_rmse": 0.025707121096658344,
+            "melanin_bias": -3.211854201059697e-14,
+            "hemoglobin_r": 0.9993427110192191,
+            "hemoglobin_rmse": 0.013550679704342187,
+            "hemoglobin_bias": 2.937257435051053e-13,
+            "shading_r": 0.9999629977280565,
+            "shading_rmse": 0.017064538399437137,
+            "shading_bias": -1.5809438801054926e-13
+          }
+        },
+        "scalar_bright_1.60": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9999864111432771,
+            "melanin_rmse": 0.004556646352268427,
+            "melanin_bias": -6.845563371472986e-14,
+            "hemoglobin_r": 0.9999778120026165,
+            "hemoglobin_rmse": 0.005715821611752354,
+            "hemoglobin_bias": 1.343791471222473e-13,
+            "shading_r": 0.999977933729036,
+            "shading_rmse": 0.008189079840674627,
+            "shading_bias": 2.725272841822461e-13
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999122908277793,
+            "melanin_rmse": 0.01585924451855008,
+            "melanin_bias": 2.8307093130202396e-14,
+            "hemoglobin_r": 0.9999224271300406,
+            "hemoglobin_rmse": 0.014385072906408471,
+            "hemoglobin_bias": 9.737947072709982e-15,
+            "shading_r": 0.9999068128009784,
+            "shading_rmse": 0.027648354584912816,
+            "shading_bias": -7.543162412083966e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9999350871140565,
+            "melanin_rmse": 0.021963343502361867,
+            "melanin_bias": 5.066767264186113e-13,
+            "hemoglobin_r": 0.9994764891335135,
+            "hemoglobin_rmse": 0.012099548060031693,
+            "hemoglobin_bias": 1.656415752105667e-13,
+            "shading_r": 0.9999714433233676,
+            "shading_rmse": 0.014974009665446944,
+            "shading_bias": -4.1577841257690095e-13
+          }
+        },
+        "warm_diagonal": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9999834973293107,
+            "melanin_rmse": 0.005022418223649049,
+            "melanin_bias": -7.254725532012252e-14,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9999533336765162,
+            "shading_rmse": 0.0119119866286263,
+            "shading_bias": -1.2566968308245048e-13
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999490397835039,
+            "melanin_rmse": 0.010788840400444878,
+            "melanin_bias": 2.4938248538912112e-14,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9998452715616167,
+            "shading_rmse": 0.034785891802161434,
+            "shading_bias": 6.794997332681377e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9998863052132452,
+            "melanin_rmse": 0.029089563699654136,
+            "melanin_bias": -2.4010284033911366e-13,
+            "hemoglobin_r": 0.9997245097112851,
+            "hemoglobin_rmse": 0.00877603829243169,
+            "hemoglobin_bias": 1.5569174544935403e-13,
+            "shading_r": 0.9999554583982015,
+            "shading_rmse": 0.01870942466165107,
+            "shading_bias": -2.5415054958600473e-14
+          }
+        },
+        "cool_diagonal": {
+          "linear_log_rgb": {
+            "melanin_r": 0.999972822990175,
+            "melanin_rmse": 0.0064470133303131194,
+            "melanin_bias": -2.070185939916386e-14,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9999686049128707,
+            "shading_rmse": 0.009811603926977453,
+            "shading_bias": 1.316355806279602e-13
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999181886299747,
+            "melanin_rmse": 0.014322402877843747,
+            "melanin_bias": -4.343500878950043e-14,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.999928412872608,
+            "shading_rmse": 0.018658694005715255,
+            "shading_bias": -3.881132457897554e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.999921448357735,
+            "melanin_rmse": 0.02422460628933041,
+            "melanin_bias": 3.345528398375696e-13,
+            "hemoglobin_r": 0.9996827275149589,
+            "hemoglobin_rmse": 0.009416393028413544,
+            "hemoglobin_bias": -4.783737453766279e-14,
+            "shading_r": 0.9999528544461719,
+            "shading_rmse": 0.019243942487868645,
+            "shading_bias": -2.0485666361045818e-13
+          }
+        },
+        "green_cast_diagonal": {
+          "linear_log_rgb": {
+            "melanin_r": 0.999979046736411,
+            "melanin_rmse": 0.00566235024147234,
+            "melanin_bias": 1.23227539181746e-13,
+            "hemoglobin_r": 0.9999729507407771,
+            "hemoglobin_rmse": 0.006319216162244172,
+            "hemoglobin_bias": 1.4073143410005682e-13,
+            "shading_r": 0.999970377098885,
+            "shading_rmse": 0.009536780906779894,
+            "shading_bias": 3.3833348069194186e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999608173722322,
+            "melanin_rmse": 0.006429977339731969,
+            "melanin_bias": -1.514158998440751e-14,
+            "hemoglobin_r": 0.999967514817762,
+            "hemoglobin_rmse": 0.004815768672247327,
+            "hemoglobin_bias": 2.3816888608693618e-14,
+            "shading_r": 0.9999566241959291,
+            "shading_rmse": 0.010050266067001169,
+            "shading_bias": 3.3638709226824484e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9999149288150292,
+            "melanin_rmse": 0.025198150215484355,
+            "melanin_bias": -2.422136143847115e-13,
+            "hemoglobin_r": 0.9992877739159017,
+            "hemoglobin_rmse": 0.014116852635636494,
+            "hemoglobin_bias": 7.975244977046734e-14,
+            "shading_r": 0.9999596189350702,
+            "shading_rmse": 0.017823704802160983,
+            "shading_bias": 3.2793910074273554e-13
+          }
+        },
+        "spatial_scalar_gradient": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9750678848722804,
+            "melanin_rmse": 0.19868136182465002,
+            "melanin_bias": 8.202454168961204e-14,
+            "hemoglobin_r": 0.9750441063780563,
+            "hemoglobin_rmse": 0.19873289701112445,
+            "hemoglobin_bias": -1.8121385340303887e-14,
+            "shading_r": 0.9883855312733851,
+            "shading_rmse": 0.19897960762605033,
+            "shading_bias": -4.7517463864904735e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9781836464808681,
+            "melanin_rmse": 0.09359535842139212,
+            "melanin_bias": -1.0263772194819422e-14,
+            "hemoglobin_r": 0.9761516234647875,
+            "hemoglobin_rmse": 0.09730531808726883,
+            "hemoglobin_bias": 1.187414426690037e-15,
+            "shading_r": 0.987127925080259,
+            "shading_rmse": 0.11545764976499007,
+            "shading_bias": 1.79501136024172e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9998741994367375,
+            "melanin_rmse": 0.03057523766219867,
+            "melanin_bias": -1.5675469577727019e-13,
+            "hemoglobin_r": 0.9990784903681517,
+            "hemoglobin_rmse": 0.01605830108867157,
+            "hemoglobin_bias": -1.0316046300413936e-13,
+            "shading_r": 0.9847959329004715,
+            "shading_rmse": 0.34448866388586674,
+            "shading_bias": 2.4298029038822405e-13
+          }
+        },
+        "spatial_warm_to_cool_gradient": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9890573939933189,
+            "melanin_rmse": 0.13038879604184192,
+            "melanin_bias": -2.8748587808199943e-14,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9935835320645574,
+            "shading_rmse": 0.14607000368030162,
+            "shading_bias": -3.293012462831156e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9902774099412572,
+            "melanin_rmse": 0.060650146610815386,
+            "melanin_bias": 5.681208866485313e-15,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9930176644403538,
+            "shading_rmse": 0.08089012828341262,
+            "shading_bias": -2.6089698511495606e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9767243879285885,
+            "melanin_rmse": 0.46245313023003537,
+            "melanin_bias": -5.454795983718031e-14,
+            "hemoglobin_r": 0.9797215606151586,
+            "hemoglobin_rmse": 0.07697086890906304,
+            "hemoglobin_bias": 5.240601877373153e-14,
+            "shading_r": 0.973536054998931,
+            "shading_rmse": 0.4830481088055464,
+            "shading_bias": -3.001015036531654e-14
+          }
+        },
+        "mixed_warm_cool_regions": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9410244037378672,
+            "melanin_rmse": 0.3129016452984856,
+            "melanin_bias": -2.4512745315099866e-14,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9643319118524001,
+            "shading_rmse": 0.35290027089468934,
+            "shading_bias": -1.0028169121238709e-13
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9472944122998911,
+            "melanin_rmse": 0.1459561176306698,
+            "melanin_bias": -5.309423874487377e-15,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9636842571180447,
+            "shading_rmse": 0.18900098393990555,
+            "shading_bias": -2.2950412876816404e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.8849311086802264,
+            "melanin_rmse": 1.1178640847982224,
+            "melanin_bias": -2.2024710020336151e-13,
+            "hemoglobin_r": 0.8966190180955778,
+            "hemoglobin_rmse": 0.17878501462672447,
+            "hemoglobin_bias": 8.44641196146322e-14,
+            "shading_r": 0.8709450574232991,
+            "shading_rmse": 1.1651174230477495,
+            "shading_bias": 5.958585534672538e-14
+          }
+        },
+        "warm_diagonal_extreme": {
+          "linear_log_rgb": {
+            "melanin_r": 0.999985994293331,
+            "melanin_rmse": 0.0046259235631491875,
+            "melanin_bias": -1.3245713342782502e-14,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9999293107883136,
+            "shading_rmse": 0.014663465685851813,
+            "shading_bias": 9.095505902735248e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999079831056007,
+            "melanin_rmse": 0.01661321383543361,
+            "melanin_bias": 3.667884784555479e-14,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9995447051688725,
+            "shading_rmse": 0.06583974812995584,
+            "shading_bias": 2.9705203124689014e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9998310422793084,
+            "melanin_rmse": 0.035433234945530724,
+            "melanin_bias": 2.3025837060015704e-13,
+            "hemoglobin_r": 0.9996516305103746,
+            "hemoglobin_rmse": 0.009867417584722352,
+            "hemoglobin_bias": -3.431627774723259e-14,
+            "shading_r": 0.9999472688808307,
+            "shading_rmse": 0.02035768460616169,
+            "shading_bias": -1.3900906065688977e-13
+          }
+        }
+      },
+      "current_basis_using_per_transform_masks": {
+        "scalar_dim_0.65": {
+          "melanin_r": 0.9998953955408852,
+          "melanin_rmse": 0.03140409217363847,
+          "melanin_bias": -0.010672362888570174,
+          "hemoglobin_r": 0.9990035646816586,
+          "hemoglobin_rmse": 0.01794135252061758,
+          "hemoglobin_bias": -0.008921018232202291,
+          "shading_r": 0.9999418185712535,
+          "shading_rmse": 0.2985766978665483,
+          "shading_bias": 0.29791734914981244
+        },
+        "scalar_bright_1.25": {
+          "melanin_r": 0.9999259571532542,
+          "melanin_rmse": 0.08583671670727305,
+          "melanin_bias": -0.08189265865558602,
+          "hemoglobin_r": 0.9992477252955421,
+          "hemoglobin_rmse": 0.014413700723846337,
+          "hemoglobin_bias": 0.0018505217084393787,
+          "shading_r": 0.9999712112544039,
+          "shading_rmse": 0.2804358055791651,
+          "shading_bias": -0.27984743557157404
+        },
+        "scalar_bright_1.60": {
+          "melanin_r": 0.9999181651588375,
+          "melanin_rmse": 0.4730935275511734,
+          "melanin_bias": -0.4722940276565813,
+          "hemoglobin_r": 0.9992419307015885,
+          "hemoglobin_rmse": 0.021975535674236903,
+          "hemoglobin_bias": 0.015439234908647603,
+          "shading_r": 0.9999753219568155,
+          "shading_rmse": 1.2476396257954228,
+          "shading_bias": -1.2474850932799246
+        },
+        "warm_diagonal": {
+          "melanin_r": 0.9998941198312067,
+          "melanin_rmse": 0.11286879365215005,
+          "melanin_bias": -0.10874447971210766,
+          "hemoglobin_r": 0.999693554821117,
+          "hemoglobin_rmse": 0.027156756086754084,
+          "hemoglobin_bias": -0.025575645445746427,
+          "shading_r": 0.9999612924322832,
+          "shading_rmse": 0.06723507526078829,
+          "shading_bias": -0.06447076853541005
+        },
+        "cool_diagonal": {
+          "melanin_r": 0.9999411507556774,
+          "melanin_rmse": 0.15597430686478733,
+          "melanin_bias": -0.15426055940953776,
+          "hemoglobin_r": 0.999659889142141,
+          "hemoglobin_rmse": 0.00932638250150614,
+          "hemoglobin_bias": -0.001319574094130824,
+          "shading_r": 0.9999615584939447,
+          "shading_rmse": 0.10931047579304916,
+          "shading_bias": 0.10772550528393436
+        },
+        "green_cast_diagonal": {
+          "melanin_r": 0.9999036846159148,
+          "melanin_rmse": 0.0673547820639529,
+          "melanin_bias": -0.06048071718468873,
+          "hemoglobin_r": 0.9989771308099477,
+          "hemoglobin_rmse": 0.017091107843376162,
+          "hemoglobin_bias": 0.003620700019454605,
+          "shading_r": 0.9999595201136905,
+          "shading_rmse": 0.12015540700989993,
+          "shading_bias": 0.11848405697970638
+        },
+        "spatial_scalar_gradient": {
+          "melanin_r": 0.9999094903980897,
+          "melanin_rmse": 0.02827614010519708,
+          "melanin_bias": 0.0038990498124381124,
+          "hemoglobin_r": 0.9991863901750607,
+          "hemoglobin_rmse": 0.015302944370697884,
+          "hemoglobin_bias": -0.0049731549906367484,
+          "shading_r": 0.9877170370761126,
+          "shading_rmse": 0.35514990507665284,
+          "shading_bias": 0.11127726575222223
+        },
+        "spatial_warm_to_cool_gradient": {
+          "melanin_r": 0.9788562412293227,
+          "melanin_rmse": 0.45343710585431346,
+          "melanin_bias": -0.07604424390076628,
+          "hemoglobin_r": 0.979484529103131,
+          "hemoglobin_rmse": 0.07645603979276284,
+          "hemoglobin_bias": 0.0003351165277197998,
+          "shading_r": 0.979076303401527,
+          "shading_rmse": 0.4712485561533382,
+          "shading_bias": 0.03779131926960977
+        },
+        "mixed_warm_cool_regions": {
+          "melanin_r": 0.89199099498191,
+          "melanin_rmse": 1.1362959688595902,
+          "melanin_bias": -0.20068006666005428,
+          "hemoglobin_r": 0.8976601203890187,
+          "hemoglobin_rmse": 0.17914530578511167,
+          "hemoglobin_bias": -0.006581133247474482,
+          "shading_r": 0.8777931716292801,
+          "shading_rmse": 1.1675296438912757,
+          "shading_bias": 0.06121209222958879
+        },
+        "warm_diagonal_extreme": {
+          "melanin_r": 0.9998294601131543,
+          "melanin_rmse": 0.35706199610426875,
+          "melanin_bias": -0.3552594414091057,
+          "hemoglobin_r": 0.9996533911017673,
+          "hemoglobin_rmse": 0.076277886409604,
+          "hemoglobin_bias": -0.07560021438111192,
+          "shading_r": 0.9999519598496596,
+          "shading_rmse": 0.27110904782952977,
+          "shading_bias": -0.27030494350566214
+        }
+      }
+    },
+    {
+      "image": "selfie_office_cool_1795755934169.jpg",
+      "dimensions": [
+        358,
+        480
+      ],
+      "fixed_center_crop_dimensions": [
+        215,
+        365
+      ],
+      "common_valid_pixels": 61421,
+      "common_valid_fraction_of_crop": 0.7826823829244982,
+      "clipped_pixel_fraction_by_transform": {
+        "reference": 0.00028034405861739406,
+        "scalar_dim_0.65": 0.0,
+        "scalar_bright_1.25": 0.02459381968779866,
+        "scalar_bright_1.60": 0.05271742593182542,
+        "warm_diagonal": 0.004103217585218222,
+        "cool_diagonal": 0.021752150366358712,
+        "green_cast_diagonal": 0.004383561643835616,
+        "spatial_scalar_gradient": 0.0011341191462249124,
+        "spatial_warm_to_cool_gradient": 0.002013380057343103,
+        "mixed_warm_cool_regions": 0.005504937878305193,
+        "warm_diagonal_extreme": 0.0240076457470532
+      },
+      "valid_fraction_by_transform": {
+        "reference": 0.9041733035998726,
+        "scalar_dim_0.65": 0.8933673144313475,
+        "scalar_bright_1.25": 0.8833768716151641,
+        "scalar_bright_1.60": 0.8273208028034406,
+        "warm_diagonal": 0.9050525645109908,
+        "cool_diagonal": 0.8677413188913666,
+        "green_cast_diagonal": 0.886218540936604,
+        "spatial_scalar_gradient": 0.9016374641605607,
+        "spatial_warm_to_cool_gradient": 0.9028098120420516,
+        "mixed_warm_cool_regions": 0.8958649251353934,
+        "warm_diagonal_extreme": 0.8607454603376872
+      },
+      "comparisons_to_reference": {
+        "scalar_dim_0.65": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9999686597782034,
+            "melanin_rmse": 0.009751319458598426,
+            "melanin_bias": -2.098057142435651e-13,
+            "hemoglobin_r": 0.9999644996056443,
+            "hemoglobin_rmse": 0.007731685850093148,
+            "hemoglobin_bias": -2.379384161049597e-13,
+            "shading_r": 0.9999534974610148,
+            "shading_rmse": 0.00800801958828797,
+            "shading_bias": -5.96707938194288e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9998689980469359,
+            "melanin_rmse": 0.028218518236649667,
+            "melanin_bias": 1.2556804791576873e-13,
+            "hemoglobin_r": 0.9999042788155126,
+            "hemoglobin_rmse": 0.016710845311154836,
+            "hemoglobin_bias": -7.652149971886381e-15,
+            "shading_r": 0.9998711633126668,
+            "shading_rmse": 0.017501087818927896,
+            "shading_bias": -8.297898095657223e-15
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9997984391557844,
+            "melanin_rmse": 0.023297923262144204,
+            "melanin_bias": 4.0483250745846047e-13,
+            "hemoglobin_r": 0.998962464672684,
+            "hemoglobin_rmse": 0.018587533487478502,
+            "hemoglobin_bias": -1.3173203882921942e-13,
+            "shading_r": 0.9999556567920597,
+            "shading_rmse": 0.025162085859968073,
+            "shading_bias": -5.550514867737532e-13
+          }
+        },
+        "scalar_bright_1.25": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9999819701997033,
+            "melanin_rmse": 0.00739247955802356,
+            "melanin_bias": 1.0203701000078063e-13,
+            "hemoglobin_r": 0.999979036815396,
+            "hemoglobin_rmse": 0.0059420201477192935,
+            "hemoglobin_bias": 2.356648783270184e-14,
+            "shading_r": 0.9999726485421383,
+            "shading_rmse": 0.006137867759111932,
+            "shading_bias": -2.3699835340838547e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999642109814626,
+            "melanin_rmse": 0.012006300908827884,
+            "melanin_bias": -3.202943085425163e-14,
+            "hemoglobin_r": 0.9999692888406546,
+            "hemoglobin_rmse": 0.007330179779428944,
+            "hemoglobin_bias": -3.529490114514045e-14,
+            "shading_r": 0.9999547409491868,
+            "shading_rmse": 0.007793642106583983,
+            "shading_bias": 3.876354147228376e-15
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9998774903108603,
+            "melanin_rmse": 0.01816507623080344,
+            "melanin_bias": -1.8112810456073565e-13,
+            "hemoglobin_r": 0.9994102430935945,
+            "hemoglobin_rmse": 0.013987880282980073,
+            "hemoglobin_bias": -6.74732317761403e-14,
+            "shading_r": 0.9999745412896472,
+            "shading_rmse": 0.019060985848708394,
+            "shading_bias": 2.8440632441752237e-13
+          }
+        },
+        "scalar_bright_1.60": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9999858810780674,
+            "melanin_rmse": 0.006544165257357537,
+            "melanin_bias": 3.80741027529052e-14,
+            "hemoglobin_r": 0.9999829336696912,
+            "hemoglobin_rmse": 0.00536028913188193,
+            "hemoglobin_bias": 3.362879477897246e-14,
+            "shading_r": 0.9999780971213318,
+            "shading_rmse": 0.0054927640729906515,
+            "shading_bias": -1.077044309318491e-13
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999243880847444,
+            "melanin_rmse": 0.022504583636154086,
+            "melanin_bias": 3.2963463521991824e-14,
+            "hemoglobin_r": 0.9999475587760592,
+            "hemoglobin_rmse": 0.013602165861250477,
+            "hemoglobin_bias": 5.182041930256188e-14,
+            "shading_r": 0.9999270091198053,
+            "shading_rmse": 0.014073607682799241,
+            "shading_bias": 8.832907704293767e-15
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9998991824619893,
+            "melanin_rmse": 0.01648053041066845,
+            "melanin_bias": -3.439079882195823e-13,
+            "hemoglobin_r": 0.9995383403909697,
+            "hemoglobin_rmse": 0.012378930457043006,
+            "hemoglobin_bias": 7.256353954292743e-14,
+            "shading_r": 0.9999793980825682,
+            "shading_rmse": 0.01715265193810025,
+            "shading_bias": 2.356428766750496e-13
+          }
+        },
+        "warm_diagonal": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9999829104592187,
+            "melanin_rmse": 0.0071985344905034715,
+            "melanin_bias": 8.45257195037529e-14,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9999534974610148,
+            "shading_rmse": 0.00800801958828797,
+            "shading_bias": -5.96707938194288e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999531223006555,
+            "melanin_rmse": 0.015413299483991783,
+            "melanin_bias": 3.034507172094754e-14,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9998711633126668,
+            "shading_rmse": 0.017501087818927896,
+            "shading_bias": -8.297898095657223e-15
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9998486860820157,
+            "melanin_rmse": 0.020184987253841515,
+            "melanin_bias": -2.1619631566506873e-13,
+            "hemoglobin_r": 0.9997176719841903,
+            "hemoglobin_rmse": 0.00968254323196501,
+            "hemoglobin_bias": -6.786913678975873e-14,
+            "shading_r": 0.9999731464016569,
+            "shading_rmse": 0.01957553108208851,
+            "shading_bias": 2.727343865909622e-13
+          }
+        },
+        "cool_diagonal": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9999716700951686,
+            "melanin_rmse": 0.009266727214381747,
+            "melanin_bias": -7.368406748193592e-14,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9999735606310397,
+            "shading_rmse": 0.006035206726691051,
+            "shading_bias": 2.014618895973638e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999194496748567,
+            "melanin_rmse": 0.02077774152246199,
+            "melanin_bias": 4.7484120006355114e-14,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9999490301004325,
+            "shading_rmse": 0.009276606512957442,
+            "shading_bias": -2.005596266498835e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.99989805687494,
+            "melanin_rmse": 0.016568959428591108,
+            "melanin_bias": 1.1177536196273095e-13,
+            "hemoglobin_r": 0.9995994471509417,
+            "hemoglobin_rmse": 0.01153041282750394,
+            "hemoglobin_bias": 7.671849512127627e-14,
+            "shading_r": 0.9999619504718936,
+            "shading_rmse": 0.0233034625478646,
+            "shading_bias": -2.0013020761809607e-13
+          }
+        },
+        "green_cast_diagonal": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9999779833131467,
+            "melanin_rmse": 0.008176843461721714,
+            "melanin_bias": -3.2942018599303896e-14,
+            "hemoglobin_r": 0.9999774545836381,
+            "hemoglobin_rmse": 0.006178643722480946,
+            "hemoglobin_bias": 2.4090818361496825e-14,
+            "shading_r": 0.9999637966317046,
+            "shading_rmse": 0.00706762267888317,
+            "shading_bias": 1.2534103251369334e-13
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999599024226666,
+            "melanin_rmse": 0.009182401510342683,
+            "melanin_bias": 1.4053755834499602e-14,
+            "hemoglobin_r": 0.9999739065530626,
+            "hemoglobin_rmse": 0.004501089789458914,
+            "hemoglobin_bias": -1.3246946652806879e-14,
+            "shading_r": 0.9999567990865222,
+            "shading_rmse": 0.005595979698950765,
+            "shading_bias": 5.2258066359305087e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9998245031853673,
+            "melanin_rmse": 0.021752675991042258,
+            "melanin_bias": 2.926641090839575e-13,
+            "hemoglobin_r": 0.9992814562180485,
+            "hemoglobin_rmse": 0.015444283701201373,
+            "hemoglobin_bias": 1.21981265297081e-14,
+            "shading_r": 0.9999675515658815,
+            "shading_rmse": 0.021555116578565715,
+            "shading_bias": -2.1422876208407724e-13
+          }
+        },
+        "spatial_scalar_gradient": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9889350934978904,
+            "melanin_rmse": 0.19083189037877024,
+            "melanin_bias": -3.551961732758847e-14,
+            "hemoglobin_r": 0.9797065009649001,
+            "hemoglobin_rmse": 0.19071159402090113,
+            "hemoglobin_bias": -8.150817449909777e-14,
+            "shading_r": 0.9746059387374916,
+            "shading_rmse": 0.19072063652289992,
+            "shading_bias": 5.835656566462789e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9882731475768409,
+            "melanin_rmse": 0.10159181388924007,
+            "melanin_bias": 4.613940911586564e-14,
+            "hemoglobin_r": 0.9797499833273722,
+            "hemoglobin_rmse": 0.09388076265829029,
+            "hemoglobin_bias": 1.802171725430251e-14,
+            "shading_r": 0.9755626828354743,
+            "shading_rmse": 0.0932345075460607,
+            "shading_bias": -2.4543518799573903e-15
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9998378464283743,
+            "melanin_rmse": 0.02089758185152142,
+            "melanin_bias": 2.970902840077679e-13,
+            "hemoglobin_r": 0.9992073222542505,
+            "hemoglobin_rmse": 0.016220637535608404,
+            "hemoglobin_bias": -1.3184167834629283e-13,
+            "shading_r": 0.9929284528046426,
+            "shading_rmse": 0.3309974793724992,
+            "shading_bias": -1.9607791255762155e-13
+          }
+        },
+        "spatial_warm_to_cool_gradient": {
+          "linear_log_rgb": {
+            "melanin_r": 0.994411955132464,
+            "melanin_rmse": 0.12997674685202765,
+            "melanin_bias": 8.214489927036876e-15,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9858743081546945,
+            "shading_rmse": 0.14096676379808676,
+            "shading_bias": -3.233784441533602e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9941841306339576,
+            "melanin_rmse": 0.06598316797553203,
+            "melanin_bias": 2.561706637904244e-15,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9864064686049203,
+            "shading_rmse": 0.06821286536552779,
+            "shading_bias": -3.757416528139896e-15
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9251601199203214,
+            "melanin_rmse": 0.44986361569132294,
+            "melanin_bias": -8.486578710109075e-14,
+            "hemoglobin_r": 0.9811063124702037,
+            "hemoglobin_rmse": 0.07909684389685778,
+            "hemoglobin_bias": 8.021529004347918e-15,
+            "shading_r": 0.984031248332543,
+            "shading_rmse": 0.47611764643244936,
+            "shading_bias": 5.781608998668857e-14
+          }
+        },
+        "mixed_warm_cool_regions": {
+          "linear_log_rgb": {
+            "melanin_r": 0.967752908267126,
+            "melanin_rmse": 0.3138385905812565,
+            "melanin_bias": -3.7374263318325506e-14,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9171844158589753,
+            "shading_rmse": 0.35367828159070985,
+            "shading_bias": 8.339983937188543e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9683747091725021,
+            "melanin_rmse": 0.15509977450095302,
+            "melanin_bias": 7.206650863208219e-15,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9209255683215615,
+            "shading_rmse": 0.17038316346064059,
+            "shading_bias": -3.046931634383e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.6522737985599094,
+            "melanin_rmse": 1.1205631908939238,
+            "melanin_bias": 2.3280434544006087e-13,
+            "hemoglobin_r": 0.9017745155990076,
+            "hemoglobin_rmse": 0.1794289118241883,
+            "hemoglobin_bias": -1.3891335489502422e-15,
+            "shading_r": 0.9085345421114069,
+            "shading_rmse": 1.1683069605376448,
+            "shading_bias": -1.8786342263058466e-13
+          }
+        },
+        "warm_diagonal_extreme": {
+          "linear_log_rgb": {
+            "melanin_r": 0.999985618365938,
+            "melanin_rmse": 0.006602465422531639,
+            "melanin_bias": 8.742307605600029e-14,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9999397704172502,
+            "shading_rmse": 0.009108199832085127,
+            "shading_bias": -1.7827107834522235e-13
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999141539729453,
+            "melanin_rmse": 0.023927305318644003,
+            "melanin_bias": 2.908157100295665e-14,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.99966890814457,
+            "shading_rmse": 0.03223534309248418,
+            "shading_bias": 2.5530881794268296e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9998091755243267,
+            "melanin_rmse": 0.022671095220163928,
+            "melanin_bias": -5.040812870762887e-13,
+            "hemoglobin_r": 0.9997388160907841,
+            "hemoglobin_rmse": 0.009308508803343964,
+            "hemoglobin_bias": -5.975787495525261e-15,
+            "shading_r": 0.9999742711925028,
+            "shading_rmse": 0.01916100716729062,
+            "shading_bias": 4.195636148412316e-13
+          }
+        }
+      },
+      "current_basis_using_per_transform_masks": {
+        "scalar_dim_0.65": {
+          "melanin_r": 0.9997957885477365,
+          "melanin_rmse": 0.024378359742690398,
+          "melanin_bias": -0.009267397317541417,
+          "hemoglobin_r": 0.998987134037939,
+          "hemoglobin_rmse": 0.0197250242070465,
+          "hemoglobin_bias": -0.008450906692662623,
+          "shading_r": 0.9999578330317673,
+          "shading_rmse": 0.11995839938892498,
+          "shading_bias": 0.11749841093416033
+        },
+        "scalar_bright_1.25": {
+          "melanin_r": 0.9998680295133887,
+          "melanin_rmse": 0.01859975851179462,
+          "melanin_bias": -0.003315498093072148,
+          "hemoglobin_r": 0.9994020172750291,
+          "hemoglobin_rmse": 0.014161819418392865,
+          "hemoglobin_bias": 0.0019589115962723104,
+          "shading_r": 0.9999755617904935,
+          "shading_rmse": 0.1261156661369352,
+          "shading_bias": -0.12464359025951847
+        },
+        "scalar_bright_1.60": {
+          "melanin_r": 0.9998850062250588,
+          "melanin_rmse": 0.019294838406331647,
+          "melanin_bias": 0.008082321115457926,
+          "hemoglobin_r": 0.9994867441667377,
+          "hemoglobin_rmse": 0.01669574008064319,
+          "hemoglobin_bias": 0.01015934084497008,
+          "shading_r": 0.9999783313959848,
+          "shading_rmse": 0.41514256774049463,
+          "shading_bias": -0.4147378696452903
+        },
+        "warm_diagonal": {
+          "melanin_r": 0.9998312700028518,
+          "melanin_rmse": 0.02435739733708878,
+          "melanin_bias": 0.013151260885892297,
+          "hemoglobin_r": 0.9997090956655433,
+          "hemoglobin_rmse": 0.01272662014710723,
+          "hemoglobin_bias": 0.008254604702331237,
+          "shading_r": 0.9999741587563232,
+          "shading_rmse": 0.07896744018602406,
+          "shading_bias": -0.07649641054679947
+        },
+        "cool_diagonal": {
+          "melanin_r": 0.9998959770314702,
+          "melanin_rmse": 0.028362933508631435,
+          "melanin_bias": -0.023230628173508093,
+          "hemoglobin_r": 0.9996133884917063,
+          "hemoglobin_rmse": 0.015770025687439262,
+          "hemoglobin_bias": -0.011152896698435583,
+          "shading_r": 0.9999641255670717,
+          "shading_rmse": 0.03479947450618895,
+          "shading_bias": 0.026478423986700878
+        },
+        "green_cast_diagonal": {
+          "melanin_r": 0.9998037236458298,
+          "melanin_rmse": 0.0228836350558863,
+          "melanin_bias": -0.005354895296983348,
+          "hemoglobin_r": 0.999204050237788,
+          "hemoglobin_rmse": 0.016356516045707963,
+          "hemoglobin_bias": -0.0030616776774116702,
+          "shading_r": 0.9999630445186959,
+          "shading_rmse": 0.030444199804484897,
+          "shading_bias": -0.019396392036869627
+        },
+        "spatial_scalar_gradient": {
+          "melanin_r": 0.9998316942467026,
+          "melanin_rmse": 0.020835699060387382,
+          "melanin_bias": -0.00394795855759784,
+          "hemoglobin_r": 0.9991882322319469,
+          "hemoglobin_rmse": 0.016471457578472577,
+          "hemoglobin_bias": -0.003896307009131045,
+          "shading_r": 0.9917806516239448,
+          "shading_rmse": 0.3527473500315325,
+          "shading_bias": 0.034782689204806296
+        },
+        "spatial_warm_to_cool_gradient": {
+          "melanin_r": 0.9103528682109716,
+          "melanin_rmse": 0.4722059432917248,
+          "melanin_bias": -0.00020907035654824715,
+          "hemoglobin_r": 0.9797793002641726,
+          "hemoglobin_rmse": 0.08036883834536467,
+          "hemoglobin_bias": 0.0019921417338312816,
+          "shading_r": 0.983487074644259,
+          "shading_rmse": 0.49607728270957124,
+          "shading_bias": -0.014559936023765329
+        },
+        "mixed_warm_cool_regions": {
+          "melanin_r": 0.6226958537765102,
+          "melanin_rmse": 1.1228043733658104,
+          "melanin_bias": -0.005252919790182098,
+          "hemoglobin_r": 0.8969340083141305,
+          "hemoglobin_rmse": 0.17989525816100324,
+          "hemoglobin_bias": 0.0011226775108320575,
+          "shading_r": 0.9105345979366825,
+          "shading_rmse": 1.1708042500277716,
+          "shading_bias": -0.0038567041866904286
+        },
+        "warm_diagonal_extreme": {
+          "melanin_r": 0.9997910559117922,
+          "melanin_rmse": 0.05285222677338185,
+          "melanin_bias": 0.0475712969000105,
+          "hemoglobin_r": 0.9997247845820493,
+          "hemoglobin_rmse": 0.023135979557398448,
+          "hemoglobin_bias": 0.021103333138761376,
+          "shading_r": 0.99997321829596,
+          "shading_rmse": 0.18956584497216586,
+          "shading_bias": -0.18853577740226413
+        }
+      }
+    },
+    {
+      "image": "selfie_tan_outdoor_1795755933086.jpg",
+      "dimensions": [
+        358,
+        480
+      ],
+      "fixed_center_crop_dimensions": [
+        215,
+        365
+      ],
+      "common_valid_pixels": 58144,
+      "common_valid_fraction_of_crop": 0.7409238611022618,
+      "clipped_pixel_fraction_by_transform": {
+        "reference": 0.0,
+        "scalar_dim_0.65": 0.0,
+        "scalar_bright_1.25": 0.027919719655941384,
+        "scalar_bright_1.60": 0.06166294998407136,
+        "warm_diagonal": 0.036877986619942654,
+        "cool_diagonal": 0.0021535520866518,
+        "green_cast_diagonal": 0.00014017202930869703,
+        "spatial_scalar_gradient": 0.001083147499203568,
+        "spatial_warm_to_cool_gradient": 0.005288308378464479,
+        "mixed_warm_cool_regions": 0.005925453966231284,
+        "warm_diagonal_extreme": 0.06947435489009239
+      },
+      "valid_fraction_by_transform": {
+        "reference": 0.9062631411277476,
+        "scalar_dim_0.65": 0.8731697992991398,
+        "scalar_bright_1.25": 0.8883083784644792,
+        "scalar_bright_1.60": 0.856871615164065,
+        "warm_diagonal": 0.8292449824784963,
+        "cool_diagonal": 0.9168779866199427,
+        "green_cast_diagonal": 0.8994074546033769,
+        "spatial_scalar_gradient": 0.8769799299139853,
+        "spatial_warm_to_cool_gradient": 0.8990379101624721,
+        "mixed_warm_cool_regions": 0.8944759477540618,
+        "warm_diagonal_extreme": 0.7425676967187003
+      },
+      "comparisons_to_reference": {
+        "scalar_dim_0.65": {
+          "linear_log_rgb": {
+            "melanin_r": 0.999966696736131,
+            "melanin_rmse": 0.008112620142743285,
+            "melanin_bias": -2.599210365681853e-13,
+            "hemoglobin_r": 0.9999391609489459,
+            "hemoglobin_rmse": 0.00932444338520483,
+            "hemoglobin_bias": -5.187039723321645e-14,
+            "shading_r": 0.9999155448325004,
+            "shading_rmse": 0.012022346956055712,
+            "shading_bias": -8.27750391925577e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9998763208081551,
+            "melanin_rmse": 0.02016357494115903,
+            "melanin_bias": 5.98005715147862e-14,
+            "hemoglobin_r": 0.9998405447047621,
+            "hemoglobin_rmse": 0.01989921130142151,
+            "hemoglobin_bias": -5.376180146818583e-14,
+            "shading_r": 0.9997904888002043,
+            "shading_rmse": 0.027047275736406227,
+            "shading_bias": 9.805426207427433e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9995642679207773,
+            "melanin_rmse": 0.03279638346413721,
+            "melanin_bias": 1.0433768445937769e-13,
+            "hemoglobin_r": 0.999021591137494,
+            "hemoglobin_rmse": 0.01957302812446898,
+            "hemoglobin_bias": 2.6498921689599564e-13,
+            "shading_r": 0.9999291818707189,
+            "shading_rmse": 0.024521927874930384,
+            "shading_bias": -5.514187834405511e-13
+          }
+        },
+        "scalar_bright_1.25": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9999806655833527,
+            "melanin_rmse": 0.006180437509371992,
+            "melanin_bias": 6.799956015012037e-14,
+            "hemoglobin_r": 0.9999641027248211,
+            "hemoglobin_rmse": 0.00715681852090236,
+            "hemoglobin_bias": 1.2656532169767213e-13,
+            "shading_r": 0.999948818033063,
+            "shading_rmse": 0.009400127224522032,
+            "shading_bias": 6.99700990903604e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999651416817927,
+            "melanin_rmse": 0.008733415463363085,
+            "melanin_bias": 3.5295560273787654e-16,
+            "hemoglobin_r": 0.9999468623596428,
+            "hemoglobin_rmse": 0.008707090261828618,
+            "hemoglobin_bias": -4.8085595311093954e-14,
+            "shading_r": 0.9999038750373793,
+            "shading_rmse": 0.012779447121476892,
+            "shading_bias": -8.323739789521805e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9997287624864938,
+            "melanin_rmse": 0.025861823171826916,
+            "melanin_bias": -8.587992116507126e-14,
+            "hemoglobin_r": 0.9993765756546461,
+            "hemoglobin_rmse": 0.015614254756851192,
+            "hemoglobin_bias": 1.0098420907048069e-13,
+            "shading_r": 0.9999578112268543,
+            "shading_rmse": 0.018952389230853236,
+            "shading_bias": 1.4577548334962398e-13
+          }
+        },
+        "scalar_bright_1.60": {
+          "linear_log_rgb": {
+            "melanin_r": 0.999984588492132,
+            "melanin_rmse": 0.005518441288653498,
+            "melanin_bias": 2.4269554750883357e-14,
+            "hemoglobin_r": 0.9999712470579232,
+            "hemoglobin_rmse": 0.006407292426118248,
+            "hemoglobin_bias": -1.1196308205152366e-14,
+            "shading_r": 0.9999601331751018,
+            "shading_rmse": 0.008256486625716888,
+            "shading_bias": 7.986319747758328e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999301232597069,
+            "melanin_rmse": 0.016245832161496034,
+            "melanin_bias": 6.285787031831643e-14,
+            "hemoglobin_r": 0.9999140631352904,
+            "hemoglobin_rmse": 0.015762156172419918,
+            "hemoglobin_bias": -1.5436865996935838e-14,
+            "shading_r": 0.9998780164728357,
+            "shading_rmse": 0.021239226116514746,
+            "shading_bias": 4.3364810305600943e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9997893263825539,
+            "melanin_rmse": 0.022806526599242774,
+            "melanin_bias": 1.8867066381663005e-13,
+            "hemoglobin_r": 0.9995192052801782,
+            "hemoglobin_rmse": 0.013706765114466878,
+            "hemoglobin_bias": -9.24242108273215e-14,
+            "shading_r": 0.9999665692400703,
+            "shading_rmse": 0.016849953754791223,
+            "shading_bias": -4.194728631589405e-14
+          }
+        },
+        "warm_diagonal": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9999821804933201,
+            "melanin_rmse": 0.005933738521431633,
+            "melanin_bias": 8.333228927426279e-14,
+            "hemoglobin_r": 0.9999999999999999,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9999155448325004,
+            "shading_rmse": 0.012022346956055712,
+            "shading_bias": -8.27750391925577e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999552819552064,
+            "melanin_rmse": 0.011179177729780854,
+            "melanin_bias": 4.570214444764751e-14,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9997904888002043,
+            "shading_rmse": 0.027047275736406227,
+            "shading_bias": 9.805426207427433e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9996503670467731,
+            "melanin_rmse": 0.029368209465401997,
+            "melanin_bias": -2.707751774894102e-13,
+            "hemoglobin_r": 0.999759659705826,
+            "hemoglobin_rmse": 0.009696767683209042,
+            "hemoglobin_bias": -5.371042233853081e-14,
+            "shading_r": 0.9999526280579323,
+            "shading_rmse": 0.020055428465556194,
+            "shading_bias": 2.971055111711496e-13
+          }
+        },
+        "cool_diagonal": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9999695391210001,
+            "melanin_rmse": 0.00775798139209105,
+            "melanin_bias": -1.3139461618659146e-13,
+            "hemoglobin_r": 0.9999999999999999,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9999495235267623,
+            "shading_rmse": 0.009299858017264321,
+            "shading_bias": 9.627830621663519e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999199314959771,
+            "melanin_rmse": 0.015032073910525703,
+            "melanin_bias": 9.295078007599192e-15,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9999038267373546,
+            "shading_rmse": 0.014476201234835336,
+            "shading_bias": -4.3467217228510777e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9997803667875778,
+            "melanin_rmse": 0.023274980369608615,
+            "melanin_bias": 3.4455242273317087e-13,
+            "hemoglobin_r": 0.9997111821320094,
+            "hemoglobin_rmse": 0.010623291788584552,
+            "hemoglobin_bias": 1.035666385404044e-13,
+            "shading_r": 0.999945857504083,
+            "shading_rmse": 0.021456940571176128,
+            "shading_bias": -4.2808744074809566e-13
+          }
+        },
+        "green_cast_diagonal": {
+          "linear_log_rgb": {
+            "melanin_r": 0.999974549170124,
+            "melanin_rmse": 0.007091175122527114,
+            "melanin_bias": 1.7508887692598226e-15,
+            "hemoglobin_r": 0.999962036780821,
+            "hemoglobin_rmse": 0.007359852565333376,
+            "hemoglobin_bias": 1.158102996489161e-13,
+            "shading_r": 0.9999408766055841,
+            "shading_rmse": 0.010060184021092376,
+            "shading_bias": -1.5641310175760523e-13
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9999628844840016,
+            "melanin_rmse": 0.0064976652136399,
+            "melanin_bias": 8.768470570189621e-15,
+            "hemoglobin_r": 0.9999536353635691,
+            "hemoglobin_rmse": 0.005681226371227706,
+            "hemoglobin_bias": -2.7976936642123125e-14,
+            "shading_r": 0.9999269436116413,
+            "shading_rmse": 0.008539450502668302,
+            "shading_bias": 2.3375663295806102e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9996811499002749,
+            "melanin_rmse": 0.02804545584616035,
+            "melanin_bias": -5.571069503107454e-13,
+            "hemoglobin_r": 0.9993502492808407,
+            "hemoglobin_rmse": 0.0159424110518143,
+            "hemoglobin_bias": 2.859050671255471e-13,
+            "shading_r": 0.999944380926664,
+            "shading_rmse": 0.021736357002550798,
+            "shading_bias": 2.486954261434816e-13
+          }
+        },
+        "spatial_scalar_gradient": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9827989494000776,
+            "melanin_rmse": 0.2058697358002824,
+            "melanin_bias": -6.831103896326533e-14,
+            "hemoglobin_r": 0.9730494695174031,
+            "hemoglobin_rmse": 0.20588242951374808,
+            "hemoglobin_bias": 2.7493448110090006e-15,
+            "shading_r": 0.975088488823212,
+            "shading_rmse": 0.20600895286789658,
+            "shading_bias": -7.586177757036925e-14
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9834665985910928,
+            "melanin_rmse": 0.10563143044511568,
+            "melanin_bias": 4.138681692347846e-15,
+            "hemoglobin_r": 0.9737559935184871,
+            "hemoglobin_rmse": 0.10651337644582122,
+            "hemoglobin_bias": 2.5844550006483267e-14,
+            "shading_r": 0.9734596206481546,
+            "shading_rmse": 0.11242325614515601,
+            "shading_bias": 1.7569508497128014e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.999615967831099,
+            "melanin_rmse": 0.03077857490848649,
+            "melanin_bias": -1.2813266011107208e-13,
+            "hemoglobin_r": 0.9991215568828773,
+            "hemoglobin_rmse": 0.018538133989308012,
+            "hemoglobin_bias": 1.279979455148397e-13,
+            "shading_r": 0.9892798250213632,
+            "shading_rmse": 0.357083636982868,
+            "shading_bias": -7.26160402523677e-14
+          }
+        },
+        "spatial_warm_to_cool_gradient": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9907136883717863,
+            "melanin_rmse": 0.1359258122925637,
+            "melanin_bias": -1.0649953370727328e-14,
+            "hemoglobin_r": 0.9999999999999999,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9864959915516034,
+            "shading_rmse": 0.15148510587272462,
+            "shading_bias": -2.415239169916521e-15
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.9910085293464364,
+            "melanin_rmse": 0.06608927558751153,
+            "melanin_bias": 1.7223426867437488e-14,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9857343482408325,
+            "shading_rmse": 0.0809044414021975,
+            "shading_bias": 7.717180407823735e-16
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9044839513505183,
+            "melanin_rmse": 0.48005293066336296,
+            "melanin_bias": 3.337634699896783e-15,
+            "hemoglobin_r": 0.9831494980348373,
+            "hemoglobin_rmse": 0.08092308516613601,
+            "hemoglobin_bias": 1.4030481662439568e-14,
+            "shading_r": 0.9704563480446806,
+            "shading_rmse": 0.5024484292070655,
+            "shading_bias": -2.265857042750666e-14
+          }
+        },
+        "mixed_warm_cool_regions": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9495872481886172,
+            "melanin_rmse": 0.31447866763992616,
+            "melanin_bias": -4.41357951225916e-14,
+            "hemoglobin_r": 0.9999999999999999,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9264831374443957,
+            "shading_rmse": 0.35453670385844493,
+            "shading_bias": 2.7312586241466425e-16
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.951575653782579,
+            "melanin_rmse": 0.1502811752542761,
+            "melanin_bias": 3.449720176857289e-14,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9252930463704858,
+            "shading_rmse": 0.18733491075848446,
+            "shading_bias": 1.158811321222951e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.4714085630687479,
+            "melanin_rmse": 1.123150457279418,
+            "melanin_bias": 3.8574414866381775e-14,
+            "hemoglobin_r": 0.9168185345780634,
+            "hemoglobin_rmse": 0.17977513960062094,
+            "hemoglobin_bias": 5.2458373974443185e-14,
+            "shading_r": 0.8358963615911797,
+            "shading_rmse": 1.1708146949861384,
+            "shading_bias": -1.0598261093411263e-13
+          }
+        },
+        "warm_diagonal_extreme": {
+          "linear_log_rgb": {
+            "melanin_r": 0.9999848793571733,
+            "melanin_rmse": 0.005466538945056939,
+            "melanin_bias": 2.99878792683859e-15,
+            "hemoglobin_r": 0.9999999999999999,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9998834016690492,
+            "shading_rmse": 0.014117135005530222,
+            "shading_bias": -1.1422966773541733e-13
+          },
+          "raw_srgb_log": {
+            "melanin_r": 0.99992426330075,
+            "melanin_rmse": 0.017119783777130967,
+            "melanin_bias": 7.042901698762315e-14,
+            "hemoglobin_r": 1.0,
+            "hemoglobin_rmse": 0.0,
+            "hemoglobin_bias": 0.0,
+            "shading_r": 0.9994450506762287,
+            "shading_rmse": 0.05040228267426893,
+            "shading_bias": 5.092190351889975e-14
+          },
+          "current_basis_decomposition": {
+            "melanin_r": 0.9995241832385594,
+            "melanin_rmse": 0.034278174371515924,
+            "melanin_bias": -2.7745343324860544e-13,
+            "hemoglobin_r": 0.9997357018140685,
+            "hemoglobin_rmse": 0.010163051199277974,
+            "hemoglobin_bias": 5.935546839391165e-14,
+            "shading_r": 0.999947498493074,
+            "shading_rmse": 0.021142445540319996,
+            "shading_bias": 1.4189553036503052e-13
+          }
+        }
+      },
+      "current_basis_using_per_transform_masks": {
+        "scalar_dim_0.65": {
+          "melanin_r": 0.9995345779691177,
+          "melanin_rmse": 0.03515903358768254,
+          "melanin_bias": -0.009733266263198571,
+          "hemoglobin_r": 0.9988825055400163,
+          "hemoglobin_rmse": 0.019770763841514712,
+          "hemoglobin_bias": -3.31265723044022e-05,
+          "shading_r": 0.9999351728387006,
+          "shading_rmse": 0.21312725123878243,
+          "shading_bias": 0.21166197345284649
+        },
+        "scalar_bright_1.25": {
+          "melanin_r": 0.999700862374339,
+          "melanin_rmse": 0.029761164382784706,
+          "melanin_bias": 0.010721249178625948,
+          "hemoglobin_r": 0.9991498933812889,
+          "hemoglobin_rmse": 0.017623814843075177,
+          "hemoglobin_bias": -0.0033088602701859897,
+          "shading_r": 0.9999621840598508,
+          "shading_rmse": 0.19761874417753095,
+          "shading_bias": -0.1965546222898599
+        },
+        "scalar_bright_1.60": {
+          "melanin_r": 0.9997413816855192,
+          "melanin_rmse": 0.02620013404549722,
+          "melanin_bias": 0.002870094381749302,
+          "hemoglobin_r": 0.9993470485367251,
+          "hemoglobin_rmse": 0.01564366407306472,
+          "hemoglobin_bias": 0.0016292694221506463,
+          "shading_r": 0.9999658376276352,
+          "shading_rmse": 0.48067715032921493,
+          "shading_bias": -0.48028477325989494
+        },
+        "warm_diagonal": {
+          "melanin_r": 0.9996147261077485,
+          "melanin_rmse": 0.03358934883091174,
+          "melanin_bias": 0.012436114258368559,
+          "hemoglobin_r": 0.9997155324432299,
+          "hemoglobin_rmse": 0.011413049665681824,
+          "hemoglobin_bias": -0.005207047804333912,
+          "shading_r": 0.9999536718080179,
+          "shading_rmse": 0.03728665114829729,
+          "shading_bias": 0.030695332790800337
+        },
+        "cool_diagonal": {
+          "melanin_r": 0.9997391470452841,
+          "melanin_rmse": 0.04055852648894645,
+          "melanin_bias": -0.031571184237074744,
+          "hemoglobin_r": 0.9996214663214001,
+          "hemoglobin_rmse": 0.011594268719472101,
+          "hemoglobin_bias": -0.0020511598969538128,
+          "shading_r": 0.9999497367811977,
+          "shading_rmse": 0.030105542844971734,
+          "shading_bias": -0.01903394910392165
+        },
+        "green_cast_diagonal": {
+          "melanin_r": 0.9995578707505294,
+          "melanin_rmse": 0.03510130424856044,
+          "melanin_bias": -0.010887889488230535,
+          "hemoglobin_r": 0.9990375860248372,
+          "hemoglobin_rmse": 0.01825275820410569,
+          "hemoglobin_bias": -0.0005158904540413659,
+          "shading_r": 0.9999455927601179,
+          "shading_rmse": 0.050269625423211804,
+          "shading_bias": 0.043890002930431674
+        },
+        "spatial_scalar_gradient": {
+          "melanin_r": 0.999597162783123,
+          "melanin_rmse": 0.038996969257723245,
+          "melanin_bias": -0.022345147319013024,
+          "hemoglobin_r": 0.9989693925518769,
+          "hemoglobin_rmse": 0.01977976824195784,
+          "hemoglobin_bias": -0.005586632191181827,
+          "shading_r": 0.9897876493268236,
+          "shading_rmse": 0.3776165870931929,
+          "shading_bias": 0.10638452785158209
+        },
+        "spatial_warm_to_cool_gradient": {
+          "melanin_r": 0.9050034180629545,
+          "melanin_rmse": 0.48731607330165194,
+          "melanin_bias": -0.01829334149128193,
+          "hemoglobin_r": 0.9800534634577032,
+          "hemoglobin_rmse": 0.082901311359914,
+          "hemoglobin_bias": -0.001364441474560301,
+          "shading_r": 0.976233720270695,
+          "shading_rmse": 0.5131094084845271,
+          "shading_bias": 0.046497142328989494
+        },
+        "mixed_warm_cool_regions": {
+          "melanin_r": 0.47043566415322213,
+          "melanin_rmse": 1.1226275541857558,
+          "melanin_bias": -0.02311689962867446,
+          "hemoglobin_r": 0.9078471409457272,
+          "hemoglobin_rmse": 0.1798724541162178,
+          "hemoglobin_bias": -0.001974511466727363,
+          "shading_r": 0.8637408167039176,
+          "shading_rmse": 1.1722519123168147,
+          "shading_bias": 0.06831686098728679
+        },
+        "warm_diagonal_extreme": {
+          "melanin_r": 0.9995273953927144,
+          "melanin_rmse": 0.038617058598210234,
+          "melanin_bias": -0.017675059661540107,
+          "hemoglobin_r": 0.9997341073636616,
+          "hemoglobin_rmse": 0.010265755514162108,
+          "hemoglobin_bias": 0.0012004431333027163,
+          "shading_r": 0.9999481003079602,
+          "shading_rmse": 0.026144661927738254,
+          "shading_bias": 0.015305869047434754
+        }
+      }
+    }
+  ]
+}

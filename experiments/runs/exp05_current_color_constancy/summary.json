@@ -1,0 +1,1299 @@
+{
+  "experiment": "exp05_current_color_constancy",
+  "status": "synthetic spectral patch scene scored against D65 targets; not portrait or population validation",
+  "scoring": "30 held-out CIE patches, excluding source/target out-of-gamut and 12/245 invalid source values; per-light CIEDE2000 after 8-bit quantization",
+  "estimators": "actual TypeScript functions from colorConstancy.ts; SOG and Grey-Edge p=3.5, both with and without the pipeline's Planckian projection",
+  "split": {
+    "test_patch_indices_1_based": [
+      4,
+      80,
+      42,
+      16,
+      95,
+      84,
+      24,
+      25,
+      15,
+      29,
+      11,
+      96,
+      1,
+      13,
+      8,
+      35,
+      30,
+      66,
+      19,
+      69,
+      82,
+      97,
+      51,
+      37,
+      91,
+      6,
+      18,
+      76,
+      46,
+      71
+    ],
+    "train_patch_count": 69,
+    "test_patch_count": 30,
+    "target_out_of_gamut_count": 2,
+    "camera_to_xyz": "Least-squares D65 camera RGB to XYZ transform fitted only on the training spectra."
+  },
+  "aggregate_non_d65_illuminants": {
+    "none": {
+      "mean_across_illuminants": 15.119099470976588,
+      "best_illuminant": 4.754762802928695,
+      "worst_illuminant": 21.27358326146271,
+      "mean_per_illuminant_p90": 21.518620088270957
+    },
+    "sog": {
+      "mean_across_illuminants": 7.161740740155741,
+      "best_illuminant": 3.5898267080344994,
+      "worst_illuminant": 9.755557051331177,
+      "mean_per_illuminant_p90": 10.688153960444597
+    },
+    "sog_raw": {
+      "mean_across_illuminants": 8.737844236916626,
+      "best_illuminant": 6.351782750689899,
+      "worst_illuminant": 11.086771756651217,
+      "mean_per_illuminant_p90": 14.251179547381643
+    },
+    "grey_edge": {
+      "mean_across_illuminants": 6.704406856989958,
+      "best_illuminant": 3.73573322473914,
+      "worst_illuminant": 9.521417809470716,
+      "mean_per_illuminant_p90": 10.880082832628952
+    },
+    "grey_edge_raw": {
+      "mean_across_illuminants": 12.008278955388148,
+      "best_illuminant": 4.883693110957609,
+      "worst_illuminant": 38.78182375564959,
+      "mean_per_illuminant_p90": 18.749953268492323
+    },
+    "oracle_known_whitepoint": {
+      "mean_across_illuminants": 6.3574603084757255,
+      "best_illuminant": 4.020010842123821,
+      "worst_illuminant": 8.644686642722812,
+      "mean_per_illuminant_p90": 11.41664101737587
+    }
+  },
+  "results": {
+    "CIE_A": {
+      "none": {
+        "mean_deltaE00": 19.553623013173794,
+        "median_deltaE00": 20.16711938193204,
+        "p90_deltaE00": 27.062326867518454,
+        "scored_patch_count": 14,
+        "estimated_illuminant_linear": [
+          1,
+          1,
+          1
+        ],
+        "projected_illuminant_linear": [
+          1,
+          1,
+          1
+        ],
+        "estimated_cct_kelvin": null,
+        "off_locus_degrees": null
+      },
+      "sog": {
+        "mean_deltaE00": 9.595935193810822,
+        "median_deltaE00": 9.607560111557518,
+        "p90_deltaE00": 13.656705248351313,
+        "scored_patch_count": 14,
+        "estimated_illuminant_linear": [
+          1.8966671560321304,
+          0.7784651650438901,
+          0.5529507472508377
+        ],
+        "projected_illuminant_linear": [
+          1.64266178197405,
+          0.8746568582328369,
+          0.3482865077535109
+        ],
+        "estimated_cct_kelvin": 3284.6715328467153,
+        "off_locus_degrees": 7.15941770725923
+      },
+      "sog_raw": {
+        "mean_deltaE00": 8.67329642367002,
+        "median_deltaE00": 7.958804880003788,
+        "p90_deltaE00": 14.800648438173358,
+        "scored_patch_count": 14,
+        "estimated_illuminant_linear": [
+          1.8966671560321304,
+          0.7784651650438901,
+          0.5529507472508377
+        ],
+        "projected_illuminant_linear": [
+          1.64266178197405,
+          0.8746568582328369,
+          0.3482865077535109
+        ],
+        "estimated_cct_kelvin": 3284.6715328467153,
+        "off_locus_degrees": 7.15941770725923
+      },
+      "grey_edge": {
+        "mean_deltaE00": 8.972451214520259,
+        "median_deltaE00": 7.793370565446221,
+        "p90_deltaE00": 13.618583689886568,
+        "scored_patch_count": 14,
+        "estimated_illuminant_linear": [
+          2.010607692254995,
+          0.7454781565718787,
+          0.5440649476393472
+        ],
+        "projected_illuminant_linear": [
+          1.7234802315754083,
+          0.8557646393056346,
+          0.29733975165299764
+        ],
+        "estimated_cct_kelvin": 3092.783505154639,
+        "off_locus_degrees": 8.061635625735668
+      },
+      "grey_edge_raw": {
+        "mean_deltaE00": 8.935629131916944,
+        "median_deltaE00": 7.8070323433105955,
+        "p90_deltaE00": 15.266071559799595,
+        "scored_patch_count": 14,
+        "estimated_illuminant_linear": [
+          2.010607692254995,
+          0.7454781565718787,
+          0.5440649476393472
+        ],
+        "projected_illuminant_linear": [
+          1.7234802315754083,
+          0.8557646393056346,
+          0.29733975165299764
+        ],
+        "estimated_cct_kelvin": 3092.783505154639,
+        "off_locus_degrees": 8.061635625735668
+      },
+      "oracle_known_whitepoint": {
+        "mean_deltaE00": 8.22120599539946,
+        "median_deltaE00": 6.51830563897564,
+        "p90_deltaE00": 14.978169050438966,
+        "scored_patch_count": 14,
+        "estimated_illuminant_linear": [
+          1.8677856406613838,
+          0.8173794417160083,
+          0.2524683788598603
+        ],
+        "projected_illuminant_linear": [
+          1.8677856406613838,
+          0.8173794417160083,
+          0.2524683788598603
+        ],
+        "estimated_cct_kelvin": null,
+        "off_locus_degrees": null
+      }
+    },
+    "CIE_D65": {
+      "none": {
+        "mean_deltaE00": 1.8435514396746298,
+        "median_deltaE00": 1.8513142321905114,
+        "p90_deltaE00": 3.3370315470317387,
+        "scored_patch_count": 27,
+        "estimated_illuminant_linear": [
+          1,
+          1,
+          1
+        ],
+        "projected_illuminant_linear": [
+          1,
+          1,
+          1
+        ],
+        "estimated_cct_kelvin": null,
+        "off_locus_degrees": null
+      },
+      "sog": {
+        "mean_deltaE00": 4.029657561980684,
+        "median_deltaE00": 3.9679415553015325,
+        "p90_deltaE00": 5.841563364961675,
+        "scored_patch_count": 27,
+        "estimated_illuminant_linear": [
+          1.2638829664538676,
+          0.9226288532200005,
+          0.9890722562864284
+        ],
+        "projected_illuminant_linear": [
+          1.088162809923524,
+          0.9893163013571298,
+          0.8460759283547046
+        ],
+        "estimated_cct_kelvin": 5625,
+        "off_locus_degrees": 5.776312019384415
+      },
+      "sog_raw": {
+        "mean_deltaE00": 6.230050742285908,
+        "median_deltaE00": 5.563637219315068,
+        "p90_deltaE00": 9.514757625567093,
+        "scored_patch_count": 27,
+        "estimated_illuminant_linear": [
+          1.2638829664538676,
+          0.9226288532200005,
+          0.9890722562864284
+        ],
+        "projected_illuminant_linear": [
+          1.088162809923524,
+          0.9893163013571298,
+          0.8460759283547046
+        ],
+        "estimated_cct_kelvin": 5625,
+        "off_locus_degrees": 5.776312019384415
+      },
+      "grey_edge": {
+        "mean_deltaE00": 2.0404440568386755,
+        "median_deltaE00": 1.8654896867998527,
+        "p90_deltaE00": 3.609419020846727,
+        "scored_patch_count": 27,
+        "estimated_illuminant_linear": [
+          1.0310242533787586,
+          0.9829191731247153,
+          1.0778285137489174
+        ],
+        "projected_illuminant_linear": [
+          0.9781595007511502,
+          1.002427327450197,
+          1.0403030654045284
+        ],
+        "estimated_cct_kelvin": 6766.917293233083,
+        "off_locus_degrees": 1.7330100948169782
+      },
+      "grey_edge_raw": {
+        "mean_deltaE00": 2.54847603663807,
+        "median_deltaE00": 2.0432197807393284,
+        "p90_deltaE00": 4.930844612377809,
+        "scored_patch_count": 27,
+        "estimated_illuminant_linear": [
+          1.0310242533787586,
+          0.9829191731247153,
+          1.0778285137489174
+        ],
+        "projected_illuminant_linear": [
+          0.9781595007511502,
+          1.002427327450197,
+          1.0403030654045284
+        ],
+        "estimated_cct_kelvin": 6766.917293233083,
+        "off_locus_degrees": 1.7330100948169782
+      },
+      "oracle_known_whitepoint": {
+        "mean_deltaE00": 2.3387986716960207,
+        "median_deltaE00": 2.1549015657024504,
+        "p90_deltaE00": 4.1889055460273426,
+        "scored_patch_count": 27,
+        "estimated_illuminant_linear": [
+          0.9612573799316925,
+          1.0144651091913626,
+          0.9708299369876249
+        ],
+        "projected_illuminant_linear": [
+          0.9612573799316925,
+          1.0144651091913626,
+          0.9708299369876249
+        ],
+        "estimated_cct_kelvin": null,
+        "off_locus_degrees": null
+      }
+    },
+    "LED-B1": {
+      "none": {
+        "mean_deltaE00": 19.212985542596634,
+        "median_deltaE00": 18.359289296398376,
+        "p90_deltaE00": 27.543633071023493,
+        "scored_patch_count": 14,
+        "estimated_illuminant_linear": [
+          1,
+          1,
+          1
+        ],
+        "projected_illuminant_linear": [
+          1,
+          1,
+          1
+        ],
+        "estimated_cct_kelvin": null,
+        "off_locus_degrees": null
+      },
+      "sog": {
+        "mean_deltaE00": 8.24634457212666,
+        "median_deltaE00": 7.660843170756348,
+        "p90_deltaE00": 10.174638614929766,
+        "scored_patch_count": 14,
+        "estimated_illuminant_linear": [
+          1.877843496986259,
+          0.7886196849628418,
+          0.5078001396655428
+        ],
+        "projected_illuminant_linear": [
+          1.6663253652439696,
+          0.8691936824226637,
+          0.33269107056926145
+        ],
+        "estimated_cct_kelvin": 3225.8064516129034,
+        "off_locus_degrees": 6.11725135753889
+      },
+      "sog_raw": {
+        "mean_deltaE00": 9.695155925397518,
+        "median_deltaE00": 8.710359414314013,
+        "p90_deltaE00": 16.528843144697525,
+        "scored_patch_count": 14,
+        "estimated_illuminant_linear": [
+          1.877843496986259,
+          0.7886196849628418,
+          0.5078001396655428
+        ],
+        "projected_illuminant_linear": [
+          1.6663253652439696,
+          0.8691936824226637,
+          0.33269107056926145
+        ],
+        "estimated_cct_kelvin": 3225.8064516129034,
+        "off_locus_degrees": 6.11725135753889
+      },
+      "grey_edge": {
+        "mean_deltaE00": 6.814921942273615,
+        "median_deltaE00": 6.581447673073855,
+        "p90_deltaE00": 10.054174656442797,
+        "scored_patch_count": 14,
+        "estimated_illuminant_linear": [
+          2.158517885467816,
+          0.696683271531688,
+          0.591716899898735
+        ],
+        "projected_illuminant_linear": [
+          1.7859956526220564,
+          0.8407286904879336,
+          0.2621150337777583
+        ],
+        "estimated_cct_kelvin": 2960.5263157894733,
+        "off_locus_degrees": 10.066428843495826
+      },
+      "grey_edge_raw": {
+        "mean_deltaE00": 14.424920047702438,
+        "median_deltaE00": 13.349899970501717,
+        "p90_deltaE00": 24.742588031555304,
+        "scored_patch_count": 14,
+        "estimated_illuminant_linear": [
+          2.158517885467816,
+          0.696683271531688,
+          0.591716899898735
+        ],
+        "projected_illuminant_linear": [
+          1.7859956526220564,
+          0.8407286904879336,
+          0.2621150337777583
+        ],
+        "estimated_cct_kelvin": 2960.5263157894733,
+        "off_locus_degrees": 10.066428843495826
+      },
+      "oracle_known_whitepoint": {
+        "mean_deltaE00": 7.899516564268738,
+        "median_deltaE00": 7.354125312193933,
+        "p90_deltaE00": 12.869631941190566,
+        "scored_patch_count": 14,
+        "estimated_illuminant_linear": [
+          1.8519620996887474,
+          0.8288689908201337,
+          0.1852492867655906
+        ],
+        "projected_illuminant_linear": [
+          1.8519620996887474,
+          0.8288689908201337,
+          0.1852492867655906
+        ],
+        "estimated_cct_kelvin": null,
+        "off_locus_degrees": null
+      }
+    },
+    "LED-B2": {
+      "none": {
+        "mean_deltaE00": 17.918208656612943,
+        "median_deltaE00": 18.298170266055067,
+        "p90_deltaE00": 24.513649260109073,
+        "scored_patch_count": 18,
+        "estimated_illuminant_linear": [
+          1,
+          1,
+          1
+        ],
+        "projected_illuminant_linear": [
+          1,
+          1,
+          1
+        ],
+        "estimated_cct_kelvin": null,
+        "off_locus_degrees": null
+      },
+      "sog": {
+        "mean_deltaE00": 8.663627685962615,
+        "median_deltaE00": 8.190613420035502,
+        "p90_deltaE00": 11.991846608065872,
+        "scored_patch_count": 18,
+        "estimated_illuminant_linear": [
+          1.7302883896126946,
+          0.8197450664401777,
+          0.6341816783641517
+        ],
+        "projected_illuminant_linear": [
+          1.4977352781985818,
+          0.9066943985208029,
+          0.4578843245219514
+        ],
+        "estimated_cct_kelvin": 3703.703703703704,
+        "off_locus_degrees": 6.694007583752646
+      },
+      "sog_raw": {
+        "mean_deltaE00": 11.086771756651217,
+        "median_deltaE00": 10.051661340031952,
+        "p90_deltaE00": 17.152702810268405,
+        "scored_patch_count": 18,
+        "estimated_illuminant_linear": [
+          1.7302883896126946,
+          0.8197450664401777,
+          0.6341816783641517
+        ],
+        "projected_illuminant_linear": [
+          1.4977352781985818,
+          0.9066943985208029,
+          0.4578843245219514
+        ],
+        "estimated_cct_kelvin": 3703.703703703704,
+        "off_locus_degrees": 6.694007583752646
+      },
+      "grey_edge": {
+        "mean_deltaE00": 6.644076860191912,
+        "median_deltaE00": 6.002213896982805,
+        "p90_deltaE00": 9.382427408264187,
+        "scored_patch_count": 18,
+        "estimated_illuminant_linear": [
+          2.0149551245586785,
+          0.7279133521520906,
+          0.7052970569174162
+        ],
+        "projected_illuminant_linear": [
+          1.6049768440913292,
+          0.8832314003895455,
+          0.3743684244625518
+        ],
+        "estimated_cct_kelvin": 3383.4586466165415,
+        "off_locus_degrees": 10.927967736098207
+      },
+      "grey_edge_raw": {
+        "mean_deltaE00": 15.67368045310445,
+        "median_deltaE00": 14.434301862357374,
+        "p90_deltaE00": 24.66302974833568,
+        "scored_patch_count": 18,
+        "estimated_illuminant_linear": [
+          2.0149551245586785,
+          0.7279133521520906,
+          0.7052970569174162
+        ],
+        "projected_illuminant_linear": [
+          1.6049768440913292,
+          0.8832314003895455,
+          0.3743684244625518
+        ],
+        "estimated_cct_kelvin": 3383.4586466165415,
+        "off_locus_degrees": 10.927967736098207
+      },
+      "oracle_known_whitepoint": {
+        "mean_deltaE00": 6.6242877272963625,
+        "median_deltaE00": 6.336422329775351,
+        "p90_deltaE00": 10.031314595888315,
+        "scored_patch_count": 18,
+        "estimated_illuminant_linear": [
+          1.7135487747106357,
+          0.8631901749788261,
+          0.25302750448701034
+        ],
+        "projected_illuminant_linear": [
+          1.7135487747106357,
+          0.8631901749788261,
+          0.25302750448701034
+        ],
+        "estimated_cct_kelvin": null,
+        "off_locus_degrees": null
+      }
+    },
+    "LED-B3": {
+      "none": {
+        "mean_deltaE00": 11.29284406602952,
+        "median_deltaE00": 10.233534738590404,
+        "p90_deltaE00": 16.759312829103703,
+        "scored_patch_count": 23,
+        "estimated_illuminant_linear": [
+          1,
+          1,
+          1
+        ],
+        "projected_illuminant_linear": [
+          1,
+          1,
+          1
+        ],
+        "estimated_cct_kelvin": null,
+        "off_locus_degrees": null
+      },
+      "sog": {
+        "mean_deltaE00": 3.5898267080344994,
+        "median_deltaE00": 3.364834374145606,
+        "p90_deltaE00": 6.4956304235793425,
+        "scored_patch_count": 23,
+        "estimated_illuminant_linear": [
+          1.506414956121981,
+          0.8851062148449595,
+          0.6462169157654452
+        ],
+        "projected_illuminant_linear": [
+          1.3989653379925946,
+          0.9272701998017997,
+          0.545045530806207
+        ],
+        "estimated_cct_kelvin": 4054.0540540540537,
+        "off_locus_degrees": 3.727997150100507
+      },
+      "sog_raw": {
+        "mean_deltaE00": 6.507660972767745,
+        "median_deltaE00": 5.83450715808474,
+        "p90_deltaE00": 12.819261928682222,
+        "scored_patch_count": 23,
+        "estimated_illuminant_linear": [
+          1.506414956121981,
+          0.8851062148449595,
+          0.6462169157654452
+        ],
+        "projected_illuminant_linear": [
+          1.3989653379925946,
+          0.9272701998017997,
+          0.545045530806207
+        ],
+        "estimated_cct_kelvin": 4054.0540540540537,
+        "off_locus_degrees": 3.727997150100507
+      },
+      "grey_edge": {
+        "mean_deltaE00": 4.052996111269074,
+        "median_deltaE00": 3.8940503461478704,
+        "p90_deltaE00": 6.628010034403442,
+        "scored_patch_count": 23,
+        "estimated_illuminant_linear": [
+          1.3518722961321414,
+          0.9297941010744711,
+          0.6588029292667624
+        ],
+        "projected_illuminant_linear": [
+          1.3050018839870179,
+          0.9480837686664488,
+          0.6156878680971972
+        ],
+        "estimated_cct_kelvin": 4411.764705882352,
+        "off_locus_degrees": 1.6931178821794723
+      },
+      "grey_edge_raw": {
+        "mean_deltaE00": 5.037380438950428,
+        "median_deltaE00": 4.64672215920188,
+        "p90_deltaE00": 9.545123050988028,
+        "scored_patch_count": 23,
+        "estimated_illuminant_linear": [
+          1.3518722961321414,
+          0.9297941010744711,
+          0.6588029292667624
+        ],
+        "projected_illuminant_linear": [
+          1.3050018839870179,
+          0.9480837686664488,
+          0.6156878680971972
+        ],
+        "estimated_cct_kelvin": 4411.764705882352,
+        "off_locus_degrees": 1.6931178821794723
+      },
+      "oracle_known_whitepoint": {
+        "mean_deltaE00": 4.020010842123821,
+        "median_deltaE00": 3.6834768897965975,
+        "p90_deltaE00": 6.821350032806395,
+        "scored_patch_count": 23,
+        "estimated_illuminant_linear": [
+          1.309763465854805,
+          0.9579504040245669,
+          0.5038928503436054
+        ],
+        "projected_illuminant_linear": [
+          1.309763465854805,
+          0.9579504040245669,
+          0.5038928503436054
+        ],
+        "estimated_cct_kelvin": null,
+        "off_locus_degrees": null
+      }
+    },
+    "LED-B4": {
+      "none": {
+        "mean_deltaE00": 7.405822157006209,
+        "median_deltaE00": 7.587096005270754,
+        "p90_deltaE00": 10.873854380259763,
+        "scored_patch_count": 25,
+        "estimated_illuminant_linear": [
+          1,
+          1,
+          1
+        ],
+        "projected_illuminant_linear": [
+          1,
+          1,
+          1
+        ],
+        "estimated_cct_kelvin": null,
+        "off_locus_degrees": null
+      },
+      "sog": {
+        "mean_deltaE00": 4.93148573910678,
+        "median_deltaE00": 4.519731839722378,
+        "p90_deltaE00": 7.588639060755686,
+        "scored_patch_count": 25,
+        "estimated_illuminant_linear": [
+          1.338762274762698,
+          0.9135832237988003,
+          0.858060162521392
+        ],
+        "projected_illuminant_linear": [
+          1.1921070999288519,
+          0.9724497487053699,
+          0.7069144270238817
+        ],
+        "estimated_cct_kelvin": 4918.0327868852455,
+        "off_locus_degrees": 5.441729623427614
+      },
+      "sog_raw": {
+        "mean_deltaE00": 8.762855174535805,
+        "median_deltaE00": 8.026665369358861,
+        "p90_deltaE00": 15.349378726766927,
+        "scored_patch_count": 25,
+        "estimated_illuminant_linear": [
+          1.338762274762698,
+          0.9135832237988003,
+          0.858060162521392
+        ],
+        "projected_illuminant_linear": [
+          1.1921070999288519,
+          0.9724497487053699,
+          0.7069144270238817
+        ],
+        "estimated_cct_kelvin": 4918.0327868852455,
+        "off_locus_degrees": 5.441729623427614
+      },
+      "grey_edge": {
+        "mean_deltaE00": 5.254700338193237,
+        "median_deltaE00": 5.517269258846987,
+        "p90_deltaE00": 8.523546681433146,
+        "scored_patch_count": 25,
+        "estimated_illuminant_linear": [
+          1.1650288007442768,
+          0.9602215076011571,
+          0.9078686901580427
+        ],
+        "projected_illuminant_linear": [
+          1.088162809923524,
+          0.9893163013571298,
+          0.8460759283547046
+        ],
+        "estimated_cct_kelvin": 5625,
+        "off_locus_degrees": 2.640260993538912
+      },
+      "grey_edge_raw": {
+        "mean_deltaE00": 6.802123228028976,
+        "median_deltaE00": 6.513175638503765,
+        "p90_deltaE00": 11.694214206518405,
+        "scored_patch_count": 25,
+        "estimated_illuminant_linear": [
+          1.1650288007442768,
+          0.9602215076011571,
+          0.9078686901580427
+        ],
+        "projected_illuminant_linear": [
+          1.088162809923524,
+          0.9893163013571298,
+          0.8460759283547046
+        ],
+        "estimated_cct_kelvin": 5625,
+        "off_locus_degrees": 2.640260993538912
+      },
+      "oracle_known_whitepoint": {
+        "mean_deltaE00": 4.473553596854573,
+        "median_deltaE00": 4.2840806275548955,
+        "p90_deltaE00": 8.567335358100838,
+        "scored_patch_count": 25,
+        "estimated_illuminant_linear": [
+          1.0909962973069804,
+          1.0041044056229407,
+          0.6911974901492755
+        ],
+        "projected_illuminant_linear": [
+          1.0909962973069804,
+          1.0041044056229407,
+          0.6911974901492755
+        ],
+        "estimated_cct_kelvin": null,
+        "off_locus_degrees": null
+      }
+    },
+    "LED-B5": {
+      "none": {
+        "mean_deltaE00": 4.754762802928695,
+        "median_deltaE00": 4.713719077264905,
+        "p90_deltaE00": 6.620277184459854,
+        "scored_patch_count": 26,
+        "estimated_illuminant_linear": [
+          1,
+          1,
+          1
+        ],
+        "projected_illuminant_linear": [
+          1,
+          1,
+          1
+        ],
+        "estimated_cct_kelvin": null,
+        "off_locus_degrees": null
+      },
+      "sog": {
+        "mean_deltaE00": 5.866049059610479,
+        "median_deltaE00": 5.847608245674387,
+        "p90_deltaE00": 7.819453576532215,
+        "scored_patch_count": 26,
+        "estimated_illuminant_linear": [
+          1.1545266678379051,
+          0.9583586042718467,
+          0.9572733105256429
+        ],
+        "projected_illuminant_linear": [
+          1.0628712609555817,
+          0.9927319484918057,
+          0.8867564895146244
+        ],
+        "estimated_cct_kelvin": 5844.155844155844,
+        "off_locus_degrees": 3.07212098419131
+      },
+      "sog_raw": {
+        "mean_deltaE00": 7.176592150303501,
+        "median_deltaE00": 6.940447009381472,
+        "p90_deltaE00": 10.27246093072006,
+        "scored_patch_count": 26,
+        "estimated_illuminant_linear": [
+          1.1545266678379051,
+          0.9583586042718467,
+          0.9572733105256429
+        ],
+        "projected_illuminant_linear": [
+          1.0628712609555817,
+          0.9927319484918057,
+          0.8867564895146244
+        ],
+        "estimated_cct_kelvin": 5844.155844155844,
+        "off_locus_degrees": 3.07212098419131
+      },
+      "grey_edge": {
+        "mean_deltaE00": 4.646665649810886,
+        "median_deltaE00": 4.66977354892297,
+        "p90_deltaE00": 6.970206530951119,
+        "scored_patch_count": 26,
+        "estimated_illuminant_linear": [
+          0.9417653898176476,
+          1.0035968850656345,
+          1.1359543215578947
+        ],
+        "projected_illuminant_linear": [
+          0.9361937614023148,
+          1.0061065838662284,
+          1.1275042731311924
+        ],
+        "estimated_cct_kelvin": 7377.049180327868,
+        "off_locus_degrees": 0.2517903236892438
+      },
+      "grey_edge_raw": {
+        "mean_deltaE00": 4.883693110957609,
+        "median_deltaE00": 4.647618437202529,
+        "p90_deltaE00": 6.9369168687917515,
+        "scored_patch_count": 26,
+        "estimated_illuminant_linear": [
+          0.9417653898176476,
+          1.0035968850656345,
+          1.1359543215578947
+        ],
+        "projected_illuminant_linear": [
+          0.9361937614023148,
+          1.0061065838662284,
+          1.1275042731311924
+        ],
+        "estimated_cct_kelvin": 7377.049180327868,
+        "off_locus_degrees": 0.2517903236892438
+      },
+      "oracle_known_whitepoint": {
+        "mean_deltaE00": 4.145787551922464,
+        "median_deltaE00": 3.694107365855709,
+        "p90_deltaE00": 7.430500505014182,
+        "scored_patch_count": 26,
+        "estimated_illuminant_linear": [
+          0.9015848035693831,
+          1.0301699488204634,
+          0.9910500859872116
+        ],
+        "projected_illuminant_linear": [
+          0.9015848035693831,
+          1.0301699488204634,
+          0.9910500859872116
+        ],
+        "estimated_cct_kelvin": null,
+        "off_locus_degrees": null
+      }
+    },
+    "LED-BH1": {
+      "none": {
+        "mean_deltaE00": 18.766037610500046,
+        "median_deltaE00": 18.490247916569896,
+        "p90_deltaE00": 27.55122074758018,
+        "scored_patch_count": 14,
+        "estimated_illuminant_linear": [
+          1,
+          1,
+          1
+        ],
+        "projected_illuminant_linear": [
+          1,
+          1,
+          1
+        ],
+        "estimated_cct_kelvin": null,
+        "off_locus_degrees": null
+      },
+      "sog": {
+        "mean_deltaE00": 6.692926021728849,
+        "median_deltaE00": 6.73284509161498,
+        "p90_deltaE00": 9.061808800588867,
+        "scored_patch_count": 14,
+        "estimated_illuminant_linear": [
+          1.925974501277402,
+          0.773177073304772,
+          0.5189904055222327
+        ],
+        "projected_illuminant_linear": [
+          1.6853194086716912,
+          0.864766602771994,
+          0.32058878381141276
+        ],
+        "estimated_cct_kelvin": 3180.2120141342757,
+        "off_locus_degrees": 6.815969113748834
+      },
+      "sog_raw": {
+        "mean_deltaE00": 10.744634186109925,
+        "median_deltaE00": 10.707445824244004,
+        "p90_deltaE00": 17.95735488726748,
+        "scored_patch_count": 14,
+        "estimated_illuminant_linear": [
+          1.925974501277402,
+          0.773177073304772,
+          0.5189904055222327
+        ],
+        "projected_illuminant_linear": [
+          1.6853194086716912,
+          0.864766602771994,
+          0.32058878381141276
+        ],
+        "estimated_cct_kelvin": 3180.2120141342757,
+        "off_locus_degrees": 6.815969113748834
+      },
+      "grey_edge": {
+        "mean_deltaE00": 8.307400670288638,
+        "median_deltaE00": 7.437914291191337,
+        "p90_deltaE00": 14.267059550871124,
+        "scored_patch_count": 14,
+        "estimated_illuminant_linear": [
+          3.541459200122589,
+          0.25759194504883115,
+          0.867477041406138
+        ],
+        "projected_illuminant_linear": [
+          2.062415165128059,
+          0.770779344160475,
+          0.14070858519315524
+        ],
+        "estimated_cct_kelvin": 2500,
+        "off_locus_degrees": 19.008493524768262
+      },
+      "grey_edge_raw": {
+        "mean_deltaE00": 38.78182375564959,
+        "median_deltaE00": 38.41227011422058,
+        "p90_deltaE00": 50.901557952240665,
+        "scored_patch_count": 14,
+        "estimated_illuminant_linear": [
+          3.541459200122589,
+          0.25759194504883115,
+          0.867477041406138
+        ],
+        "projected_illuminant_linear": [
+          2.062415165128059,
+          0.770779344160475,
+          0.14070858519315524
+        ],
+        "estimated_cct_kelvin": 2500,
+        "off_locus_degrees": 19.008493524768262
+      },
+      "oracle_known_whitepoint": {
+        "mean_deltaE00": 7.615359066712256,
+        "median_deltaE00": 7.097768519524179,
+        "p90_deltaE00": 12.526342354070888,
+        "scored_patch_count": 14,
+        "estimated_illuminant_linear": [
+          1.8088696320808202,
+          0.8429706824989384,
+          0.17249894698748386
+        ],
+        "projected_illuminant_linear": [
+          1.8088696320808202,
+          0.8429706824989384,
+          0.17249894698748386
+        ],
+        "estimated_cct_kelvin": null,
+        "off_locus_degrees": null
+      }
+    },
+    "LED-RGB1": {
+      "none": {
+        "mean_deltaE00": 21.27358326146271,
+        "median_deltaE00": 20.68810779960541,
+        "p90_deltaE00": 29.970921121032088,
+        "scored_patch_count": 15,
+        "estimated_illuminant_linear": [
+          1,
+          1,
+          1
+        ],
+        "projected_illuminant_linear": [
+          1,
+          1,
+          1
+        ],
+        "estimated_cct_kelvin": null,
+        "off_locus_degrees": null
+      },
+      "sog": {
+        "mean_deltaE00": 9.755557051331177,
+        "median_deltaE00": 7.689633579907388,
+        "p90_deltaE00": 17.401585235581937,
+        "scored_patch_count": 15,
+        "estimated_illuminant_linear": [
+          1.8528148579993842,
+          0.8062041406675309,
+          0.4073131435349563
+        ],
+        "projected_illuminant_linear": [
+          1.7234802315754083,
+          0.8557646393056346,
+          0.29733975165299764
+        ],
+        "estimated_cct_kelvin": 3092.783505154639,
+        "off_locus_degrees": 3.863436393694242
+      },
+      "sog_raw": {
+        "mean_deltaE00": 9.670863545767473,
+        "median_deltaE00": 10.30810822842557,
+        "p90_deltaE00": 14.289207619961855,
+        "scored_patch_count": 15,
+        "estimated_illuminant_linear": [
+          1.8528148579993842,
+          0.8062041406675309,
+          0.4073131435349563
+        ],
+        "projected_illuminant_linear": [
+          1.7234802315754083,
+          0.8557646393056346,
+          0.29733975165299764
+        ],
+        "estimated_cct_kelvin": 3092.783505154639,
+        "off_locus_degrees": 3.863436393694242
+      },
+      "grey_edge": {
+        "mean_deltaE00": 9.521417809470716,
+        "median_deltaE00": 7.674942517551472,
+        "p90_deltaE00": 17.166354349435128,
+        "scored_patch_count": 15,
+        "estimated_illuminant_linear": [
+          1.7102854922610022,
+          0.8627527483102092,
+          0.26697746475191264
+        ],
+        "projected_illuminant_linear": [
+          1.73785097034163,
+          0.8523390011844625,
+          0.2889377558124075
+        ],
+        "estimated_cct_kelvin": 3061.2244897959176,
+        "off_locus_degrees": 0.8447241951679662
+      },
+      "grey_edge_raw": {
+        "mean_deltaE00": 10.301495737552047,
+        "median_deltaE00": 8.117989435088889,
+        "p90_deltaE00": 19.068705768215697,
+        "scored_patch_count": 15,
+        "estimated_illuminant_linear": [
+          1.7102854922610022,
+          0.8627527483102092,
+          0.26697746475191264
+        ],
+        "projected_illuminant_linear": [
+          1.73785097034163,
+          0.8523390011844625,
+          0.2889377558124075
+        ],
+        "estimated_cct_kelvin": 3061.2244897959176,
+        "off_locus_degrees": 0.8447241951679662
+      },
+      "oracle_known_whitepoint": {
+        "mean_deltaE00": 8.644686642722812,
+        "median_deltaE00": 4.462251586938475,
+        "p90_deltaE00": 18.056845884581385,
+        "scored_patch_count": 15,
+        "estimated_illuminant_linear": [
+          1.9692753798175238,
+          0.7889312287743675,
+          0.23529740448789013
+        ],
+        "projected_illuminant_linear": [
+          1.9692753798175238,
+          0.7889312287743675,
+          0.23529740448789013
+        ],
+        "estimated_cct_kelvin": null,
+        "off_locus_degrees": null
+      }
+    },
+    "LED-V1": {
+      "none": {
+        "mean_deltaE00": 20.41081002038103,
+        "median_deltaE00": 21.227405259992672,
+        "p90_deltaE00": 27.82581697313172,
+        "scored_patch_count": 14,
+        "estimated_illuminant_linear": [
+          1,
+          1,
+          1
+        ],
+        "projected_illuminant_linear": [
+          1,
+          1,
+          1
+        ],
+        "estimated_cct_kelvin": null,
+        "off_locus_degrees": null
+      },
+      "sog": {
+        "mean_deltaE00": 9.57071540883258,
+        "median_deltaE00": 9.13377420403966,
+        "p90_deltaE00": 14.174417304424185,
+        "scored_patch_count": 14,
+        "estimated_illuminant_linear": [
+          1.9294270297303133,
+          0.774881621253094,
+          0.49192742730404176
+        ],
+        "projected_illuminant_linear": [
+          1.7091426264223735,
+          0.8591632236099316,
+          0.3059121801233471
+        ],
+        "estimated_cct_kelvin": 3125,
+        "off_locus_degrees": 6.330730659656013
+      },
+      "sog_raw": {
+        "mean_deltaE00": 8.708829483273165,
+        "median_deltaE00": 8.174252095845164,
+        "p90_deltaE00": 14.447738084303058,
+        "scored_patch_count": 14,
+        "estimated_illuminant_linear": [
+          1.9294270297303133,
+          0.774881621253094,
+          0.49192742730404176
+        ],
+        "projected_illuminant_linear": [
+          1.7091426264223735,
+          0.8591632236099316,
+          0.3059121801233471
+        ],
+        "estimated_cct_kelvin": 3125,
+        "off_locus_degrees": 6.330730659656013
+      },
+      "grey_edge": {
+        "mean_deltaE00": 9.093704749142104,
+        "median_deltaE00": 7.854576175986126,
+        "p90_deltaE00": 15.146037508792789,
+        "scored_patch_count": 14,
+        "estimated_illuminant_linear": [
+          2.0469481584397577,
+          0.742000594167715,
+          0.471440826726889
+        ],
+        "projected_illuminant_linear": [
+          1.8053587505188844,
+          0.8360038667033615,
+          0.2518755040437369
+        ],
+        "estimated_cct_kelvin": 2922.077922077922,
+        "off_locus_degrees": 6.967300559545003
+      },
+      "grey_edge_raw": {
+        "mean_deltaE00": 8.620245465263979,
+        "median_deltaE00": 7.91437989089941,
+        "p90_deltaE00": 14.299547915833402,
+        "scored_patch_count": 14,
+        "estimated_illuminant_linear": [
+          2.0469481584397577,
+          0.742000594167715,
+          0.471440826726889
+        ],
+        "projected_illuminant_linear": [
+          1.8053587505188844,
+          0.8360038667033615,
+          0.2518755040437369
+        ],
+        "estimated_cct_kelvin": 2922.077922077922,
+        "off_locus_degrees": 6.967300559545003
+      },
+      "oracle_known_whitepoint": {
+        "mean_deltaE00": 7.844816710169747,
+        "median_deltaE00": 5.952796233897344,
+        "p90_deltaE00": 15.299030014082758,
+        "scored_patch_count": 14,
+        "estimated_illuminant_linear": [
+          1.9376140356794662,
+          0.797991369947266,
+          0.2388184295468397
+        ],
+        "projected_illuminant_linear": [
+          1.9376140356794662,
+          0.797991369947266,
+          0.2388184295468397
+        ],
+        "estimated_cct_kelvin": null,
+        "off_locus_degrees": null
+      }
+    },
+    "LED-V2": {
+      "none": {
+        "mean_deltaE00": 10.602317579074281,
+        "median_deltaE00": 9.898642887313898,
+        "p90_deltaE00": 16.465188448491233,
+        "scored_patch_count": 22,
+        "estimated_illuminant_linear": [
+          1,
+          1,
+          1
+        ],
+        "projected_illuminant_linear": [
+          1,
+          1,
+          1
+        ],
+        "estimated_cct_kelvin": null,
+        "off_locus_degrees": null
+      },
+      "sog": {
+        "mean_deltaE00": 4.704939961012959,
+        "median_deltaE00": 4.297032586194499,
+        "p90_deltaE00": 8.516814731636785,
+        "scored_patch_count": 22,
+        "estimated_illuminant_linear": [
+          1.6581232176659575,
+          0.841121204212411,
+          0.6350183176923123
+        ],
+        "projected_illuminant_linear": [
+          1.4653779818510073,
+          0.9134700916721047,
+          0.486091711937534
+        ],
+        "estimated_cct_kelvin": 3813.5593220338983,
+        "off_locus_degrees": 5.743229749713135
+      },
+      "sog_raw": {
+        "mean_deltaE00": 6.351782750689899,
+        "median_deltaE00": 5.794083288235832,
+        "p90_deltaE00": 8.89419890297553,
+        "scored_patch_count": 22,
+        "estimated_illuminant_linear": [
+          1.6581232176659575,
+          0.841121204212411,
+          0.6350183176923123
+        ],
+        "projected_illuminant_linear": [
+          1.4653779818510073,
+          0.9134700916721047,
+          0.486091711937534
+        ],
+        "estimated_cct_kelvin": 3813.5593220338983,
+        "off_locus_degrees": 5.743229749713135
+      },
+      "grey_edge": {
+        "mean_deltaE00": 3.73573322473914,
+        "median_deltaE00": 3.397240673170936,
+        "p90_deltaE00": 7.044427915809211,
+        "scored_patch_count": 22,
+        "estimated_illuminant_linear": [
+          1.5735128697486136,
+          0.8568905038765289,
+          0.7280821031424309
+        ],
+        "projected_illuminant_linear": [
+          1.3886527870363239,
+          0.9295720341650517,
+          0.5526248617290005
+        ],
+        "estimated_cct_kelvin": 4090.9090909090905,
+        "off_locus_degrees": 6.213614700573877
+      },
+      "grey_edge_raw": {
+        "mean_deltaE00": 6.621798184755025,
+        "median_deltaE00": 5.744869637946044,
+        "p90_deltaE00": 10.381777582644675,
+        "scored_patch_count": 22,
+        "estimated_illuminant_linear": [
+          1.5735128697486136,
+          0.8568905038765289,
+          0.7280821031424309
+        ],
+        "projected_illuminant_linear": [
+          1.3886527870363239,
+          0.9295720341650517,
+          0.5526248617290005
+        ],
+        "estimated_cct_kelvin": 4090.9090909090905,
+        "off_locus_degrees": 6.213614700573877
+      },
+      "oracle_known_whitepoint": {
+        "mean_deltaE00": 4.085378387287033,
+        "median_deltaE00": 3.833914989580927,
+        "p90_deltaE00": 7.585890437584407,
+        "scored_patch_count": 22,
+        "estimated_illuminant_linear": [
+          1.3737301955774448,
+          0.9356103778507118,
+          0.5367647443880826
+        ],
+        "projected_illuminant_linear": [
+          1.3737301955774448,
+          0.9356103778507118,
+          0.5367647443880826
+        ],
+        "estimated_cct_kelvin": null,
+        "off_locus_degrees": null
+      }
+    }
+  },
+  "limitations": [
+    "The 30 held-out chart patches are generic CIE color samples, not skin pixels or a scene background dataset.",
+    "The camera-to-XYZ matrix was calibrated under D65; the spectral camera model omits ISP/JPEG processing and spatial mixtures.",
+    "The known-whitepoint Bradford method is an oracle that assumes a perfect neutral reference."
+  ]
+}
