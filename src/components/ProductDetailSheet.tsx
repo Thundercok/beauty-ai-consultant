@@ -15,6 +15,8 @@ import {
   evaluateVnStudentTraits,
 } from "../lib/beauty/vnBeautyGuide";
 import {
+  PRODUCT_FINISH_VI_LABELS,
+  PRODUCT_TEXTURE_VI_LABELS,
   PRODUCT_TYPE_VI_LABELS,
   SEASON_VI_LABELS,
   TEXTURE_VI_LABELS,
@@ -93,6 +95,10 @@ export const ProductDetailSheet: React.FC<ProductDetailSheetProps> = ({
   });
   const typeLabel = PRODUCT_TYPE_VI_LABELS[product.productType] ?? product.productType;
   const textureLabel = TEXTURE_VI_LABELS[product.texture] ?? product.texture;
+  const canonicalTextureLabel = product.textureCategory
+    ? PRODUCT_TEXTURE_VI_LABELS[product.textureCategory]
+    : null;
+  const finishLabel = product.finish ? PRODUCT_FINISH_VI_LABELS[product.finish] : null;
   const seasonShort = verdictLabel ?? (userSeason ? SEASON_VI_LABELS[userSeason].title : null);
   const priceInfo = estimateProductPriceVn(product.brand, product.productType, product.name);
   const traits = evaluateVnStudentTraits({
@@ -192,6 +198,17 @@ export const ProductDetailSheet: React.FC<ProductDetailSheetProps> = ({
               {product.name}
             </h2>
             <div className="text-sm text-zinc-700">{product.shade}</div>
+            {(canonicalTextureLabel || finishLabel) && (
+              <div
+                data-testid="product-sheet-texture-finish"
+                className="text-xs text-zinc-600 pt-0.5"
+              >
+                <span className="text-zinc-500">Chất &amp; hiệu ứng: </span>
+                <span className="font-medium text-zinc-800">
+                  {[canonicalTextureLabel, finishLabel].filter(Boolean).join(" · ")}
+                </span>
+              </div>
+            )}
             {traits.badges.length > 0 && (
               <div className="text-xs font-semibold text-rose-700 pt-0.5">
                 {traits.badges.join(" · ")}

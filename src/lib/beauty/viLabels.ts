@@ -1,4 +1,11 @@
-import type { FaceShapeName, MatchedProduct, SeasonClassification, SeasonName } from "./types";
+import type {
+  FaceShapeName,
+  MatchedProduct,
+  ProductFinishType,
+  ProductTexture,
+  SeasonClassification,
+  SeasonName,
+} from "./types";
 
 export const SEASON_VI_LABELS: Record<SeasonName, { title: string; summary: string }> = {
   "Light Spring": {
@@ -94,6 +101,12 @@ export const PRODUCT_TYPE_VI_LABELS: Record<string, string> = {
   foundation: "Kem nền / Cushion",
   contour: "Tạo khối",
   concealer: "Che khuyết điểm",
+  powder: "Phấn phủ",
+  highlighter: "Bắt sáng",
+  eyebrow: "Chân mày",
+  eyeliner: "Kẻ mắt",
+  mascara: "Mascara",
+  setting_spray: "Xịt khóa nền",
   glasses: "Gọng kính",
 };
 
@@ -129,6 +142,13 @@ export const TEXTURE_VI_LABELS: Record<string, string> = {
   "Baked Highlighter": "Bắt sáng mịn",
   "Powder Highlighter": "Phấn bắt sáng",
   "Jelly Powder": "Phấn thạch mịn",
+  "Brow Mascara": "Mascara làm dịu màu mày",
+  "Eyebrow Pencil": "Chì kẻ mày",
+  "Liquid Liner": "Kẻ mắt nước",
+  "Pencil Liner": "Chì kẻ mắt",
+  Mascara: "Mascara cong tơi",
+  "Mist Spray": "Xịt khóa nền",
+  "Glow Serum Mist": "Xịt khoáng căng bóng",
   "Square Acetate": "Gọng vuông nhựa nhẹ",
   "Browline Metal": "Gọng nửa viền kim loại",
   "Round-Square Metal": "Gọng tròn vuông kim loại",
@@ -137,6 +157,29 @@ export const TEXTURE_VI_LABELS: Record<string, string> = {
   Browline: "Gọng nửa viền",
   "Square Ultem": "Gọng vuông siêu nhẹ",
   "Cat-Eye Acetate": "Gọng mắt mèo nhựa nhẹ",
+};
+
+export const PRODUCT_TEXTURE_VI_LABELS: Record<ProductTexture, string> = {
+  matte: "Lì (Matte)",
+  satin: "Bán lì (Satin)",
+  glossy: "Bóng (Glossy)",
+};
+
+export const PRODUCT_FINISH_VI_LABELS: Record<ProductFinishType, string> = {
+  velvet_matte: "Lì nhung mịn",
+  blur_matte: "Lì mịn mờ viền",
+  true_matte: "Lì chuẩn bám màu",
+  powder_matte: "Phấn lì mịn",
+  soft_satin: "Bán lì mịn nhẹ",
+  cream_satin: "Kem mịn satin",
+  luminous_satin: "Satin ánh ngọc trai",
+  sheer_balm: "Dưỡng có màu trong",
+  shimmer_pearl: "Nhũ mịn ánh trai",
+  juicy_tint: "Tint căng mọng",
+  mirror_gloss: "Bóng kính 3D",
+  dewy_glow: "Căng bóng ẩm mượt",
+  water_stain: "Tint nước mỏng nhẹ",
+  natural: "Tự nhiên",
 };
 
 export function translateMatchTier(tier: MatchedProduct["matchTier"]): string {
