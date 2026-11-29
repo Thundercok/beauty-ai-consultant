@@ -200,6 +200,61 @@ export function blendTargetColorsLab(
   };
 }
 
+/**
+ * Contextual lipstick ranking. The score is an explicitly heuristic 0–100 point index,
+ * not a probability or validated claim of beauty/suitability. Color remains the dominant
+ * signal; season and undertone are weak metadata tie-breakers. Unknown metadata is neutral.
+ */
+export function scoreLipstickRecommendation(input: {
+  deltaE: number;
+  productSeasons: string;
+  productUndertone: string;
+  userSeason?: SeasonName;
+  userUndertone?: SeasonClassification["undertone"];
+}): { score: number; reasons: string[] } {
+  const { deltaE, productSeasons, productUndertone, userSeason, userUndertone } = input;
+  const safeDelta = Number.isFinite(deltaE) ? Math.max(0, deltaE) : 10;
+  const colorPoints = 75 * (1 - Math.min(safeDelta, 10) / 10);
+  const reasons: string[] = ["Độ gần màu là tín hiệu chính (CIEDE2000)"];
+
+  let seasonPoints = 7.5;
+  if (userSeason) {
+    const seasons = productSeasons.split(",").map((value) => value.trim().toLowerCase()).filter(Boolean);
+    if (seasons.includes("all seasons") || seasons.includes(userSeason.toLowerCase())) {
+      seasonPoints = 15;
+      reasons.push("Nhãn mùa màu trùng với kết quả phân tích");
+    } else if (seasons.length > 0) {
+      seasonPoints = 0;
+      reasons.push("Nhãn mùa màu không trùng (chỉ là metadata tham khảo)");
+    } else {
+      reasons.push("Chưa có nhãn mùa màu trong catalog");
+    }
+  }
+
+  let undertonePoints = 5;
+  if (userUndertone) {
+    const productTone = productUndertone.toLowerCase();
+    const userTone = userUndertone.toLowerCase();
+    const productWarm = productTone.includes("warm") || productTone.includes("ấm") || productTone.includes("golden");
+    const productCool = productTone.includes("cool") || productTone.includes("lạnh") || productTone.includes("pink");
+    const userWarm = userTone.includes("warm") || userTone.includes("golden");
+    const userCool = userTone.includes("cool") || userTone.includes("pink");
+    const productNeutral = productTone.includes("neutral") || productTone.includes("trung");
+    const userNeutral = userTone.includes("neutral");
+    if (productNeutral || userNeutral || (productWarm && userWarm) || (productCool && userCool)) {
+      undertonePoints = 10;
+      reasons.push("Hướng undertone tương thích");
+    } else if ((productWarm && userCool) || (productCool && userWarm)) {
+      undertonePoints = 0;
+      reasons.push("Hướng undertone khác nhau");
+    } else {
+      reasons.push("Chưa đủ metadata undertone để đối chiếu");
+    }
+  }
+
+  return { score: Number((colorPoints + seasonPoints + undertonePoints).toFixed(2)), reasons };
+}
+
 export function matchProducts(
   targetHex: string,
   products: CatalogProduct[],
