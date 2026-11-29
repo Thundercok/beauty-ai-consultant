@@ -182,59 +182,21 @@ export function blendTargetColorsLab(
   }
 
   const normalized = entries.map((entry) => ({ ...entry, weight: entry.weight / total }));
-  let warmWeight = 0;
-  let entropy = 0;
-  for (const entry of normalized) {
-    if (SEASON_COLOR_PALETTES[entry.name].undertone === "warm") warmWeight += entry.weight;
-    if (entry.weight > 1e-12) entropy -= entry.weight * Math.log(entry.weight);
-  }
-
-  const smoothstep = (edge0: number, edge1: number, value: number) => {
-    const t = Math.max(0, Math.min(1, (value - edge0) / (edge1 - edge0)));
-    return t * t * (3 - 2 * t);
-  };
-  const normalizedEntropy = Math.max(0, Math.min(1, entropy / Math.log(12)));
-  const specificity = smoothstep(0.35, 0.9, 1 - normalizedEntropy);
-  const warmBlend = smoothstep(0.3, 0.7, warmWeight);
-  const anchors = {
-    lip: { warm: "#C56352", cool: "#B85C70", neutral: "#BA6B68" },
-    blush: { warm: "#E99A83", cool: "#D98F9D", neutral: "#D99A91" },
-    eyeshadow: { warm: "#B89570", cool: "#A18B96", neutral: "#A28B80" },
-  };
-
-  const computeSlot = (
-    key: "lip_hex" | "blush_hex" | "eye_hex",
-    slot: "lip" | "blush" | "eyeshadow"
-  ): string => {
-    const posterior: [number, number, number] = [0, 0, 0];
+  const computeSlot = (key: "lip_hex" | "blush_hex" | "eye_hex"): string => {
+    const blended: [number, number, number] = [0, 0, 0];
     for (const entry of normalized) {
       const lab = hexToLab(SEASON_COLOR_PALETTES[entry.name][key]);
-      posterior[0] += lab[0] * entry.weight;
-      posterior[1] += lab[1] * entry.weight;
-      posterior[2] += lab[2] * entry.weight;
+      blended[0] += lab[0] * entry.weight;
+      blended[1] += lab[1] * entry.weight;
+      blended[2] += lab[2] * entry.weight;
     }
-
-    const cool = hexToLab(anchors[slot].cool);
-    const warm = hexToLab(anchors[slot].warm);
-    const neutral = hexToLab(anchors[slot].neutral);
-    const uncertainty = 1 - specificity;
-    const anchor: [number, number, number] = [
-      (cool[0] + (warm[0] - cool[0]) * warmBlend) * 0.85 + neutral[0] * 0.15,
-      (cool[1] + (warm[1] - cool[1]) * warmBlend) * 0.85 + neutral[1] * 0.15,
-      (cool[2] + (warm[2] - cool[2]) * warmBlend) * 0.85 + neutral[2] * 0.15,
-    ];
-    const blended: [number, number, number] = [
-      posterior[0] * specificity + anchor[0] * uncertainty,
-      posterior[1] * specificity + anchor[1] * uncertainty,
-      posterior[2] * specificity + anchor[2] * uncertainty,
-    ];
     return rgbToHex(labToRgb(blended));
   };
 
   return {
-    lip: computeSlot("lip_hex", "lip"),
-    blush: computeSlot("blush_hex", "blush"),
-    eyeshadow: computeSlot("eye_hex", "eyeshadow"),
+    lip: computeSlot("lip_hex"),
+    blush: computeSlot("blush_hex"),
+    eyeshadow: computeSlot("eye_hex"),
   };
 }
 
@@ -372,6 +334,8 @@ export function matchProducts(
       shade: row.shade_name,
       productType: row.product_type,
       texture: row.texture_type || "Standard",
+      textureCategory: row.texture,
+      finish: row.finish,
       hex: row.hex_color,
       renderedHex,
       deltaE: Number(deltaE.toFixed(2)),
