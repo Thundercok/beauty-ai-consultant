@@ -443,6 +443,14 @@ export interface DevDiagnosticsSnapshot {
     shadowSideFiltered: boolean;
     lightingCondition: LightingConditionLabel;
     skinLab: [number, number, number];
+    vnBeautyIdealLab: [number, number, number] | null;
+    vnBeautyDeltas: {
+      deltaL: number;
+      deltaA: number;
+      deltaB: number;
+      deltaChroma: number;
+      sallowReductionPct: number;
+    } | null;
     itaDeg: number;
     season: string;
     resolutionLevel: string;
@@ -464,6 +472,7 @@ export function buildDevDiagnosticsSnapshot(
   seededSuite?: SeededSuiteSummary | null
 ): DevDiagnosticsSnapshot {
   const prng = buildPrngPreviewState(overrideSeed, report?.determinism ?? null);
+  const vnTransform = report?.skinMetrics.vnBeautyTransform ?? null;
   return {
     prng,
     pipelineParams: params,
@@ -482,6 +491,16 @@ export function buildDevDiagnosticsSnapshot(
             report.skinMetrics.a_star,
             report.skinMetrics.b_star,
           ],
+          vnBeautyIdealLab: vnTransform ? vnTransform.adjustedLab : null,
+          vnBeautyDeltas: vnTransform
+            ? {
+                deltaL: vnTransform.deltaL,
+                deltaA: vnTransform.deltaA,
+                deltaB: vnTransform.deltaB,
+                deltaChroma: vnTransform.deltaChroma,
+                sallowReductionPct: vnTransform.sallowReductionPct,
+              }
+            : null,
           itaDeg: report.skinMetrics.ITA_deg,
           season: report.season.season,
           resolutionLevel: report.season.resolution.level,

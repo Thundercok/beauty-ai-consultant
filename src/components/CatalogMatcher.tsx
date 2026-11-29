@@ -21,6 +21,8 @@ import {
   type PriceTierId,
 } from "../lib/beauty/vnBeautyGuide";
 import {
+  PRODUCT_FINISH_VI_LABELS,
+  PRODUCT_TEXTURE_VI_LABELS,
   PRODUCT_TYPE_VI_LABELS,
   TEXTURE_VI_LABELS,
   translateMatchTier,
@@ -29,6 +31,7 @@ import type {
   CatalogProduct,
   IlluminantName,
   MatchedProduct,
+  ProductTexture,
   SeasonName,
   SkinMetrics,
 } from "../lib/beauty/types";
@@ -64,12 +67,20 @@ interface CatalogMatcherProps {
 }
 
 type UndertoneFilterId = "all" | "warm" | "cool" | "neutral";
+type TextureFilterId = "all" | ProductTexture;
 
 const UNDERTONE_FILTER_OPTIONS: Array<{ id: UndertoneFilterId; label: string }> = [
   { id: "all", label: "Mọi tông" },
   { id: "warm", label: "Tông Ấm" },
   { id: "cool", label: "Tông Lạnh" },
   { id: "neutral", label: "Trung tính" },
+];
+
+const TEXTURE_FILTER_OPTIONS: Array<{ id: TextureFilterId; label: string }> = [
+  { id: "all", label: "Mọi chất" },
+  { id: "matte", label: PRODUCT_TEXTURE_VI_LABELS.matte },
+  { id: "satin", label: PRODUCT_TEXTURE_VI_LABELS.satin },
+  { id: "glossy", label: PRODUCT_TEXTURE_VI_LABELS.glossy },
 ];
 
 function matchesUndertoneFilter(undertoneRaw: string, filter: UndertoneFilterId): boolean {
@@ -82,11 +93,19 @@ function matchesUndertoneFilter(undertoneRaw: string, filter: UndertoneFilterId)
 
 const VN_POPULAR_BRANDS = new Set([
   "Romand",
+  "Fwee",
+  "Laka",
+  "Hince",
+  "Dasique",
   "Peripera",
   "Black Rouge",
   "Merzy",
   "Colorkey",
   "Judydoll",
+  "Joocyee",
+  "Flower Knows",
+  "Into You",
+  "TirTir",
   "BBIA",
   "Lemonade",
   "OFÉLIA",
@@ -153,6 +172,7 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
   const [budgetTier, setBudgetTier] = useState<PriceTierId>("all");
   const [selectedBrand, setSelectedBrand] = useState<string>("all");
   const [selectedUndertone, setSelectedUndertone] = useState<UndertoneFilterId>("all");
+  const [selectedTexture, setSelectedTexture] = useState<TextureFilterId>("all");
   const [onlyBareFace, setOnlyBareFace] = useState(false);
   const [onlyTeethBright, setOnlyTeethBright] = useState(false);
   const [query, setQuery] = useState("");
@@ -173,6 +193,17 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
 
   const skinHex = useMemo(() => {
     if (!skinMetrics) return "#E6C7B5";
+    const vnT = skinMetrics.vnBeautyTransform;
+    if (vnT) {
+      // Blend 50% toward the Vietnamese luminous-fresh CIELAB target (~0.5 tone brightening,
+      // gentle de-yellowing) for natural humid-weather cushion/foundation shade matching.
+      const blendedLab: [number, number, number] = [
+        skinMetrics.L_star + vnT.deltaL * 0.5,
+        skinMetrics.a_star + vnT.deltaA * 0.5,
+        skinMetrics.b_star + vnT.deltaB * 0.5,
+      ];
+      return rgbToHex(labToRgb(blendedLab));
+    }
     return rgbToHex(labToRgb([skinMetrics.L_star, skinMetrics.a_star, skinMetrics.b_star]));
   }, [skinMetrics]);
 
@@ -286,13 +317,18 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
         if (budgetTier !== "all" && price.tier !== budgetTier) return false;
         if (selectedBrand !== "all" && item.brand !== selectedBrand) return false;
         if (!matchesUndertoneFilter(item.undertone, selectedUndertone)) return false;
+        if (selectedTexture !== "all" && item.textureCategory !== selectedTexture) return false;
         if (onlyBareFace && !traits.bareFaceFriendly) return false;
         if (onlyTeethBright && !traits.teethBrightening) return false;
         if (q) {
+          const finishLabel = item.finish ? PRODUCT_FINISH_VI_LABELS[item.finish].toLowerCase() : "";
           return (
             item.brand.toLowerCase().includes(q) ||
             item.name.toLowerCase().includes(q) ||
-            item.shade.toLowerCase().includes(q)
+            item.shade.toLowerCase().includes(q) ||
+            (item.textureCategory ?? "").toLowerCase().includes(q) ||
+            (item.finish ?? "").toLowerCase().includes(q) ||
+            finishLabel.includes(q)
           );
         }
         return true;
@@ -302,6 +338,7 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
     budgetTier,
     selectedBrand,
     selectedUndertone,
+    selectedTexture,
     onlyBareFace,
     onlyTeethBright,
     query,
@@ -382,7 +419,7 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
               setQuery(e.target.value);
               setVisibleCount(12);
             }}
-            placeholder="Tìm Romand, Black Rouge, Lemonade..."
+            placeholder="Tìm Fwee, Romand, Hince, Laka, Lemonade..."
             aria-label="Tìm tên son, hãng hoặc mã màu"
             className="w-full min-h-[40px] md:min-h-[38px] pl-10 pr-3 py-2 text-sm md:text-xs bg-white border border-[#D4D4D4] rounded-[4px] text-[#111111] placeholder:text-[#8C8C8C] focus:outline-none focus:border-[#111111]"
           />
@@ -486,31 +523,63 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
           </div>
         </div>
 
-        {/* Brand & Undertone Filters */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-[#F0F0F0]">
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            {UNDERTONE_FILTER_OPTIONS.map((opt) => {
-              const active = selectedUndertone === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  data-testid={`undertone-filter-${opt.id}`}
-                  aria-pressed={active}
-                  onClick={() => {
-                    setSelectedUndertone(opt.id);
-                    setVisibleCount(12);
-                  }}
-                  className={`min-h-[32px] px-2.5 py-1 text-[11px] font-medium rounded-[4px] whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
-                    active
-                      ? "bg-[#111111] text-white border-[#111111]"
-                      : "bg-white text-[#525252] border-[#E5E5E5] hover:border-[#111111]"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
+        {/* Undertone, Texture (Matte/Satin/Glossy) & Brand Filters */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 pt-2 border-t border-[#F0F0F0]">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              {UNDERTONE_FILTER_OPTIONS.map((opt) => {
+                const active = selectedUndertone === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    data-testid={`undertone-filter-${opt.id}`}
+                    aria-pressed={active}
+                    onClick={() => {
+                      setSelectedUndertone(opt.id);
+                      setVisibleCount(12);
+                    }}
+                    className={`min-h-[32px] px-2.5 py-1 text-[11px] font-medium rounded-[4px] whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
+                      active
+                        ? "bg-[#111111] text-white border-[#111111]"
+                        : "bg-white text-[#525252] border-[#E5E5E5] hover:border-[#111111]"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <span className="hidden sm:inline-block h-4 w-px bg-[#E5E5E5]" aria-hidden="true" />
+
+            <div
+              data-testid="texture-filter-group"
+              className="flex items-center gap-1.5 overflow-x-auto no-scrollbar"
+            >
+              {TEXTURE_FILTER_OPTIONS.map((opt) => {
+                const active = selectedTexture === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    data-testid={`texture-filter-${opt.id}`}
+                    aria-pressed={active}
+                    onClick={() => {
+                      setSelectedTexture(opt.id);
+                      setVisibleCount(12);
+                    }}
+                    className={`min-h-[32px] px-2.5 py-1 text-[11px] font-medium rounded-[4px] whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
+                      active
+                        ? "bg-[#111111] text-white border-[#111111]"
+                        : "bg-white text-[#525252] border-[#E5E5E5] hover:border-[#111111]"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -554,6 +623,9 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
           {displayedItems.map(({ item, price, traits }) => {
             const typeLabel = PRODUCT_TYPE_VI_LABELS[item.productType] ?? item.productType;
             const textureLabel = TEXTURE_VI_LABELS[item.texture] ?? item.texture;
+            const finishLabel = item.finish
+              ? PRODUCT_FINISH_VI_LABELS[item.finish]
+              : textureLabel;
             const validDelta =
               hasPortraitProfile &&
               item.isPersonalized !== false &&
@@ -569,6 +641,8 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
               <article
                 key={item.id}
                 data-popular={item.isPopular ? "true" : "false"}
+                data-texture={item.textureCategory ?? ""}
+                data-finish={item.finish ?? ""}
                 className="bg-white border border-[#E5E5E5] hover:border-[#111111] overflow-hidden flex flex-col justify-between transition-colors"
               >
                 <div>
@@ -657,10 +731,12 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
                       </span>
                     </div>
 
-                    {/* Unboxed Student Suitability Cues */}
-                    <div className="text-[11px] leading-snug truncate">
-                      {traits.bareFaceFriendly || traits.teethBrightening ? (
+                    {/* Unboxed Finish + Student Suitability Cues */}
+                    <div className="text-[11px] leading-snug truncate text-zinc-500">
+                      <span>{finishLabel}</span>
+                      {(traits.bareFaceFriendly || traits.teethBrightening) && (
                         <span className="font-medium text-rose-700">
+                          {" · "}
                           {[
                             traits.bareFaceFriendly ? "Hợp mặt mộc" : null,
                             traits.teethBrightening ? "Sáng răng" : null,
@@ -668,8 +744,6 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
                             .filter(Boolean)
                             .join(" · ")}
                         </span>
-                      ) : (
-                        <span className="text-zinc-500">{textureLabel}</span>
                       )}
                     </div>
                   </button>
@@ -725,6 +799,7 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
           {(budgetTier !== "all" ||
             selectedBrand !== "all" ||
             selectedUndertone !== "all" ||
+            selectedTexture !== "all" ||
             onlyBareFace ||
             onlyTeethBright ||
             query) && (
@@ -734,6 +809,7 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
                 setBudgetTier("all");
                 setSelectedBrand("all");
                 setSelectedUndertone("all");
+                setSelectedTexture("all");
                 setOnlyBareFace(false);
                 setOnlyTeethBright(false);
                 setQuery("");

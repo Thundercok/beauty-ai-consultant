@@ -13,7 +13,7 @@ const SLIDES = [
     step: "01 / 03",
     icon: Sparkles,
     title: "Biết tông da, thử son và chọn mỹ phẩm hợp mặt",
-    body: "Tải ảnh rõ mặt hoặc chụp trực tiếp để xem tông da, thử màu son lên nền môi thật và tra cứu 217 món mỹ phẩm phổ biến — miễn phí, không cần tạo tài khoản.",
+    body: "Tải ảnh rõ mặt hoặc chụp trực tiếp để xem tông da, thử màu son lên nền môi thật và tra cứu hơn 300 món mỹ phẩm thịnh hành — miễn phí, không cần tạo tài khoản.",
     bullets: [
       "Tự cân bằng ánh đèn phòng để xem màu da và dáng mặt của bạn.",
       "Thử son, má hồng và so sánh trực tiếp trên chính gương mặt mình.",

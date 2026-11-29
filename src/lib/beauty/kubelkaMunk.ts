@@ -1,4 +1,5 @@
 import { linearChannelToSrgb, srgbChannelToLinear } from "./bradfordCat";
+import type { ProductTexture } from "./types";
 
 export interface TextureKsConfig {
   scattering: number;
@@ -15,6 +16,13 @@ export const TEXTURE_KS_MAP: Record<string, TextureKsConfig> = {
   "Velvet Tint": { scattering: 0.95, thickness: 1.05, kmType: "satin" },
   "Mirror Gloss": { scattering: 0.42, thickness: 0.5, kmType: "translucent" },
   "Water Stain": { scattering: 0.5, thickness: 0.65, kmType: "translucent" },
+};
+
+/** Fallback Kubelka–Munk optical presets for canonical extended-schema textures. */
+export const CANONICAL_TEXTURE_KS_MAP: Record<ProductTexture, TextureKsConfig> = {
+  matte: { scattering: 1.08, thickness: 1.22, kmType: "opaque" },
+  satin: { scattering: 0.78, thickness: 0.92, kmType: "satin" },
+  glossy: { scattering: 0.46, thickness: 0.58, kmType: "translucent" },
 };
 
 export const DEFAULT_KS: TextureKsConfig = {
@@ -59,10 +67,14 @@ export function kubelkaMunkLipBlend(
   options?: {
     thickness?: number;
     textureType?: string;
+    texture?: ProductTexture;
     scatteringOverride?: number;
   }
 ): [number, number, number] {
-  const config = TEXTURE_KS_MAP[options?.textureType ?? "standard"] ?? DEFAULT_KS;
+  const config =
+    TEXTURE_KS_MAP[options?.textureType ?? ""] ??
+    (options?.texture ? CANONICAL_TEXTURE_KS_MAP[options.texture] : undefined) ??
+    DEFAULT_KS;
   const scattering = options?.scatteringOverride ?? config.scattering;
   const thickness = options?.thickness ?? config.thickness;
 
