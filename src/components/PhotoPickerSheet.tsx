@@ -82,8 +82,8 @@ export const PhotoPickerSheet: React.FC<PhotoPickerSheetProps> = ({
           <button
             type="button"
             onClick={() => {
-              onClose();
               onPickCamera();
+              onClose();
             }}
             className="w-full min-h-[60px] px-4 py-3 flex items-center gap-3.5 text-left bg-white hover:bg-zinc-50 active:bg-zinc-100 transition-colors cursor-pointer"
           >
@@ -93,7 +93,7 @@ export const PhotoPickerSheet: React.FC<PhotoPickerSheetProps> = ({
             <div className="min-w-0 flex-1">
               <div className="text-sm font-semibold text-zinc-900">Chụp ảnh selfie ngay</div>
               <div className="text-xs text-zinc-500 truncate">
-                Mở camera trước để đo tông da &amp; thử màu son
+                Mở camera trước ở chế độ chụp ảnh tĩnh
               </div>
             </div>
           </button>
@@ -101,8 +101,8 @@ export const PhotoPickerSheet: React.FC<PhotoPickerSheetProps> = ({
           <button
             type="button"
             onClick={() => {
-              onClose();
               onPickGallery();
+              onClose();
             }}
             className="w-full min-h-[60px] px-4 py-3 flex items-center gap-3.5 text-left bg-white hover:bg-zinc-50 active:bg-zinc-100 transition-colors cursor-pointer"
           >

@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Camera, Droplets, ScanFace, ShoppingBag, SlidersHorizontal, User } from "lucide-react";
+import { ArrowLeft, Camera, Droplets, ScanFace, ShoppingBag, User } from "lucide-react";
 import selfieCafeWarmUrl from "./assets/images/selfie_cafe_warm_1795755930772.jpg";
 import selfieOfficeCoolUrl from "./assets/images/selfie_office_cool_1795755934169.jpg";
 import selfieTanOutdoorUrl from "./assets/images/selfie_tan_outdoor_1795755933086.jpg";
@@ -19,11 +19,19 @@ import { OnboardingModal } from "./components/OnboardingModal";
 import { PhotoPickerSheet, type DemoPortraitPreset } from "./components/PhotoPickerSheet";
 import { ProductDetailSheet } from "./components/ProductDetailSheet";
 import { PWAInstallButton } from "./components/PWAInstallButton";
+import { QuickTryOnDrawer } from "./components/QuickTryOnDrawer";
 import { ToastNotification, type ToastMessage, type ToastTone } from "./components/ToastNotification";
 import { ToneHomeView, type ToneViewportMode } from "./components/ToneHomeView";
 import { TopProgressBar } from "./components/TopProgressBar";
 import { computeAnalysisConfidence } from "./lib/beauty/analysisConfidence";
 import { labToRgb, rgbToHex } from "./lib/beauty/bradfordCat";
+import {
+  NATIVE_PHOTO_ACCEPT,
+  getRuntimeCameraPlatformEnv,
+  resolveCameraCaptureStrategy,
+  triggerNativePhotoInput,
+} from "./lib/beauty/cameraPlatform";
+import { catalogProductToBrowseItem } from "./lib/beauty/recommendationIntegrity";
 import {
   buildSeasonColorHarmonies,
   findClosestByHex,
@@ -213,6 +221,7 @@ export default function App() {
   const [catalogIlluminant, setCatalogIlluminant] = useState<IlluminantName>("D65");
 
   const [inspectedLipstick, setInspectedLipstick] = useState<MatchedProduct | null>(null);
+  const [quickTryOnProduct, setQuickTryOnProduct] = useState<MatchedProduct | null>(null);
   const [tryOnBlushEnabled, setTryOnBlushEnabled] = useState(false);
   const [tryOnBlushId, setTryOnBlushId] = useState<number | null>(null);
   const [savedIds, setSavedIds] = useState<Set<number>>(() => loadSavedProductIds());
@@ -673,12 +682,8 @@ export default function App() {
       setCatalogError(err instanceof Error ? err.message : "Không tải được danh sách mỹ phẩm.");
     }
 
-    // Hydrate local-first IndexedDB profile without auto-loading any demo portrait.
+    // Hydrate local-first IndexedDB profile without auto-loading demos or firing arrival popups.
     let cancelled = false;
-    const autoStartParam =
-      typeof window !== "undefined" &&
-      new URLSearchParams(window.location.search).get("autostart") === "1";
-
     void defaultLocalProfileStore.loadSnapshot().then((snapshot) => {
       if (cancelled) return;
       setProfile(snapshot);
@@ -687,9 +692,6 @@ export default function App() {
       setTexture(snapshot.preferences.texture);
       setWbMethod(snapshot.preferences.wbMethod);
       setCatalogIlluminant(snapshot.preferences.catalogIlluminant);
-      if (!snapshot.onboardingCompleted && !autoStartParam) {
-        setOnboardingOpen(true);
-      }
     });
 
     return () => {
@@ -786,7 +788,9 @@ export default function App() {
         setTryOnBlushId(null);
         setViewportMode("corrected");
         void processLoadedBuffer(buf);
-        setActiveTab("tone");
+        if (!quickTryOnProduct) {
+          setActiveTab("tone");
+        }
       } catch (err) {
         setImageError(err instanceof Error ? err.message : "Không xử lý được ảnh tải lên.");
         setIsDecodingImage(false);
@@ -816,13 +820,26 @@ export default function App() {
       setTryOnBlushEnabled(false);
       setTryOnBlushId(null);
       setViewportMode("corrected");
-      setActiveTab("tone");
+      if (!quickTryOnProduct) {
+        setActiveTab("tone");
+      }
       void processLoadedBuffer(frame);
     },
-    [beginProgress, processLoadedBuffer]
+    [beginProgress, processLoadedBuffer, quickTryOnProduct]
   );
 
+  const openGalleryPicker = useCallback(() => {
+    triggerNativePhotoInput(galleryInputRef.current);
+  }, []);
+
   const openLiveCamera = useCallback(() => {
+    const strategy = resolveCameraCaptureStrategy(getRuntimeCameraPlatformEnv());
+    if (strategy === "native_photo_input") {
+      // On iPhone/iOS, synchronously trigger native photo-only camera capture so iOS NEVER
+      // hijacks a live <video> MediaStream into a fullscreen video player.
+      triggerNativePhotoInput(cameraInputRef.current);
+      return;
+    }
     setCameraModalOpen(true);
   }, []);
 
@@ -885,7 +902,7 @@ export default function App() {
       }),
       blushes: matchProducts(occasionTargets.blush, products, {
         productType: "blush",
-        topK: 6,
+        topK: 40,
         catalogIlluminant,
       }),
       eyeshadows: matchProducts(occasionTargets.eyeshadow, products, {
@@ -895,6 +912,15 @@ export default function App() {
       }),
     };
   }, [report, occasionTargets, products, catalogIlluminant]);
+
+  const quickTryOnPool: MatchedProduct[] = useMemo(() => {
+    if (report && (topMatches.lipsticks.length > 0 || topMatches.blushes.length > 0)) {
+      return [...topMatches.lipsticks, ...topMatches.blushes];
+    }
+    return products
+      .filter((p) => p.product_type === "lipstick" || p.product_type === "blush")
+      .map((p) => catalogProductToBrowseItem(p));
+  }, [report, topMatches.lipsticks, topMatches.blushes, products]);
 
   const sortedSeasons = useMemo(() => {
     if (!report) return [];
@@ -1047,7 +1073,6 @@ export default function App() {
     { id: "tone", label: "Tông da", icon: ScanFace },
     { id: "tryon", label: "Thử son", icon: Droplets },
     { id: "shop", label: "Mỹ phẩm", icon: ShoppingBag },
-    { id: "insights", label: "Chuyên sâu", icon: SlidersHorizontal },
     { id: "profile", label: "Hồ sơ", icon: User },
   ];
 
@@ -1069,18 +1094,20 @@ export default function App() {
       {/* Offline Status Banner (appears only when navigator.onLine is false) */}
       <OfflineIndicator />
 
-      {/* Hidden native file/camera inputs */}
+      {/* Hidden native photo-only file/camera inputs (never video on iPhone) */}
       <input
         ref={galleryInputRef}
+        data-testid="native-gallery-input"
         type="file"
-        accept="image/*"
+        accept={NATIVE_PHOTO_ACCEPT}
         onChange={handleFileUpload}
         className="hidden"
       />
       <input
         ref={cameraInputRef}
+        data-testid="native-camera-input"
         type="file"
-        accept="image/*"
+        accept={NATIVE_PHOTO_ACCEPT}
         capture="user"
         onChange={handleFileUpload}
         className="hidden"
@@ -1166,7 +1193,7 @@ export default function App() {
             <GettingStartedEmptyState
               tab="tone"
               demoPresets={DEMO_PORTRAIT_PRESETS}
-              onPickGallery={() => galleryInputRef.current?.click()}
+              onPickGallery={openGalleryPicker}
               onPickCamera={openLiveCamera}
               onSelectDemo={loadDemoPreset}
               onOpenOnboarding={() => setOnboardingOpen(true)}
@@ -1193,10 +1220,11 @@ export default function App() {
               onToggleSave={handleToggleSave}
               onInspectProduct={setDetailProduct}
               onCycleDemoPortrait={handleCycleDemoPortrait}
-              onPickGallery={() => galleryInputRef.current?.click()}
+              onPickGallery={openGalleryPicker}
               onPickCamera={openLiveCamera}
               onClearPortrait={handleClearPortrait}
               onTryLipstick={handleTryLipstick}
+              onQuickTryOn={setQuickTryOnProduct}
               onApplyHarmonyPalette={handleApplyHarmonyPalette}
               onOpenShopCategory={handleOpenShopCategory}
               onOpenInsights={() => switchTab("insights")}
@@ -1209,7 +1237,7 @@ export default function App() {
             <GettingStartedEmptyState
               tab="tryon"
               demoPresets={DEMO_PORTRAIT_PRESETS}
-              onPickGallery={() => galleryInputRef.current?.click()}
+              onPickGallery={openGalleryPicker}
               onPickCamera={openLiveCamera}
               onSelectDemo={loadDemoPreset}
               onOpenOnboarding={() => setOnboardingOpen(true)}
@@ -1250,54 +1278,66 @@ export default function App() {
             onToggleSave={handleToggleSave}
             onInspectProduct={setDetailProduct}
             onTryLipstick={handleTryLipstick}
+            onQuickTryOn={setQuickTryOnProduct}
             onRequestAnalysis={() => setPhotoSheetOpen(true)}
           />
         )}
 
-        {activeTab === "insights" &&
-          (!report ? (
-            <GettingStartedEmptyState
-              tab="insights"
-              demoPresets={DEMO_PORTRAIT_PRESETS}
-              onPickGallery={() => galleryInputRef.current?.click()}
-              onPickCamera={openLiveCamera}
-              onSelectDemo={loadDemoPreset}
-              onOpenOnboarding={() => setOnboardingOpen(true)}
-              onBrowseCatalog={() => switchTab("shop")}
-            />
-          ) : (
-            <Suspense fallback={lazyTabFallback}>
-              <ProInsightsView
-                report={report}
-                faceBox={faceBox}
-                skinSwatchHex={skinSwatchHex}
-                onFaceBoxChange={setFaceBox}
-                onResetFaceBox={handleResetFaceBox}
-                landmarkStatus={landmarkStatus}
-                showMeshPreview={showOverlay}
-                onToggleMeshPreview={handleToggleMeshPreview}
-                enhancementStats={enhancementStats}
-                sortedSeasons={sortedSeasons}
-                wbMethod={wbMethod}
-                onWbMethodChange={handleWbMethodChange}
-                catalogIlluminant={catalogIlluminant}
-                onCatalogIlluminantChange={handleCatalogIlluminantChange}
-                onExportJson={handleExportJson}
-                topLipstick={topMatches.lipsticks[0] ?? null}
-                topBlush={topMatches.blushes[0] ?? null}
-                topEyeshadow={topMatches.eyeshadows[0] ?? null}
-                recommendedLipsticks={topMatches.lipsticks.slice(0, 6)}
-                recommendedBlushes={topMatches.blushes.slice(0, 4)}
-                recommendedEyeshadows={topMatches.eyeshadows.slice(0, 4)}
+        {activeTab === "insights" && (
+          <div className="space-y-4">
+            <button
+              type="button"
+              onClick={() => switchTab("tone")}
+              className="min-h-[36px] px-3 py-1.5 rounded-xl border border-[#E5E5E5] bg-white hover:border-[#111111] text-xs font-semibold text-[#111111] inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Quay lại Tông da</span>
+            </button>
+            {!report ? (
+              <GettingStartedEmptyState
+                tab="insights"
                 demoPresets={DEMO_PORTRAIT_PRESETS}
-                activeDemoId={activeDemoId}
+                onPickGallery={openGalleryPicker}
+                onPickCamera={openLiveCamera}
                 onSelectDemo={loadDemoPreset}
-                onOpenPhotoPicker={() => setPhotoSheetOpen(true)}
-                onNotify={(msg) => showToast(msg, "success")}
-                isDemoPortrait={activeDemoId !== null}
+                onOpenOnboarding={() => setOnboardingOpen(true)}
+                onBrowseCatalog={() => switchTab("shop")}
               />
-            </Suspense>
-          ))}
+            ) : (
+              <Suspense fallback={lazyTabFallback}>
+                <ProInsightsView
+                  report={report}
+                  faceBox={faceBox}
+                  skinSwatchHex={skinSwatchHex}
+                  onFaceBoxChange={setFaceBox}
+                  onResetFaceBox={handleResetFaceBox}
+                  landmarkStatus={landmarkStatus}
+                  showMeshPreview={showOverlay}
+                  onToggleMeshPreview={handleToggleMeshPreview}
+                  enhancementStats={enhancementStats}
+                  sortedSeasons={sortedSeasons}
+                  wbMethod={wbMethod}
+                  onWbMethodChange={handleWbMethodChange}
+                  catalogIlluminant={catalogIlluminant}
+                  onCatalogIlluminantChange={handleCatalogIlluminantChange}
+                  onExportJson={handleExportJson}
+                  topLipstick={topMatches.lipsticks[0] ?? null}
+                  topBlush={topMatches.blushes[0] ?? null}
+                  topEyeshadow={topMatches.eyeshadows[0] ?? null}
+                  recommendedLipsticks={topMatches.lipsticks.slice(0, 6)}
+                  recommendedBlushes={topMatches.blushes.slice(0, 4)}
+                  recommendedEyeshadows={topMatches.eyeshadows.slice(0, 4)}
+                  demoPresets={DEMO_PORTRAIT_PRESETS}
+                  activeDemoId={activeDemoId}
+                  onSelectDemo={loadDemoPreset}
+                  onOpenPhotoPicker={() => setPhotoSheetOpen(true)}
+                  onNotify={(msg) => showToast(msg, "success")}
+                  isDemoPortrait={activeDemoId !== null}
+                />
+              </Suspense>
+            )}
+          </div>
+        )}
 
         {activeTab === "profile" && (
           <Suspense fallback={lazyTabFallback}>
@@ -1328,14 +1368,14 @@ export default function App() {
         </div>
       </footer>
 
-      {/* Mobile Fixed Thumb-Zone Bottom Tab Bar (56px, 5 product areas) with Haptic & Tactile Feedback */}
+      {/* Mobile Fixed Thumb-Zone Bottom Tab Bar (56px, 4 clean primary tabs) */}
       <nav
         data-testid="mobile-bottom-nav"
         aria-label="Điều hướng chính trên di động"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-14 pb-safe bg-white/96 backdrop-blur-md border-t border-[#E5E5E5] grid grid-cols-5 items-center"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-14 pb-safe bg-white/96 backdrop-blur-md border-t border-[#E5E5E5] grid grid-cols-4 items-center"
       >
         {navItems.map(({ id, label, icon: Icon }) => {
-          const isActive = activeTab === id;
+          const isActive = activeTab === id || (id === "tone" && activeTab === "insights");
           const isPulsing = pulsingMobileTab === id;
           return (
             <button
@@ -1374,18 +1414,34 @@ export default function App() {
         hasPortrait={Boolean(report)}
         onClose={() => setPhotoSheetOpen(false)}
         onPickCamera={openLiveCamera}
-        onPickGallery={() => galleryInputRef.current?.click()}
+        onPickGallery={openGalleryPicker}
         onSelectDemo={loadDemoPreset}
         onClearPortrait={handleClearPortrait}
       />
 
-      {/* Live Selfie Camera Studio with Real-Time Lighting Assistant & Face Alignment Guide */}
+      {/* Lightweight In-Place Quick Try-On Sheet (Lipstick & Blush) */}
+      <QuickTryOnDrawer
+        product={quickTryOnProduct}
+        allProducts={quickTryOnPool}
+        report={report}
+        faceBox={faceBox}
+        demoPresets={DEMO_PORTRAIT_PRESETS}
+        savedIds={savedIds}
+        onClose={() => setQuickTryOnProduct(null)}
+        onSelectProduct={setQuickTryOnProduct}
+        onToggleSave={handleToggleSave}
+        onOpenFullStudio={handleTryLipstick}
+        onPickCamera={openLiveCamera}
+        onSelectDemo={loadDemoPreset}
+      />
+
+      {/* Live Selfie Camera Studio (Desktop / Android; iPhone uses native photo capture directly) */}
       <CameraCaptureModal
         open={cameraModalOpen}
         onClose={() => setCameraModalOpen(false)}
         onCaptureFrame={handleCapturedCameraFrame}
-        onFallbackNativeCamera={() => cameraInputRef.current?.click()}
-        onFallbackGallery={() => galleryInputRef.current?.click()}
+        onFallbackNativeCamera={() => triggerNativePhotoInput(cameraInputRef.current)}
+        onFallbackGallery={openGalleryPicker}
       />
 
       {/* First-Visit Skippable Onboarding & Privacy Modal */}
