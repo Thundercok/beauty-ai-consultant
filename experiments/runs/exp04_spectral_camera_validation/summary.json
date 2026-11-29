@@ -1,0 +1,460 @@
+{
+  "experiment": "exp04_spectral_camera_validation",
+  "status": "spectral forward simulation; linear sensor model; not smartphone JPEG or population validation",
+  "camera_profile": "published iPhone 15 Pro Max camera spectral sensitivity; source file kept outside repository",
+  "reflectance_sets": {
+    "cie_cfi_samples": 99,
+    "cie_skin_test_samples": 1
+  },
+  "illuminant_count_including_reference": 11,
+  "illuminants": [
+    "CIE_A",
+    "CIE_D65",
+    "LED-B1",
+    "LED-B2",
+    "LED-B3",
+    "LED-B4",
+    "LED-B5",
+    "LED-BH1",
+    "LED-RGB1",
+    "LED-V1",
+    "LED-V2"
+  ],
+  "split": {
+    "seed": 32029,
+    "repeats": 30,
+    "train_fraction": 0.7,
+    "matrix": "3x3 least-squares camera RGB to XYZ fitted under D65 on training reflectance samples"
+  },
+  "methods": {
+    "no_white_balance": "Apply the D65-fitted 3x3 matrix directly to source-light RGB.",
+    "neutral_white_balance": "Use ideal perfect-diffuser RGB gains from source SPD to D65, then apply the D65-fitted 3x3 matrix.",
+    "per_light_matrix_oracle": "Fit a separate 3x3 camera RGB to XYZ matrix under each source light on training samples; diagnostic upper bound, not a deployable no-reference method."
+  },
+  "scores": {
+    "CIE_A": {
+      "no_white_balance": {
+        "mean_deltaE00": 20.6713400739018,
+        "median_deltaE00": 20.024889435042844,
+        "p90_deltaE00": 29.08272329015142,
+        "count": 900
+      },
+      "neutral_white_balance": {
+        "mean_deltaE00": 5.383181495336026,
+        "median_deltaE00": 4.849415810016577,
+        "p90_deltaE00": 9.165048664004484,
+        "count": 900
+      },
+      "per_light_matrix_oracle": {
+        "mean_deltaE00": 3.4754077811920876,
+        "median_deltaE00": 2.5756677692755376,
+        "p90_deltaE00": 6.691097574854733,
+        "count": 900
+      },
+      "skin_no_white_balance": {
+        "mean_deltaE00": 15.291140275249651,
+        "median_deltaE00": 15.296624049351998,
+        "p90_deltaE00": 15.354817885942518,
+        "count": 30
+      },
+      "skin_neutral_white_balance": {
+        "mean_deltaE00": 3.6451050078736915,
+        "median_deltaE00": 3.6920927202059746,
+        "p90_deltaE00": 3.8816582136292395,
+        "count": 30
+      },
+      "skin_per_light_matrix_oracle": {
+        "mean_deltaE00": 5.899087924821097,
+        "median_deltaE00": 5.996949865655216,
+        "p90_deltaE00": 6.531533886163502,
+        "count": 30
+      }
+    },
+    "CIE_D65": {
+      "no_white_balance": {
+        "mean_deltaE00": 1.6073828141441973,
+        "median_deltaE00": 1.402977407724803,
+        "p90_deltaE00": 3.013485545995788,
+        "count": 900
+      },
+      "neutral_white_balance": {
+        "mean_deltaE00": 1.6073828141441973,
+        "median_deltaE00": 1.402977407724803,
+        "p90_deltaE00": 3.013485545995788,
+        "count": 900
+      },
+      "per_light_matrix_oracle": {
+        "mean_deltaE00": 1.6073828141441973,
+        "median_deltaE00": 1.402977407724803,
+        "p90_deltaE00": 3.013485545995788,
+        "count": 900
+      },
+      "skin_no_white_balance": {
+        "mean_deltaE00": 2.450574465828414,
+        "median_deltaE00": 2.4929053496688613,
+        "p90_deltaE00": 2.6932882111937335,
+        "count": 30
+      },
+      "skin_neutral_white_balance": {
+        "mean_deltaE00": 2.450574465828414,
+        "median_deltaE00": 2.4929053496688613,
+        "p90_deltaE00": 2.6932882111937335,
+        "count": 30
+      },
+      "skin_per_light_matrix_oracle": {
+        "mean_deltaE00": 2.450574465828414,
+        "median_deltaE00": 2.4929053496688613,
+        "p90_deltaE00": 2.6932882111937335,
+        "count": 30
+      }
+    },
+    "LED-B1": {
+      "no_white_balance": {
+        "mean_deltaE00": 35.27773518784979,
+        "median_deltaE00": 36.74323690892251,
+        "p90_deltaE00": 48.55932035768391,
+        "count": 900
+      },
+      "neutral_white_balance": {
+        "mean_deltaE00": 5.88936551255618,
+        "median_deltaE00": 4.493561913356817,
+        "p90_deltaE00": 11.576929686440714,
+        "count": 900
+      },
+      "per_light_matrix_oracle": {
+        "mean_deltaE00": 3.229559143589911,
+        "median_deltaE00": 2.520772463443305,
+        "p90_deltaE00": 6.507736038827192,
+        "count": 900
+      },
+      "skin_no_white_balance": {
+        "mean_deltaE00": 35.90309433911637,
+        "median_deltaE00": 35.89820271361614,
+        "p90_deltaE00": 36.01850182672155,
+        "count": 30
+      },
+      "skin_neutral_white_balance": {
+        "mean_deltaE00": 2.079506549816804,
+        "median_deltaE00": 2.0841988388793835,
+        "p90_deltaE00": 2.188321776669513,
+        "count": 30
+      },
+      "skin_per_light_matrix_oracle": {
+        "mean_deltaE00": 6.497506829958401,
+        "median_deltaE00": 6.57389123034929,
+        "p90_deltaE00": 7.074944178472144,
+        "count": 30
+      }
+    },
+    "LED-B2": {
+      "no_white_balance": {
+        "mean_deltaE00": 34.67673496822674,
+        "median_deltaE00": 36.873142841426876,
+        "p90_deltaE00": 47.60718063782414,
+        "count": 900
+      },
+      "neutral_white_balance": {
+        "mean_deltaE00": 5.225812292701859,
+        "median_deltaE00": 3.8441809887610985,
+        "p90_deltaE00": 10.511381473521682,
+        "count": 900
+      },
+      "per_light_matrix_oracle": {
+        "mean_deltaE00": 2.9213916774293556,
+        "median_deltaE00": 2.264370256531854,
+        "p90_deltaE00": 5.843731691824531,
+        "count": 900
+      },
+      "skin_no_white_balance": {
+        "mean_deltaE00": 35.93378134395391,
+        "median_deltaE00": 35.928492730072534,
+        "p90_deltaE00": 36.035627567249314,
+        "count": 30
+      },
+      "skin_neutral_white_balance": {
+        "mean_deltaE00": 1.8066125332229703,
+        "median_deltaE00": 1.8072507910516622,
+        "p90_deltaE00": 1.9213147321862776,
+        "count": 30
+      },
+      "skin_per_light_matrix_oracle": {
+        "mean_deltaE00": 5.904319158956735,
+        "median_deltaE00": 5.973786206283009,
+        "p90_deltaE00": 6.431449629028079,
+        "count": 30
+      }
+    },
+    "LED-B3": {
+      "no_white_balance": {
+        "mean_deltaE00": 33.12979127045447,
+        "median_deltaE00": 34.46059305212205,
+        "p90_deltaE00": 45.187989558975005,
+        "count": 900
+      },
+      "neutral_white_balance": {
+        "mean_deltaE00": 3.3050514522109897,
+        "median_deltaE00": 2.6547504751399043,
+        "p90_deltaE00": 6.809693200962498,
+        "count": 900
+      },
+      "per_light_matrix_oracle": {
+        "mean_deltaE00": 1.954676117405047,
+        "median_deltaE00": 1.5771416938795308,
+        "p90_deltaE00": 3.955485564316103,
+        "count": 900
+      },
+      "skin_no_white_balance": {
+        "mean_deltaE00": 36.22439769730263,
+        "median_deltaE00": 36.21550796251,
+        "p90_deltaE00": 36.29779639447849,
+        "count": 30
+      },
+      "skin_neutral_white_balance": {
+        "mean_deltaE00": 1.116504425018788,
+        "median_deltaE00": 1.1060923440776498,
+        "p90_deltaE00": 1.1999957938707646,
+        "count": 30
+      },
+      "skin_per_light_matrix_oracle": {
+        "mean_deltaE00": 3.9821125847684686,
+        "median_deltaE00": 4.0238175983522755,
+        "p90_deltaE00": 4.320951885593706,
+        "count": 30
+      }
+    },
+    "LED-B4": {
+      "no_white_balance": {
+        "mean_deltaE00": 33.165163151499776,
+        "median_deltaE00": 34.52015210246253,
+        "p90_deltaE00": 45.51202372180461,
+        "count": 900
+      },
+      "neutral_white_balance": {
+        "mean_deltaE00": 3.9864269711755678,
+        "median_deltaE00": 3.3856128080641916,
+        "p90_deltaE00": 8.073395255954345,
+        "count": 900
+      },
+      "per_light_matrix_oracle": {
+        "mean_deltaE00": 1.7724868724489298,
+        "median_deltaE00": 1.4814118907819576,
+        "p90_deltaE00": 3.5917994428568454,
+        "count": 900
+      },
+      "skin_no_white_balance": {
+        "mean_deltaE00": 37.17532898420313,
+        "median_deltaE00": 37.16722827448562,
+        "p90_deltaE00": 37.23866551344322,
+        "count": 30
+      },
+      "skin_neutral_white_balance": {
+        "mean_deltaE00": 1.102682378917044,
+        "median_deltaE00": 1.061767196191826,
+        "p90_deltaE00": 1.2858823634040417,
+        "count": 30
+      },
+      "skin_per_light_matrix_oracle": {
+        "mean_deltaE00": 3.477858345631151,
+        "median_deltaE00": 3.522059631811401,
+        "p90_deltaE00": 3.740171322139393,
+        "count": 30
+      }
+    },
+    "LED-B5": {
+      "no_white_balance": {
+        "mean_deltaE00": 33.14819736522722,
+        "median_deltaE00": 34.128682828090845,
+        "p90_deltaE00": 44.92485444309388,
+        "count": 900
+      },
+      "neutral_white_balance": {
+        "mean_deltaE00": 3.5213845429629345,
+        "median_deltaE00": 2.972809478541059,
+        "p90_deltaE00": 6.566764522874424,
+        "count": 900
+      },
+      "per_light_matrix_oracle": {
+        "mean_deltaE00": 1.4714005477451215,
+        "median_deltaE00": 1.2158307931841321,
+        "p90_deltaE00": 2.7757067340271533,
+        "count": 900
+      },
+      "skin_no_white_balance": {
+        "mean_deltaE00": 37.86276109042224,
+        "median_deltaE00": 37.857754699672185,
+        "p90_deltaE00": 37.90870459271006,
+        "count": 30
+      },
+      "skin_neutral_white_balance": {
+        "mean_deltaE00": 0.8924967825567776,
+        "median_deltaE00": 0.8567202979831485,
+        "p90_deltaE00": 1.091612718351494,
+        "count": 30
+      },
+      "skin_per_light_matrix_oracle": {
+        "mean_deltaE00": 2.793966668507609,
+        "median_deltaE00": 2.825506756067478,
+        "p90_deltaE00": 3.009592760006874,
+        "count": 30
+      }
+    },
+    "LED-BH1": {
+      "no_white_balance": {
+        "mean_deltaE00": 35.213882388132426,
+        "median_deltaE00": 37.154588489370994,
+        "p90_deltaE00": 48.28980778890958,
+        "count": 900
+      },
+      "neutral_white_balance": {
+        "mean_deltaE00": 4.425525899169736,
+        "median_deltaE00": 3.7879471386975565,
+        "p90_deltaE00": 8.369494198096522,
+        "count": 900
+      },
+      "per_light_matrix_oracle": {
+        "mean_deltaE00": 2.520266705731849,
+        "median_deltaE00": 2.057094189896153,
+        "p90_deltaE00": 5.28150958995339,
+        "count": 900
+      },
+      "skin_no_white_balance": {
+        "mean_deltaE00": 35.9873301818622,
+        "median_deltaE00": 35.98233220828606,
+        "p90_deltaE00": 36.109316248461326,
+        "count": 30
+      },
+      "skin_neutral_white_balance": {
+        "mean_deltaE00": 2.0792934388657747,
+        "median_deltaE00": 2.0860634082781613,
+        "p90_deltaE00": 2.2267848898169906,
+        "count": 30
+      },
+      "skin_per_light_matrix_oracle": {
+        "mean_deltaE00": 5.003764488882922,
+        "median_deltaE00": 5.036505014138778,
+        "p90_deltaE00": 5.5014800195914235,
+        "count": 30
+      }
+    },
+    "LED-RGB1": {
+      "no_white_balance": {
+        "mean_deltaE00": 34.574033019122425,
+        "median_deltaE00": 36.448656903419995,
+        "p90_deltaE00": 46.31045335802551,
+        "count": 900
+      },
+      "neutral_white_balance": {
+        "mean_deltaE00": 5.161156613434074,
+        "median_deltaE00": 4.75488335214528,
+        "p90_deltaE00": 8.491444346492994,
+        "count": 900
+      },
+      "per_light_matrix_oracle": {
+        "mean_deltaE00": 3.006352976052443,
+        "median_deltaE00": 2.3855347689442796,
+        "p90_deltaE00": 5.7209918807967055,
+        "count": 900
+      },
+      "skin_no_white_balance": {
+        "mean_deltaE00": 34.67545680551928,
+        "median_deltaE00": 34.67283001771962,
+        "p90_deltaE00": 34.75780218803093,
+        "count": 30
+      },
+      "skin_neutral_white_balance": {
+        "mean_deltaE00": 5.611602286430351,
+        "median_deltaE00": 5.645129340064516,
+        "p90_deltaE00": 5.84571196096733,
+        "count": 30
+      },
+      "skin_per_light_matrix_oracle": {
+        "mean_deltaE00": 4.589877291253282,
+        "median_deltaE00": 4.649329062038715,
+        "p90_deltaE00": 5.110300841939071,
+        "count": 30
+      }
+    },
+    "LED-V1": {
+      "no_white_balance": {
+        "mean_deltaE00": 34.83088587392835,
+        "median_deltaE00": 36.727413433387085,
+        "p90_deltaE00": 47.552037365568026,
+        "count": 900
+      },
+      "neutral_white_balance": {
+        "mean_deltaE00": 5.311414047234682,
+        "median_deltaE00": 4.784732222103322,
+        "p90_deltaE00": 9.662807217597077,
+        "count": 900
+      },
+      "per_light_matrix_oracle": {
+        "mean_deltaE00": 3.4690199439860634,
+        "median_deltaE00": 2.527793324174054,
+        "p90_deltaE00": 6.617651770276216,
+        "count": 900
+      },
+      "skin_no_white_balance": {
+        "mean_deltaE00": 35.19079388555131,
+        "median_deltaE00": 35.18743289486323,
+        "p90_deltaE00": 35.28173418940366,
+        "count": 30
+      },
+      "skin_neutral_white_balance": {
+        "mean_deltaE00": 3.23424538231815,
+        "median_deltaE00": 3.2796911219818528,
+        "p90_deltaE00": 3.462728264319157,
+        "count": 30
+      },
+      "skin_per_light_matrix_oracle": {
+        "mean_deltaE00": 5.998663607481005,
+        "median_deltaE00": 6.13841888655627,
+        "p90_deltaE00": 6.627889209314026,
+        "count": 30
+      }
+    },
+    "LED-V2": {
+      "no_white_balance": {
+        "mean_deltaE00": 32.53078991980599,
+        "median_deltaE00": 34.20570356736189,
+        "p90_deltaE00": 44.34549674648787,
+        "count": 900
+      },
+      "neutral_white_balance": {
+        "mean_deltaE00": 2.9601253098637033,
+        "median_deltaE00": 2.74448237767632,
+        "p90_deltaE00": 4.862994101900653,
+        "count": 900
+      },
+      "per_light_matrix_oracle": {
+        "mean_deltaE00": 2.4181563494478953,
+        "median_deltaE00": 1.8927624123196405,
+        "p90_deltaE00": 4.666257074313727,
+        "count": 900
+      },
+      "skin_no_white_balance": {
+        "mean_deltaE00": 35.38025651470207,
+        "median_deltaE00": 35.37407515083346,
+        "p90_deltaE00": 35.4357183610283,
+        "count": 30
+      },
+      "skin_neutral_white_balance": {
+        "mean_deltaE00": 3.046143962565526,
+        "median_deltaE00": 3.0900920301842896,
+        "p90_deltaE00": 3.2889805574236703,
+        "count": 30
+      },
+      "skin_per_light_matrix_oracle": {
+        "mean_deltaE00": 4.214217131349543,
+        "median_deltaE00": 4.29629812865007,
+        "p90_deltaE00": 4.631231422021809,
+        "count": 30
+      }
+    }
+  },
+  "limitations": [
+    "CIE test reflectances and one CIE Japanese-skin test sample are not a representative range of human skin spectra.",
+    "Ideal linear sensor responses omit ISP processing, tone curves, local enhancement, noise, exposure errors, lens shading, and real capture mismatch.",
+    "CIE LED profiles are standard reference spectra and not measured room fixtures in this project.",
+    "The iPhone response source documents a measured camera profile, but the upstream file has no explicit reuse license; it is not bundled or copied into the repository."
+  ]
+}
