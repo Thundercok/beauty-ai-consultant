@@ -42,7 +42,8 @@ const SHAPE_STYLE_DATABASE: Record<
     headlineVi: "Tỷ lệ vàng hài hòa, cằm thon tự nhiên",
     proportionSummaryVi:
       "Chiều dài mặt nhỉnh hơn bề rộng gò má vừa phải, trán và hàm thuôn đều nên hợp hầu hết kiểu gọng kính và phong cách trang điểm.",
-    eyebrowShapeVi: "Chân mày cong nhẹ tự nhiên theo đường xương mày, tránh kéo góc quá nhọn.",
+    eyebrowShapeVi:
+      "Chân mày gẩy sợi cong nhẹ tự nhiên theo đường xương mày, chuốt gel dựng sợi đầu mày và chọn màu nhạt hơn tóc 1 tông — tránh vẽ khung đóng hộp.",
     eyewearTopPicks: [
       {
         id: "wayfarer",
@@ -70,7 +71,8 @@ const SHAPE_STYLE_DATABASE: Record<
     headlineVi: "Đường nét mềm mại, má đầy trẻ trung",
     proportionSummaryVi:
       "Chiều dài và chiều rộng khuôn mặt khá gần nhau, góc hàm tròn mềm — ưu tiên đường nét góc cạnh nhẹ để tăng cảm giác thon dài.",
-    eyebrowShapeVi: "Chân mày có đỉnh góc nhẹ ở 2/3 đuôi mày để tạo chiều dọc và giúp mặt thon hơn.",
+    eyebrowShapeVi:
+      "Chân mày gẩy sợi tơi đầu mày, nâng đỉnh mềm nhẹ ở 2/3 đuôi để tạo chiều dọc giúp mặt thon hơn mà vẫn hiền trẻ trung.",
     eyewearTopPicks: [
       {
         id: "rectangle",
@@ -98,7 +100,8 @@ const SHAPE_STYLE_DATABASE: Record<
     headlineVi: "Xương hàm rõ nét, trán và hàm cân đối",
     proportionSummaryVi:
       "Trán, gò má và quai hàm có bề rộng gần bằng nhau với góc hàm rõ — ưu tiên đường cong mềm mại để cân bằng nét sắc sảo.",
-    eyebrowShapeVi: "Chân mày cong tròn mềm ở phần đỉnh, đuôi mảnh tự nhiên để làm dịu góc hàm.",
+    eyebrowShapeVi:
+      "Chân mày gẩy sợi cong tròn mềm ở phần đỉnh, chuốt gel dựng sợi nhạt đầu mày để làm dịu góc hàm thanh thoát.",
     eyewearTopPicks: [
       {
         id: "round",
@@ -126,7 +129,8 @@ const SHAPE_STYLE_DATABASE: Record<
     headlineVi: "Trán sáng thoáng, cằm V-line nhỏ gọn",
     proportionSummaryVi:
       "Vùng trán và thái dương rộng hơn phần hàm dưới, thuôn gọn về chóp cằm — ưu tiên thiết kế nhẹ ở phần trên và cân bằng nửa dưới.",
-    eyebrowShapeVi: "Chân mày cong thấp nhẹ nhàng, độ dày vừa phải để không làm trán rộng hơn.",
+    eyebrowShapeVi:
+      "Chân mày phẩy sợi cong thấp nhẹ nhàng, đầu mày tơi nhạt vừa phải để không làm phần trán trông rộng hơn.",
     eyewearTopPicks: [
       {
         id: "oval",
@@ -154,7 +158,8 @@ const SHAPE_STYLE_DATABASE: Record<
     headlineVi: "Khuôn mặt thanh dài, đường nét gọn gàng",
     proportionSummaryVi:
       "Chiều dài khuôn mặt nổi trội hơn bề ngang — ưu tiên các đường ngang và tròng kính có chiều sâu để cân bằng tỷ lệ dọc.",
-    eyebrowShapeVi: "Chân mày ngang nhẹ kiểu Hàn Quốc, hạn chế vẽ đỉnh quá cao để rút ngắn cảm giác mặt dài.",
+    eyebrowShapeVi:
+      "Chân mày ngang mềm gẩy sợi kiểu Hàn–Việt, chuốt gel dựng sợi nhẹ đầu mày và hạn chế đỉnh cao để rút ngắn cảm giác mặt dài.",
     eyewearTopPicks: [
       {
         id: "wayfarer",
