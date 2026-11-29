@@ -6,6 +6,7 @@ import {
   type FaceAlignmentReading,
   type LightingReading,
 } from "../lib/beauty/cameraAssistant";
+import { applyInlineCameraVideoGuards } from "../lib/beauty/cameraPlatform";
 import { FaceAlignmentGuideOverlay } from "./FaceAlignmentGuideOverlay";
 import { LightingAssistantOverlay } from "./LightingAssistantOverlay";
 
@@ -118,8 +119,8 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
           audio: false,
           video: {
             facingMode: { ideal: "user" },
-            width: { ideal: 960 },
-            height: { ideal: 1280 },
+            width: { ideal: 720 },
+            height: { ideal: 960 },
           },
         });
 
@@ -131,10 +132,26 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
         streamRef.current = stream;
         const video = videoRef.current;
         if (video) {
+          // Enforce inline-only playback BEFORE attaching stream so WebKit never launches fullscreen player
+          applyInlineCameraVideoGuards(video);
           video.srcObject = stream;
-          await video.play().catch(() => undefined);
+          if (video.readyState < 1) {
+            await new Promise<void>((resolve) => {
+              const onReady = () => {
+                video.removeEventListener("loadedmetadata", onReady);
+                resolve();
+              };
+              video.addEventListener("loadedmetadata", onReady, { once: true });
+              window.setTimeout(onReady, 800);
+            });
+          }
+          if (!cancelled) {
+            await video.play().catch(() => undefined);
+          }
         }
-        setCameraState("live");
+        if (!cancelled) {
+          setCameraState("live");
+        }
       } catch (err) {
         if (cancelled) return;
         const msg =
@@ -326,9 +343,15 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
             <video
               ref={videoRef}
               playsInline
+              webkit-playsinline="true"
               muted
               autoPlay
-              className={`absolute inset-0 w-full h-full object-cover ${
+              controls={false}
+              disablePictureInPicture
+              disableRemotePlayback
+              tabIndex={-1}
+              aria-hidden="true"
+              className={`pointer-events-none select-none absolute inset-0 w-full h-full object-cover ${
                 mirrored ? "-scale-x-100" : ""
               } ${cameraState === "live" ? "opacity-100" : "opacity-0"}`}
             />
