@@ -14,12 +14,37 @@
 | `data/product_database.csv` SHA-256 | `TBD` |
 | Confirmatory participant count `N` | `TBD` (pilot participants are excluded; see §4) |
 | Phone model(s) and camera (front/rear) | `TBD` |
-| Chart model and reference-data source | `TBD` |
+| Chart model and reference-data source | `TBD` (24 patches as L\*a\*b\* in [`phase3_chart_reference.csv`](../data/templates/phase3_chart_reference.csv) format) |
 | Light sources (make/model) per condition | `TBD` |
+| Pipeline runner path and commit | `experiments/phase3_run_pipeline.ts` with `experiments/phase3_image_tool.py` (tests: `experiments/test_phase3_runner.py`), commit `TBD` |
 | Analysis script path and commit | `experiments/phase3_analysis.py` (tests: `experiments/test_phase3_analysis.py`), commit `TBD` |
 | Date frozen | `TBD` |
 
 Choose `N` from a power calculation on the pilot's observed variance, or state that the study is descriptive and that the CI width is the result. Do not choose `N` after looking at confirmatory data.
+
+### 1.1 How to choose `N`
+
+`experiments/phase3_power.py` simulates whole studies with `experiments/phase3_synthetic.py` and runs the exact §9 primary test on each, counting how often the verdict is GO. The planted effect is the fraction of the light-induced colour shift that `planckian_grey_edge` removes relative to `none`.
+
+**Smallest effect worth detecting:** correction removes at least **15%** of the shift. Smaller improvements would not change what users are shown often enough to matter.
+
+Results with the generator's default noise model and two alternatives (400 simulated studies per cell, Monte Carlo SE ≤ 0.025; `experiments/runs/phase3_power/*.json`):
+
+| Noise model | False-GO rate (no effect), N ≥ 8 | False-GO rate, N ≤ 6 | Smallest N with P(GO) ≥ 0.8 at 15% removed | at 10% removed |
+|---|---|---|---|---|
+| Default (light shift 1.0, image noise 0.6) | 0.03–0.05 | 0.05–0.08 | 4 | 8 |
+| Phone auto-WB already removes half the shift | 0.03–0.05 | 0.06–0.08 | 16 | > 24 |
+| Twice the image noise | 0.03–0.05 | 0.04–0.09 | 8 | 16 |
+
+The percentile bootstrap gives too many false GOs with very few participants (nominal one-sided rate 2.5%), so **`N` is never below 10**, whatever the power says.
+
+**Rule:**
+1. After the pilot (§4), fit the generator's two noise parameters to it. Choose `--light-shift-scale` and `--image-noise-sd` so that the synthetic `none` arm's lipstick within-light repeatability and cross-light stability (auto WB) match the pilot's.
+2. Run `phase3_power.py` with those values.
+3. Set `N` to the smallest participant count with P(GO) ≥ 0.80 at 15% removed, and at least 10.
+4. Record the fitted parameters, the command and the resulting `N` in the table above before the first confirmatory capture.
+
+Until the pilot exists, **16** is the planning figure: it reaches 0.80 at 15% removed under all three noise models.
 
 ---
 
@@ -71,7 +96,7 @@ Pipeline arms are applied offline to the same submitted image, so arm comparison
 
 ## 4. Pilot before confirmation
 
-Run 2–3 pilot sessions with the full procedure. Use them only to check the rig, timing, file naming, chart detection, glare and clipping rates. **Exclude pilot data from the confirmatory analysis.** If the pilot forces a procedure change, update this document *before* filling §1.
+Run 2–3 pilot sessions with the full procedure. Use them only to check the rig, timing, file naming, chart detection, glare and clipping rates, and to fit the noise parameters that set `N` (§1.1). That fit uses only the `none` arm's repeatability and stability, never a comparison between arms. **Exclude pilot data from the confirmatory analysis.** If the pilot forces a procedure change, update this document *before* filling §1.
 
 ---
 
@@ -95,13 +120,15 @@ Per participant:
 3. For each light, in the participant's Latin-square order:
    1. Switch on, wait for the source to stabilise, measure SPD, CCT, Duv and lux at the face plane.
    2. Place the chart in the cheek plane, beside the face, with no glare and no shadow.
-   3. Capture 3 repeats with **auto WB**: save the processed JPEG/HEIC exactly as the app would receive it, plus RAW/DNG where available.
+   3. Capture 3 repeats with **auto WB**: save the processed JPEG exactly as the app would receive it, plus RAW/DNG where available. On iPhone set the camera format to *Most Compatible* (JPEG): Safari converts HEIC to JPEG when a photo is uploaded, so JPEG is what the app sees, and the runner does not read HEIC.
    4. Capture 3 repeats with **locked WB** at the fixed setting.
    5. Reposition participant and phone between repeats.
 4. Optional mixed-light condition last, with the same steps.
 5. Instrument readings again (3×), after photos, to bracket drift.
 
-File naming: `p3_<session>_<light>_<wb>_rep<nn>.<ext>` in `data/private/phase3/` (git-ignored). Record every capture in the [capture manifest template](../data/templates/exp04_capture_manifest.csv); use `illuminant_condition` for the light and `white_balance_locked` for the WB arm.
+File naming: `p3_<session>_<light>_<wb>_rep<nn>.<ext>` in `data/private/phase3/` (git-ignored). Record every capture in the [capture manifest template](../data/templates/exp04_capture_manifest.csv); use `illuminant_condition` for the light and `white_balance_locked` for the WB arm. `submitted_image_path` is relative to the manifest file.
+
+After the session, annotate the chart in every image in [`phase3_chart_annotations.csv`](../data/templates/phase3_chart_annotations.csv) format: the pixel centres of patches 1, 6, 24 and 19 (patch 1 is the top-left patch of the upright chart), in the image as displayed, with its EXIF rotation applied. The runner fits a perspective map through these four points, so a tilted or angled chart is fine. Annotation happens before any pipeline output exists, so it cannot be steered by the arms.
 
 ---
 
@@ -112,6 +139,24 @@ File naming: `p3_<session>_<light>_<wb>_rep<nn>.<ext>` in `data/private/phase3/`
 For every submitted image and each pipeline arm, run `runPortraitAnalysisPipeline` at the frozen commit with fixed options: `occasion = "daily"`, `texture = "combination"`, `catalogIlluminant = "D65"`, MediaPipe landmarks on. Record one row per (capture, arm) in [`data/templates/phase3_pipeline_outputs.csv`](../data/templates/phase3_pipeline_outputs.csv). Write each top-3 as product keys (`brand::product_name`) separated by `|`; order does not matter. Write outputs to `data/private/phase3/outputs/`.
 
 Mask the chart out of the image before running the pipeline arms (fill it with background colour), so the estimators cannot use it as a white reference. Keep an unmasked copy for building the reference.
+
+**Runner.** `experiments/phase3_run_pipeline.ts` does §7.1 and §7.2 for every capture in the manifest and writes the output CSV:
+
+```bash
+npx tsx experiments/phase3_run_pipeline.ts \
+  --manifest data/private/phase3/manifest.csv \
+  --charts data/private/phase3/chart_annotations.csv \
+  --chart-reference data/private/phase3/chart_reference.csv
+```
+
+It uses the app's own code for everything except two steps Node cannot do, which `experiments/phase3_image_tool.py` does in Python: decoding the image (EXIF rotation, embedded ICC profile converted to sRGB) and running the app's `face_landmarker.task` model with the app's options. The order matches the app: resize to 420 px wide (`imageElementToBuffer`), `enhancePortraitForLandmarks`, landmarks, `canonicalizeLandmarks`, `detectInitialFaceBox`, `runPortraitAnalysisPipeline`, `assessAnalysisValidity`. Chart patches are sampled at full resolution before the resize; the chart is then masked (patch grid plus 0.6 patch pitch on every side, filled with the median colour of a 0.6-pitch ring around it), so the arms and the reference start from the same masked image and differ only by the chart correction. When the gate rejects an arm, its top-3 columns are left blank, as the app withholds products; its colour measurements are still logged.
+
+Where the runner can differ from the app in a browser: MediaPipe runs natively instead of as WASM (same model file and options), the resize is an area average instead of the browser's unspecified high-quality filter, and ICC conversion uses LittleCMS instead of the browser's colour management. **Pilot check:** run the pilot images through the app in a browser and through the runner, and compare skin L\*a\*b\* and the lipstick top-3 for the `none` arm. If any skin ΔE00 exceeds 1.0 or any top-3 differs, find the cause before freezing §1.
+
+The `notes` column logs, per row: source size, whether an ICC profile was converted, masked pixel count, chart-fit patches and residual ΔE00 (mean and max), face detection outcome, validity verdict, the same two for the reference run, and `chart_mask_covers_landmarks` when the chart mask overlaps detected face landmarks. Two capture-level rules, fixed now because they apply to every arm alike:
+
+- A capture whose chart mask covers any face landmark is a failed capture: re-take it during the session if noticed, otherwise exclude it from every arm and report the count.
+- A patch is left out of the chart fit if any sampled pixel has a channel at or above 254 or at or below 2. With fewer than 12 usable patches the capture has no reference: its reference columns are blank, it drops out of H2 for every arm, and it still counts for H1.
 
 ### 7.2 Reference ranking
 

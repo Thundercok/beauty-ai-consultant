@@ -78,6 +78,8 @@ def generate(
     seed: int,
     rejection_rate: dict[str, float] | None = None,
     gate_error_threshold: dict[str, float] | None = None,
+    light_shift_scale: float = 1.0,
+    image_noise_sd: float = IMAGE_NOISE_SD,
 ) -> list[dict[str, str]]:
     """rejection_rate rejects at random per arm; gate_error_threshold rejects an arm's row when
     its observed position is further than the threshold from the truth (a gate that drops hard cases)."""
@@ -93,10 +95,10 @@ def generate(
             for wb, wb_gain in WB_GAIN.items():
                 for rep in range(1, REPEATS + 1):
                     capture_id = f"p3_{pid}_{light}_{wb}_rep{rep:02d}"
-                    image_noise = rng.gauss(0, IMAGE_NOISE_SD)
+                    image_noise = rng.gauss(0, image_noise_sd)
                     reference = u + rng.gauss(0, REFERENCE_NOISE_SD)
                     for arm, gain in scenario.arm_gain.items():
-                        observed = u + shift * wb_gain * gain + image_noise + rng.gauss(0, ARM_NOISE_SD)
+                        observed = u + shift * light_shift_scale * wb_gain * gain + image_noise + rng.gauss(0, ARM_NOISE_SD)
                         observed += scenario.collapse.get(arm, 0.0) * (middle - observed)
                         rejected = rng.random() < rejection_rate.get(arm, 0.0) or abs(observed - u) > gate_error_threshold.get(
                             arm, float("inf")
