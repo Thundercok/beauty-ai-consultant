@@ -25,6 +25,7 @@ import random
 import statistics
 import sys
 from collections import Counter, defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from itertools import combinations, product
 from pathlib import Path
@@ -65,6 +66,11 @@ class Capture:
     season: str
     top3: dict[str, frozenset[str]] = field(hash=False)
     ref_top3: dict[str, frozenset[str]] = field(hash=False)
+    # Protocol §7.1: the chart mask covered face landmarks, so the capture is excluded from every arm.
+    failed: bool = False
+
+
+FAILED_CAPTURE_NOTE = "chart_mask_covers_landmarks="
 
 
 def parse_top3(raw: str | None) -> frozenset[str]:
@@ -83,35 +89,41 @@ def load_captures(path: Path) -> list[Capture]:
         missing = [c for c in REQUIRED_COLUMNS if c not in (reader.fieldnames or [])]
         if missing:
             raise ValueError(f"{path}: missing columns {missing}")
-        captures: list[Capture] = []
-        for line_no, row in enumerate(reader, start=2):
-            if not (row.get("capture_id") or "").strip():
+        return captures_from_rows(reader)
+
+
+def captures_from_rows(rows: Iterable[dict[str, str]]) -> list[Capture]:
+    """Parses and validates rows shaped like phase3_pipeline_outputs.csv."""
+    captures: list[Capture] = []
+    for line_no, row in enumerate(rows, start=2):
+        if not (row.get("capture_id") or "").strip():
+            continue
+        light = row["illuminant_condition"].strip()
+        wb = row["wb_arm"].strip()
+        arm = row["pipeline_arm"].strip()
+        if light not in LIGHTS:
+            # Mixed light is an optional secondary condition; it never enters cross-light pairs.
+            if light.lower().startswith("mixed"):
                 continue
-            light = row["illuminant_condition"].strip()
-            wb = row["wb_arm"].strip()
-            arm = row["pipeline_arm"].strip()
-            if light not in LIGHTS:
-                # Mixed light is an optional secondary condition; it never enters cross-light pairs.
-                if light.lower().startswith("mixed"):
-                    continue
-                raise ValueError(f"line {line_no}: unknown illuminant_condition {light!r}")
-            if wb not in WB_ARMS:
-                raise ValueError(f"line {line_no}: unknown wb_arm {wb!r}")
-            if arm not in PIPELINE_ARMS:
-                raise ValueError(f"line {line_no}: unknown pipeline_arm {arm!r}")
-            captures.append(
-                Capture(
-                    capture_id=row["capture_id"].strip(),
-                    participant_id=row["participant_id"].strip(),
-                    light=light,
-                    wb_arm=wb,
-                    pipeline_arm=arm,
-                    rejected=parse_bool(row["rejected_by_validity_gate"]),
-                    season=(row.get("season") or "").strip(),
-                    top3={p: parse_top3(row.get(f"{p}_top3")) for p in PRODUCT_TYPES},
-                    ref_top3={p: parse_top3(row.get(f"{p}_ref_top3")) for p in PRODUCT_TYPES},
-                )
+            raise ValueError(f"line {line_no}: unknown illuminant_condition {light!r}")
+        if wb not in WB_ARMS:
+            raise ValueError(f"line {line_no}: unknown wb_arm {wb!r}")
+        if arm not in PIPELINE_ARMS:
+            raise ValueError(f"line {line_no}: unknown pipeline_arm {arm!r}")
+        captures.append(
+            Capture(
+                capture_id=row["capture_id"].strip(),
+                participant_id=row["participant_id"].strip(),
+                light=light,
+                wb_arm=wb,
+                pipeline_arm=arm,
+                rejected=parse_bool(row["rejected_by_validity_gate"]),
+                season=(row.get("season") or "").strip(),
+                top3={p: parse_top3(row.get(f"{p}_top3")) for p in PRODUCT_TYPES},
+                ref_top3={p: parse_top3(row.get(f"{p}_ref_top3")) for p in PRODUCT_TYPES},
+                failed=FAILED_CAPTURE_NOTE in (row.get("notes") or ""),
             )
+        )
     seen: set[tuple[str, str]] = set()
     for c in captures:
         key = (c.capture_id, c.pipeline_arm)
@@ -313,6 +325,9 @@ def summarise_arms(captures: list[Capture]) -> dict[str, dict[str, float | None]
 def analyse(
     captures: list[Capture], resamples: int = BOOTSTRAP_RESAMPLES, seed: int = BOOTSTRAP_SEED
 ) -> dict[str, object]:
+    failed_ids = {c.capture_id for c in captures if c.failed}
+    captures = [c for c in captures if not c.failed]
+
     def primary_test(policy: str) -> dict[str, object]:
         policy_used = apply_rejection_policy(captures, policy)
         h1 = paired_effect(policy_used, PRIMARY_WB, PRIMARY_PRODUCT, "stability", resamples, seed)
@@ -340,6 +355,7 @@ def analyse(
         "h2_agreement": primary["h2_agreement"],
         "rejection_sensitivity": sensitivity,
         "bootstrap": {"resamples": resamples, "seed": seed, "ci_level": CI_LEVEL},
+        "failed_captures_excluded": len(failed_ids),
         "captures_in": len({c.capture_id for c in captures}),
         "captures_used": len({c.capture_id for c in used}),
         "coverage": coverage(captures),
