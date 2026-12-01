@@ -16,7 +16,7 @@
 | Phone model(s) and camera (front/rear) | `TBD` |
 | Chart model and reference-data source | `TBD` |
 | Light sources (make/model) per condition | `TBD` |
-| Analysis script path and commit | `TBD` |
+| Analysis script path and commit | `experiments/phase3_analysis.py` (tests: `experiments/test_phase3_analysis.py`), commit `TBD` |
 | Date frozen | `TBD` |
 
 Choose `N` from a power calculation on the pilot's observed variance, or state that the study is descriptive and that the CI width is the result. Do not choose `N` after looking at confirmatory data.
@@ -48,7 +48,7 @@ This makes H1 an **end-to-end** test: light → white balance → skin Lab → s
 
 **Blush is secondary** (same call with `productType: "blush"` and `report.blendedTargets.blush`, no lip base).
 
-**Foundation is excluded from the decision.** Every foundation shade in the catalog is in the "Very Light" ITA band (53 shades; L\* 80.1–93.2; lowest ITA° 59.4; none Intermediate, Tan, Brown or Dark; measured 2026-12-01 from `data/product_database.csv`). Participants with medium or deeper skin would be matched to the same darkest-available shades under every light, which scores as perfect stability while being wrong. Report foundation descriptively only, flagged with this coverage gap, until the catalog covers medium to deep shades with sourced swatches.
+**Foundation is excluded from the decision.** When this protocol was written, every foundation shade in the catalog was in the "Very Light" ITA band (53 shades; lowest ITA° 59.4), so medium and deeper participants would have been matched to the same darkest shades under every light: perfect stability while being wrong. Commit `ce29d08` added 153 Light-to-Dark shades, but their colours are retailer swatch-photo values, not measurements (`data/product_database_notes.md`). Report foundation descriptively only, with that provenance stated.
 
 ---
 
@@ -109,7 +109,7 @@ File naming: `p3_<session>_<light>_<wb>_rep<nn>.<ext>` in `data/private/phase3/`
 
 ### 7.1 Frozen run
 
-For every submitted image and each pipeline arm, run `runPortraitAnalysisPipeline` at the frozen commit with fixed options: `occasion = "daily"`, `texture = "combination"`, `catalogIlluminant = "D65"`, MediaPipe landmarks on. Record one row per (capture, arm) in [`data/templates/phase3_pipeline_outputs.csv`](../data/templates/phase3_pipeline_outputs.csv). Write outputs to `data/private/phase3/outputs/`.
+For every submitted image and each pipeline arm, run `runPortraitAnalysisPipeline` at the frozen commit with fixed options: `occasion = "daily"`, `texture = "combination"`, `catalogIlluminant = "D65"`, MediaPipe landmarks on. Record one row per (capture, arm) in [`data/templates/phase3_pipeline_outputs.csv`](../data/templates/phase3_pipeline_outputs.csv). Write each top-3 as product keys (`brand::product_name`) separated by `|`; order does not matter. Write outputs to `data/private/phase3/outputs/`.
 
 Mask the chart out of the image before running the pipeline arms (fill it with background colour), so the estimators cannot use it as a white reference. Keep an unmasked copy for building the reference.
 
@@ -130,7 +130,7 @@ If instrument readings exist, also report ΔE00 between the chart-calibrated ski
 
 | Metric | Definition | Role |
 |---|---|---|
-| Cross-light stability | Per participant, WB arm and pipeline arm: mean Jaccard of lipstick top-3 sets over the three light pairs (repeat-averaged) | **Primary (H1)** |
+| Cross-light stability | Per participant, WB arm and pipeline arm: mean Jaccard of lipstick top-3 sets over the three light pairs, each pair averaged over all 3×3 cross-light capture pairs | **Primary (H1)** |
 | Reference agreement | Per capture: Jaccard of pipeline lipstick top-3 vs reference top-3, averaged per participant | **Co-primary (H2)** |
 | Skin ΔE00 | Pipeline skin Lab vs chart-calibrated skin Lab | Secondary |
 | Lip-base ΔE00 | Pipeline `lipBaseLab` vs the reference run's `lipBaseLab` | Secondary |
@@ -138,7 +138,7 @@ If instrument readings exist, also report ΔE00 between the chart-calibrated ski
 | Within-light repeatability | Jaccard across the 3 repeats in one light | Secondary (noise floor) |
 | Season flip rate | Share of light pairs where the season label changes | Secondary |
 | Coverage | Valid skin pixel count; share of captures rejected by validity gates | Secondary (an arm that rejects more images must not look better by dropping hard cases) |
-| Constant recommender | Stability and agreement of a fixed top-3 (the reference top-3 of the median participant) | Scale anchor |
+| Constant recommender | Stability and agreement of a fixed top-3 (the most common reference top-3 across captures) | Scale anchor |
 
 Report blush with the same metrics as a secondary outcome, and foundation descriptively with the §2 coverage flag.
 
@@ -161,7 +161,9 @@ The former "Vietnamese beauty ideal" transform, which lightened measured skin be
 
 - Unit of analysis: participant. Captures are nested in participants.
 - Effect: paired difference `planckian_grey_edge − none` in each primary metric, under the **auto WB** arm.
-- Uncertainty: participant-level cluster bootstrap, 10,000 resamples, 95% percentile CI.
+- Uncertainty: participant-level cluster bootstrap, 10,000 resamples, 95% percentile CI, fixed seed (`20261201`).
+- Rejected captures: **complete case** for the decision. A capture enters the metrics only if every pipeline arm has a row for it and no arm's validity gate rejected it, so all arms are compared on the same images. Two sensitivity analyses are reported but do not enter the decision: *available case* (drop only the rejected arm's row) and *rejected as miss* (a rejected row scores zero overlap). Rejection rate per arm is reported from all captures. Reason: on synthetic data with no real effect, a corrected arm whose gate drops only its worst 12% of captures makes available case report a false GO; complete case does not (`experiments/test_phase3_analysis.py`).
+- Fewer than 2 participants with usable data in both arms gives no verdict (`INCOMPLETE`), not KILL.
 - Primary product type: lipstick (§2). Locked-WB, mixed-light, `planckian_sog`, blush, foundation and the §8 secondary analyses are reported but do not enter the decision.
 
 **Decision rule** (matches `ANTIAGREE.md`, with the H2 guard added in its 2026-12-01 amendment):
@@ -192,5 +194,5 @@ Report every arm, product type and confound analysis regardless of outcome, with
 - A chart-calibrated reference is better than no reference, but it is not a spectrophotometer reading of skin. §7.2 reports how close the two are.
 - Rank stability among catalog SKUs depends on catalog density: if neighbouring lipstick shades, after Kubelka–Munk blending over a participant's lip base, are under ~1 ΔE00 apart, small colour errors flip ranks regardless of correction. Report each participant's nearest-neighbour ΔE00 distribution of rendered lipstick shades alongside the results.
 - Lip colour has no instrument reference, so H2 for lipstick rests on chart calibration alone.
-- Lipstick results do not transfer to foundation: the catalog cannot currently recommend foundation for medium or deep skin (§2).
+- Lipstick results do not transfer to foundation: the medium-to-deep foundation shades are swatch-photo colours, not measurements (§2).
 - No claim about population performance, Vietnamese users in general, or wear-test satisfaction follows from this study.
