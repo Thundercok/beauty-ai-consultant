@@ -57,3 +57,18 @@ jobs:
           name: beauty-ai-dist-${{ github.sha }}
           path: dist
           retention-days: 7
+
+  phase3-analysis:
+    name: Phase 3 Analysis Tests (Python)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      # The analysis and synthetic-data scripts use only the standard library, so the runner's
+      # preinstalled python3 is enough. test_phase3_runner.py needs MediaPipe and skips here.
+      - name: Phase 3 analysis, policy and planted-answer tests
+        run: |
+          python3 --version
+          python3 -I -m unittest discover -s experiments -p "test_phase3_*.py" -v

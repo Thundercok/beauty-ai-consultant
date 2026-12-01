@@ -16,5 +16,5 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "server.ts", "server.test.ts", "scripts"]
+  "include": ["src", "server.ts", "server.test.ts", "scripts", "experiments/phase3_run_pipeline.ts"]
 }
