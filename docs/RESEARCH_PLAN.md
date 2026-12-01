@@ -36,4 +36,5 @@ Our goal is to design and verify a **physically grounded, deterministic optical 
 - **Estimator benchmark:** Current Shades-of-Gray and Grey-Edge implementations were compared in the linear spectral patch simulator. Grey-Edge + Planckian projection performed best on average among the app's estimators, with meaningful per-source variation and a D65 overcorrection case; see the [benchmark results and limits](RESEARCH_CONTINUATION_2026-11.md).
 
 ### Phase 3 — End-to-End Cosmetic Matching Validation
+- **Protocol:** [Phase 3 capture protocol](PHASE3_CAPTURE_PROTOCOL.md) — pre-registration block, light/white-balance design, reference ranking and GO/KILL rule.
 - Verify whether improved D65 skin & lip recovery stabilizes top-3 K-beauty SKU recommendations ($\Delta E_{00}$ rank stability / Jaccard overlap across 2700K, 4000K, 6500K).

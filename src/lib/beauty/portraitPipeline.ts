@@ -1,4 +1,4 @@
-import { hexToLab, labToRgb, linearChannelToSrgb, rgbToHex, rgbToLab, srgbChannelToLinear } from "./bradfordCat";
+import { linearChannelToSrgb, rgbToHex, rgbToLab, srgbChannelToLinear } from "./bradfordCat";
 import { extractRelativeChromophoresSrgb } from "./chromophores";
 import {
   applyBradfordWhiteBalance,
@@ -43,232 +43,9 @@ import type {
   PipelineDeterminismMetadata,
   RelightingExperimentReport,
   SkinTextureType,
-  VnBeautyLabTransform,
   WhiteBalanceDiagnostics,
   WhiteBalanceMethod,
 } from "./types";
-
-export interface VnBeautyLabTransformOptions {
-  /** Upper lightness shoulder ceiling (prevents blowing out already very fair skin). */
-  lightnessCeiling: number;
-  /** Maximum lightness lift (+ΔL*) for medium/dull complexions (~0.5 cushion shade brighter). */
-  maxLightnessLift: number;
-  /** Strength of perceptual de-yellowing reduction along the b* axis. */
-  deYellowStrength: number;
-  /** Target chroma (C*ab) lift ratio to preserve vibrant, fresh vitality instead of washed-out pale skin. */
-  chromaBoostRatio: number;
-  /** Maximum rosy a* lift to counter sallow cast without looking flushed or artificial. */
-  maxRosyLift: number;
-}
-
-export const VN_BEAUTY_LAB_TRANSFORM_DEFAULTS: Readonly<VnBeautyLabTransformOptions> = {
-  lightnessCeiling: 90.0,
-  maxLightnessLift: 4.6,
-  deYellowStrength: 0.28,
-  chromaBoostRatio: 0.045,
-  maxRosyLift: 4.8,
-};
-
-function clampUnit(value: number): number {
-  return Math.min(1, Math.max(0, value));
-}
-
-function roundTo(value: number, decimals = 2): number {
-  const factor = 10 ** decimals;
-  const rounded = Math.round(value * factor) / factor;
-  return Object.is(rounded, -0) ? 0 : rounded;
-}
-
-/**
- * Checks if a CIELAB coordinate falls cleanly inside the sRGB cube without channel clipping.
- * Pulls chroma radially toward the neutral axis if needed so `adjustedLab` and `adjustedHex`
- * remain strictly self-consistent inside sRGB gamut.
- */
-function ensureInSrgbGamutLab(
-  lab: [number, number, number]
-): { lab: [number, number, number]; rgb: [number, number, number]; clamped: boolean } {
-  const [L, a, b] = lab;
-  const testRgb = labToRgb([L, a, b]);
-  const isClipped = (rgb: [number, number, number]) =>
-    rgb[0] <= 0.5 || rgb[0] >= 254.5 || rgb[1] <= 0.5 || rgb[1] >= 254.5 || rgb[2] <= 0.5 || rgb[2] >= 254.5;
-
-  if (!isClipped(testRgb)) {
-    return { lab: [L, a, b], rgb: testRgb, clamped: false };
-  }
-
-  let lo = 0;
-  let hi = 1;
-  let bestRgb = testRgb;
-  let bestLab: [number, number, number] = [L, a, b];
-  for (let iter = 0; iter < 12; iter++) {
-    const mid = (lo + hi) * 0.5;
-    const candidate: [number, number, number] = [L, a * mid, b * mid];
-    const rgb = labToRgb(candidate);
-    if (isClipped(rgb)) {
-      hi = mid;
-    } else {
-      lo = mid;
-      bestRgb = rgb;
-      bestLab = candidate;
-    }
-  }
-  return { lab: bestLab, rgb: bestRgb, clamped: true };
-}
-
-/**
- * Vietnamese Beauty Ideal CIELAB Color-Space Transformation (`vn_luminous_fresh_v1`).
- *
- * Grounded in East/Southeast Asian preferred facial skin colorimetry in CIELAB:
- * - Lightness (`L*`): applies a highlight-safe shoulder lift (`+ΔL*`) that brightens medium and
- *   dull complexions (~0.5 tone radiant lift) while tapering smoothly near high `L*` to avoid
- *   chalky/blown-out highlights on very fair skin.
- * - Yellow-blue balance (`b*`): uses the perceptual skin sallowness model (`S = 0.42·b* − 0.20·L*`)
- *   to attenuate excess sallow yellow cast (`−Δb*`) while preserving a natural warm-undertone floor
- *   so warm Vietnamese skin never turns grey or ashy.
- * - Saturation & vitality (`C*ab` & `a*`): lifts rosy hemoglobin freshness (`+Δa*`) and chroma
- *   (`C*ab`) so de-yellowing produces clear, luminous, higher-saturation radiance ("sáng hồng tươi")
- *   rather than washed-out desaturation, clamped strictly inside the sRGB gamut.
- */
-export function transformSkinLabToVnBeautyIdeal(
-  rawSkinLab: [number, number, number],
-  overrides?: Partial<VnBeautyLabTransformOptions>
-): VnBeautyLabTransform {
-  const cfg: VnBeautyLabTransformOptions = {
-    ...VN_BEAUTY_LAB_TRANSFORM_DEFAULTS,
-    ...overrides,
-  };
-
-  const rawL = Math.min(98, Math.max(10, Number.isFinite(rawSkinLab[0]) ? rawSkinLab[0] : 64));
-  const rawA = Number.isFinite(rawSkinLab[1]) ? rawSkinLab[1] : 10;
-  const rawB = Number.isFinite(rawSkinLab[2]) ? rawSkinLab[2] : 18;
-
-  const rawChroma = Math.hypot(rawA, rawB);
-  const rawHueDeg = (Math.atan2(rawB, Math.max(rawA, 1e-5)) * 180) / Math.PI;
-  const rawItaDeg = (Math.atan((rawL - 50) / (rawB + 1e-5)) * 180) / Math.PI;
-  const sallownessBefore = 0.42 * rawB - 0.2 * rawL;
-
-  // 1) Highlight-safe lightness brightening (+ΔL*)
-  const headroom = clampUnit((cfg.lightnessCeiling - rawL) / Math.max(12, cfg.lightnessCeiling - 42));
-  const desiredDeltaL =
-    rawL >= cfg.lightnessCeiling
-      ? 0
-      : Math.min(cfg.maxLightnessLift, Math.max(0.45 * headroom, cfg.maxLightnessLift * Math.pow(headroom, 0.72)));
-  const targetL = Math.min(cfg.lightnessCeiling, rawL + desiredDeltaL);
-
-  // 2) CIELCh polar de-yellowing (counterclockwise hue rotation -Δh_ab) & saturation lift (+ΔC*ab)
-  // Rotating excess yellow hue (> 44°) slightly toward rosy-peach vitality reduces b* (yellowness)
-  // while lifting a* (freshness) and preserving/increasing perceptual saturation C*ab.
-  const sallowExcess = Math.max(0, rawB - 10.5) + 0.16 * Math.max(0, 68 - rawL);
-  const yellowHueExcess = Math.max(0, rawHueDeg - 44);
-  const maxHueShiftDeg = 11.5;
-  const hueShiftDeg =
-    rawB > 11.5
-      ? Math.min(maxHueShiftDeg, Math.max(3.5, yellowHueExcess * 0.42 + sallowExcess * cfg.deYellowStrength * 0.85))
-      : rawB > 8.5
-        ? Math.min(4.0, (rawB - 8.5) * 0.9)
-        : 0;
-  // Keep warm skin warm (never rotate below a natural 36° warm-rosy floor)
-  const targetHueDeg = Math.max(Math.min(rawHueDeg, 36), rawHueDeg - hueShiftDeg);
-
-  // Controlled chroma boost aligned with higher-saturation Vietnamese beauty ideals
-  const chromaScale =
-    rawChroma < 28
-      ? cfg.chromaBoostRatio
-      : cfg.chromaBoostRatio * clampUnit((40 - rawChroma) / 12);
-  const targetChroma = Math.max(rawChroma * (1 + Math.max(0.03, chromaScale)), rawChroma + 0.45);
-
-  const targetHueRad = (targetHueDeg * Math.PI) / 180;
-  let targetA = targetChroma * Math.cos(targetHueRad);
-  let targetB = targetChroma * Math.sin(targetHueRad);
-
-  // Guard rosy lift ceiling & warm b* floor so transformation remains realistic across all complexions
-  const maxAllowedA = rawA + Math.max(cfg.maxRosyLift, 4.6);
-  if (targetA > maxAllowedA) {
-    targetA = maxAllowedA;
-    targetB = Math.sqrt(Math.max(0, targetChroma * targetChroma - targetA * targetA));
-  }
-  if (rawB > 11.5) {
-    const minWarmFloorB = Math.max(8.5, rawB * 0.78);
-    targetB = Math.max(minWarmFloorB, Math.min(rawB - 0.65, targetB));
-    // Re-ensure chroma is preserved after warm floor clamp
-    const currentC = Math.hypot(targetA, targetB);
-    if (currentC < targetChroma && targetA < maxAllowedA) {
-      targetA = Math.min(
-        maxAllowedA,
-        Math.sqrt(Math.max(0, targetChroma * targetChroma - targetB * targetB))
-      );
-    }
-  }
-
-  // Verify sRGB gamut consistency
-  const inGamut = ensureInSrgbGamutLab([targetL, targetA, targetB]);
-  const [adjL, adjA, adjB] = inGamut.lab;
-
-  const adjustedChroma = Math.hypot(adjA, adjB);
-  const adjustedHueDeg = (Math.atan2(adjB, Math.max(adjA, 1e-5)) * 180) / Math.PI;
-  const adjustedItaDeg = (Math.atan((adjL - 50) / (adjB + 1e-5)) * 180) / Math.PI;
-  const sallownessAfter = 0.42 * adjB - 0.2 * adjL;
-
-  // Positive percentage whenever perceived sallowness moves closer to clear/radiant skin
-  const sallowShift = sallownessBefore - sallownessAfter;
-  const sallowDenominator = Math.max(3.5, Math.abs(sallownessBefore) + 4.0);
-  const sallowReductionPct = Math.min(60, Math.max(0, (sallowShift / sallowDenominator) * 100));
-
-  return {
-    rawLab: [roundTo(rawL), roundTo(rawA), roundTo(rawB)],
-    adjustedLab: [roundTo(adjL), roundTo(adjA), roundTo(adjB)],
-    rawHex: rgbToHex(labToRgb([rawL, rawA, rawB])),
-    adjustedHex: rgbToHex(inGamut.rgb),
-    rawChroma: roundTo(rawChroma),
-    adjustedChroma: roundTo(adjustedChroma),
-    rawHueDeg: roundTo(rawHueDeg),
-    adjustedHueDeg: roundTo(adjustedHueDeg),
-    rawItaDeg: roundTo(rawItaDeg),
-    adjustedItaDeg: roundTo(adjustedItaDeg),
-    deltaL: roundTo(adjL - rawL),
-    deltaA: roundTo(adjA - rawA),
-    deltaB: roundTo(adjB - rawB),
-    deltaChroma: roundTo(adjustedChroma - rawChroma),
-    sallownessBefore: roundTo(sallownessBefore),
-    sallownessAfter: roundTo(sallownessAfter),
-    sallowReductionPct: roundTo(sallowReductionPct, 1),
-    gamutClamped: inGamut.clamped,
-    profileId: "vn_luminous_fresh_v1",
-  };
-}
-
-/**
- * Calibrates seasonal lip and blush target colors slightly in CIELAB using the skin's
- * Vietnamese beauty transformation (brighter clarity + fresher chroma, gently reducing muddy
- * yellow cast on lip/blush targets) so matched cosmetics align with Vietnamese beauty standards
- * while preserving the user's true undertone and season harmony.
- */
-export function calibrateTargetsForVnBeautyIdeal(
-  rawTargets: { lip: string; blush: string; eyeshadow: string },
-  vnTransform: VnBeautyLabTransform
-): { lip: string; blush: string; eyeshadow: string } {
-  const adjustSwatch = (
-    hex: string,
-    lScale: number,
-    bScale: number,
-    chromaBoost: number
-  ): string => {
-    const [L, a, b] = hexToLab(hex);
-    const c = Math.hypot(a, b);
-    const newL = Math.min(88, Math.max(24, L + vnTransform.deltaL * lScale));
-    const newB = b + vnTransform.deltaB * bScale;
-    const scaleA = c > 1 ? (1 + chromaBoost) : 1;
-    const newA = a * scaleA;
-    const inGamut = ensureInSrgbGamutLab([newL, newA, newB]);
-    return rgbToHex(inGamut.rgb);
-  };
-
-  return {
-    lip: adjustSwatch(rawTargets.lip, 0.22, 0.18, 0.055),
-    blush: adjustSwatch(rawTargets.blush, 0.35, 0.25, 0.05),
-    eyeshadow: adjustSwatch(rawTargets.eyeshadow, 0.18, 0.15, 0.02),
-  };
-}
 
 function rgbToHsvOpenCv(r: number, g: number, b: number): [number, number, number] {
   const max = Math.max(r, g, b);
@@ -932,7 +709,7 @@ export function runPortraitAnalysisPipeline(
     }),
   };
 
-  const baseSkinMetrics = buildSkinMetrics(
+  const skinMetrics = buildSkinMetrics(
     skinSample.skinL,
     skinSample.skinA,
     skinSample.skinB,
@@ -943,15 +720,6 @@ export function runPortraitAnalysisPipeline(
       ? "mediapipe_468_face_hull_hsv_trimmed_mean"
       : "fallback_oval_hsv_trimmed_mean"
   );
-  const vnBeautyTransform = transformSkinLabToVnBeautyIdeal([
-    skinSample.skinL,
-    skinSample.skinA,
-    skinSample.skinB,
-  ]);
-  const skinMetrics = {
-    ...baseSkinMetrics,
-    vnBeautyTransform,
-  };
 
   const n = width * height;
   const innerL: number[] = [];
@@ -1050,8 +818,7 @@ export function runPortraitAnalysisPipeline(
     skinSample.skinB,
     wbDiagnostics.estimatedCctK
   );
-  const rawBlendedTargets = blendTargetColorsLab(season.probabilities);
-  const blendedTargets = calibrateTargetsForVnBeautyIdeal(rawBlendedTargets, vnBeautyTransform);
+  const blendedTargets = blendTargetColorsLab(season.probabilities);
   const advice = resolveGlowupProfile(
     faceShape.primary,
     season.season,
@@ -1071,7 +838,6 @@ export function runPortraitAnalysisPipeline(
           skinMetrics.ITA_deg,
           skinMetrics.sampleCount,
         ],
-        vnTransform: vnBeautyTransform.adjustedLab,
         lip: [lipMetrics.lipBaseHex, lipMetrics.lipBorderL, lipMetrics.hasDarkLipBorder],
         faceShape: faceShape.primary,
         season: [

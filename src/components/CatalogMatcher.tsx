@@ -212,17 +212,6 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
 
   const skinHex = useMemo(() => {
     if (!skinMetrics) return "#E6C7B5";
-    const vnT = skinMetrics.vnBeautyTransform;
-    if (vnT) {
-      // Blend 50% toward the Vietnamese luminous-fresh CIELAB target (~0.5 tone brightening,
-      // gentle de-yellowing) for natural humid-weather cushion/foundation shade matching.
-      const blendedLab: [number, number, number] = [
-        skinMetrics.L_star + vnT.deltaL * 0.5,
-        skinMetrics.a_star + vnT.deltaA * 0.5,
-        skinMetrics.b_star + vnT.deltaB * 0.5,
-      ];
-      return rgbToHex(labToRgb(blendedLab));
-    }
     return rgbToHex(labToRgb([skinMetrics.L_star, skinMetrics.a_star, skinMetrics.b_star]));
   }, [skinMetrics]);
 
