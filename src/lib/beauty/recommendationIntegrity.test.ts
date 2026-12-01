@@ -145,11 +145,11 @@ test("bundled product_database.csv passes strict catalog validation with zero in
   const products = parseProductCatalogCsv(raw);
   const summary = validateCatalog(products);
 
-  assert.equal(summary.totalRecords, 312);
+  assert.equal(summary.totalRecords, 465);
   assert.equal(summary.errorCount, 0);
   assert.equal(summary.invalidHexIds.length, 0);
   assert.equal(summary.duplicateKeys.length, 0);
-  assert.equal(summary.validForColorMatchCount, 312);
+  assert.equal(summary.validForColorMatchCount, 465);
 
   const brands = new Set(products.map((p) => p.brand));
   for (const expectedBrand of ["Fwee", "Laka", "Hince", "Dasique", "Joocyee", "Flower Knows", "TirTir"]) {

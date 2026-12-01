@@ -26,7 +26,7 @@
 **Beauty AI Consultant** is a guest-first, local-first beauty analysis and cosmetic color matching app built to run **100% statically in the browser** with **zero backend requirement in production**, **zero login/account wall**, and **zero paid external services**.
 
 - **Privacy by Architecture:** All face detection (MediaPipe 478-point Face Landmarker WASM), lighting correction (Planckian Grey-Edge + Bradford chromatic adaptation), CIELAB skin/lip sampling, chromophore decomposition, and Kubelka–Munk virtual makeup run strictly on-device. User portraits never leave the browser.
-- **Guest-First, No Forced Demo:** On first visit, the app opens with a skippable 3-step onboarding & privacy guide and a clean empty state (no preloaded demo portrait pretending to be the user's face). Users can immediately upload a photo, open the live camera with real-time lighting feedback, browse all 217 catalog products in guest mode, or explicitly opt into clearly labeled **Demo Mode** sample portraits.
+- **Guest-First, No Forced Demo:** On first visit, the app opens with a skippable 3-step onboarding & privacy guide and a clean empty state (no preloaded demo portrait pretending to be the user's face). Users can immediately upload a photo, open the live camera with real-time lighting feedback, browse all 465 catalog products in guest mode, or explicitly opt into clearly labeled **Demo Mode** sample portraits.
 - **Local-First Personalization (IndexedDB):** Analysis summaries (compact colorimetry metrics only — never raw portrait images), saved palettes, saved products, and preferences are stored locally in browser IndexedDB (`beauty_ai_local_profile`) with `localStorage`/memory fallbacks, individual deletion, and two-step confirmed "Clear all data". Local data stays on the current browser and does not sync across devices.
 - **Installable PWA & Offline Support:** Configured with `vite-plugin-pwa`, Web App Manifest (with `BASE_PATH`-safe paths for GitHub Pages), app icons (`192`, `512`, `maskable`, `180` Apple touch icon), in-app install button + iOS Safari Add-to-Home-Screen guide, offline banner, and on-demand caching of MediaPipe assets.
 
@@ -71,7 +71,7 @@ beauty-ai-consultant/
 │   ├── apple-touch-icon.png       # iOS Safari home screen icon (180x180)
 │   └── mediapipe/                 # face_landmarker.task (+ WASM copied at build time)
 ├── data/
-│   ├── product_database.csv       # 217 curated K-beauty and eyewear SKUs (bundled statically)
+│   ├── product_database.csv       # 465 curated cosmetics SKUs (bundled statically)
 │   └── sample_face.jpg
 ├── src/
 │   ├── App.tsx                    # 5-tab shell, guest-first flow, IndexedDB wiring, lazy tabs
