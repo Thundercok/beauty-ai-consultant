@@ -39,3 +39,9 @@ outputs/
 data/private/
 data/raw_portraits/
 experiments/runs/*/raw_outputs.jsonl
+
+# Large training checkpoints, duplicate MediaPipe models, and heavy qualitative renders
+*.pt
+*.pth
+experiments/runs/*/face_landmarker.task
+experiments/runs/*/fig4_qualitative.*

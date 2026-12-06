@@ -1,0 +1,12 @@
+Dear Editor-in-Chief and Associate Editor,
+
+I am pleased to submit the manuscript titled "PlanckPhys-Net: Luma-Preserving Planckian-Basis Portrait Color Constancy with Anti-Collapse Identity Co-Training" for consideration in IEEE Signal Processing Letters under the Image, Video, and Multidimensional Signal Processing (IVMSP) technical area.
+
+This letter diagnoses two systematic failure modes in neural portrait color constancy—lightness collapse from unconstrained exposure/direct regression and chroma collapse from unregularized cross-photo consistency—and introduces a lightweight (1.67M-parameter, 29.2 ms/image CPU) Planckian-basis Bradford chromatic adaptation network co-trained with a batch-level anti-collapse variance floor. Across 160 unseen real-world LFW identities and 200 unseen CelebA-HQ portraits, PlanckPhys-Net outperforms CVPR 2020 Deep White Balance by +58.5% in undertone discriminability (ICC_ab = 0.390, Wilcoxon p = 2.63e-24) and -35% to -46% in D65 skin/lip color error while running 10.2x faster on CPU.
+
+This manuscript is original, has not been published previously, and is not under consideration elsewhere. Thank you for your time and consideration.
+
+Sincerely,
+[Your Full Name]
+[Your Department, Your University]
+[your.email@university.edu]

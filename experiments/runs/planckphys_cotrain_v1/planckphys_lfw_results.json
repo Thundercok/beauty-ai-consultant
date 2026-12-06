@@ -1,0 +1,44 @@
+{
+  "planckphys_synth_only": {
+    "params": 1665254,
+    "n_identities": 160,
+    "within_id_skin_de00": 9.498681831285356,
+    "within_id_chroma_ab": 9.915674692999728,
+    "within_id_lip_de00": 10.602515906002372,
+    "icc_L": 0.23534397780895233,
+    "icc_chroma_mean": 0.17939167469739914,
+    "foundation_top3_jaccard": 0.09947916666666667,
+    "foundation_entropy_bits": 5.739655769846583,
+    "lipstick_top3_jaccard": 0.13639583333333333,
+    "lipstick_entropy_bits": 5.098564282987395,
+    "wilcoxon_p_chroma_vs_nowb": 1.8582934356932268e-05
+  },
+  "planckphys_cotrain_no_varfloor": {
+    "params": 1665254,
+    "n_identities": 160,
+    "within_id_skin_de00": 8.457783578975747,
+    "within_id_chroma_ab": 5.600223365079195,
+    "within_id_lip_de00": 9.491151747579377,
+    "icc_L": 0.24091170728206635,
+    "icc_chroma_mean": 0.157806184142828,
+    "foundation_top3_jaccard": 0.15175,
+    "foundation_entropy_bits": 4.806547428198774,
+    "lipstick_top3_jaccard": 0.17375000000000002,
+    "lipstick_entropy_bits": 4.647329683369544,
+    "wilcoxon_p_chroma_vs_nowb": 5.23953462037631e-28
+  },
+  "planckphys_cotrain_full": {
+    "params": 1665254,
+    "n_identities": 160,
+    "within_id_skin_de00": 9.444978775642813,
+    "within_id_chroma_ab": 8.206821486085866,
+    "within_id_lip_de00": 10.026348289698362,
+    "icc_L": 0.23624643683433533,
+    "icc_chroma_mean": 0.389765664935112,
+    "foundation_top3_jaccard": 0.12804166666666666,
+    "foundation_entropy_bits": 5.5444523407243835,
+    "lipstick_top3_jaccard": 0.13343750000000001,
+    "lipstick_entropy_bits": 5.134522492243734,
+    "wilcoxon_p_chroma_vs_nowb": 2.6309705316401083e-24
+  }
+}

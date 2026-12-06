@@ -1,0 +1,19 @@
+{
+  "id": "concacmemay/planckphys-qual-wacv22-v1",
+  "title": "planckphys-qual-wacv22-v1",
+  "code_file": "run_qual_and_wacv22.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": "true",
+  "enable_gpu": "false",
+  "enable_tpu": "false",
+  "enable_internet": "true",
+  "dataset_sources": [
+    "badasstechie/celebahq-resized-256x256"
+  ],
+  "competition_sources": [],
+  "kernel_sources": [
+    "concacmemay/planckphys-cotrain-v1"
+  ],
+  "model_sources": []
+}
