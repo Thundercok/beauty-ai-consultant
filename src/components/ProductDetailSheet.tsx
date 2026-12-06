@@ -1,9 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { Check, ChevronDown, Copy, ExternalLink, Heart, X } from "lucide-react";
-import {
-  CIEDE2000_SIMILARITY_THRESHOLDS,
-  describeColorSimilarity,
-} from "../lib/beauty/productMatcher";
+import { ArrowLeftRight, Check, ChevronDown, Copy, ExternalLink, Heart, Sparkles, X } from "lucide-react";
+import { describeColorSimilarity } from "../lib/beauty/productMatcher";
+import { canQuickTryOnProduct } from "../lib/beauty/quickTryOn";
 import {
   buildRecommendationTransparency,
   evaluateProductCompatibility,
@@ -31,12 +29,13 @@ interface ProductDetailSheetProps {
   userSeason?: SeasonName | null;
   userUndertone?: SeasonClassification["undertone"] | null;
   hasPortraitProfile?: boolean;
-  /** The skin verdict as shown to the user, e.g. "Tông ấm" or "Thu" */
   verdictLabel?: string;
   isSaved: boolean;
   onClose: () => void;
   onToggleSave: (id: number) => void;
   onTryLipstick: (product: MatchedProduct) => void;
+  onQuickTryOn?: (product: MatchedProduct) => void;
+  onFindDupe?: (product: MatchedProduct) => void;
   onRequestAnalysis?: () => void;
 }
 
@@ -52,6 +51,8 @@ export const ProductDetailSheet: React.FC<ProductDetailSheetProps> = ({
   onClose,
   onToggleSave,
   onTryLipstick,
+  onQuickTryOn,
+  onFindDupe,
   onRequestAnalysis,
 }) => {
   const [copied, setCopied] = useState(false);
@@ -79,9 +80,8 @@ export const ProductDetailSheet: React.FC<ProductDetailSheetProps> = ({
       Number.isFinite(product.deltaE)
   );
   const isLip = product.productType === "lipstick";
-  const colorSimilarity = hasVerifiedMatchScore
-    ? describeColorSimilarity(product.deltaE)
-    : null;
+  const canTry = canQuickTryOnProduct(product.productType);
+  const colorSimilarity = hasVerifiedMatchScore ? describeColorSimilarity(product.deltaE) : null;
   const compatibility = evaluateProductCompatibility(
     product,
     isAnalyzed ? userSeason ?? null : null,
@@ -106,7 +106,8 @@ export const ProductDetailSheet: React.FC<ProductDetailSheetProps> = ({
     texture: product.texture,
     hex: product.hex,
     renderedHex: product.renderedHex,
-    deltaE: hasVerifiedMatchScore && typeof product.deltaE === "number" ? product.deltaE : undefined,
+    deltaE:
+      hasVerifiedMatchScore && typeof product.deltaE === "number" ? product.deltaE : undefined,
   });
   const shopLinks = buildVnShopLinks(product.brand, product.name, product.shade);
 
@@ -114,24 +115,23 @@ export const ProductDetailSheet: React.FC<ProductDetailSheetProps> = ({
     const text = `${product.brand} ${product.name} ${product.shade}`;
     try {
       await navigator.clipboard.writeText(text);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
     } catch {
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
+      // Ignore clipboard failures in restricted iframes
     }
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1800);
   };
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#1F1B18]/50 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-labelledby="product-sheet-title"
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl border border-zinc-200/80 max-h-[90vh] overflow-y-auto"
+        className="w-full sm:max-w-md bg-[#FAF7F2] rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl border border-[#E6DFD3] max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Swatch Showcase */}
@@ -172,151 +172,123 @@ export const ProductDetailSheet: React.FC<ProductDetailSheetProps> = ({
               </div>
             </div>
           ) : (
-            <div className="relative h-28" style={{ backgroundColor: product.hex }}>
-              <span className="absolute bottom-2 left-3 text-[10px] font-semibold text-white bg-black/55 px-2 py-0.5 rounded-md font-mono">
-                Màu sản phẩm · {product.hex.toUpperCase()}
-              </span>
-            </div>
+            <div className="relative h-28" style={{ backgroundColor: product.hex }} />
           )}
 
           <button
             type="button"
             onClick={onClose}
             aria-label="Đóng chi tiết sản phẩm"
-            className="absolute top-3 right-3 min-h-[40px] min-w-[40px] rounded-full bg-black/45 hover:bg-black/65 text-white flex items-center justify-center backdrop-blur-xs transition-colors cursor-pointer"
+            className="absolute top-3 right-3 min-h-[40px] min-w-[40px] rounded-full bg-[#1F1B18]/45 hover:bg-[#1F1B18]/65 text-white flex items-center justify-center backdrop-blur-xs transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="p-5 pb-7 space-y-4">
+        <div className="p-5 pb-7 bg-white space-y-4">
           <div className="space-y-1">
-            <div className="text-xs text-zinc-500">
+            <div className="text-xs text-[#746A61]">
               {product.brand} · {typeLabel} · {textureLabel}
             </div>
-            <h2 id="product-sheet-title" className="text-lg font-bold text-zinc-900 leading-snug">
+            <h2
+              id="product-sheet-title"
+              className="font-display text-xl font-semibold text-[#1F1B18] leading-snug"
+            >
               {product.name}
             </h2>
-            <div className="text-sm text-zinc-700">{product.shade}</div>
+            <div className="text-sm text-[#4D453E]">{product.shade}</div>
             {(canonicalTextureLabel || finishLabel) && (
               <div
                 data-testid="product-sheet-texture-finish"
-                className="text-xs text-zinc-600 pt-0.5"
+                className="text-xs text-[#746A61] pt-0.5"
               >
-                <span className="text-zinc-500">Chất &amp; hiệu ứng: </span>
-                <span className="font-medium text-zinc-800">
+                <span>Chất &amp; hiệu ứng: </span>
+                <span className="font-medium text-[#1F1B18]">
                   {[canonicalTextureLabel, finishLabel].filter(Boolean).join(" · ")}
                 </span>
               </div>
             )}
             {traits.badges.length > 0 && (
-              <div className="text-xs font-semibold text-rose-700 pt-0.5">
+              <div className="text-xs font-semibold text-[#2E6B4E] pt-0.5">
                 {traits.badges.join(" · ")}
               </div>
             )}
           </div>
 
-          <div className="flex items-center justify-between gap-3 py-3 border-y border-zinc-100 text-xs">
+          <div className="flex items-center justify-between gap-3 py-3 border-y border-[#EFE9DF] text-xs">
             <div>
               {colorSimilarity && colorSimilarity.deltaE !== null && seasonShort ? (
                 <>
-                  <div className="text-zinc-500">Độ gần màu CIEDE2000 ({seasonShort})</div>
-                  <div
-                    className={`text-sm font-bold tabular-nums mt-0.5 ${
-                      colorSimilarity.deltaE < CIEDE2000_SIMILARITY_THRESHOLDS.GREAT_MAX
-                        ? "text-emerald-700"
-                        : "text-zinc-900"
-                    }`}
-                  >
-                    {translateMatchTier(colorSimilarity.tier)} · ΔE₀₀ {colorSimilarity.deltaE.toFixed(2)}
-                  </div>
-                  <div className="text-[10px] text-zinc-500 mt-0.5">
-                    Ngưỡng chuẩn: &lt;1 rất gần · &lt;2 gần · &lt;5 cùng họ · ≥5 khác sắc độ
+                  <div className="text-[#746A61]">Độ hợp với nhóm {seasonShort}</div>
+                  <div className="text-sm font-semibold text-[#A64B3E] mt-0.5">
+                    {translateMatchTier(colorSimilarity.tier)}
                   </div>
                 </>
               ) : (
                 <>
-                  <div className="text-zinc-500">Tông màu sản phẩm</div>
-                  <div className="text-sm font-bold text-zinc-900 mt-0.5">
-                    {product.undertone || "Chưa có dữ liệu"}
+                  <div className="text-[#746A61]">Tông màu sản phẩm</div>
+                  <div className="text-sm font-semibold text-[#1F1B18] mt-0.5">
+                    {product.undertone || "Tự nhiên"}
                   </div>
                 </>
               )}
             </div>
             <div className="text-right">
-              <div className="text-zinc-500">Giá ước tính tham khảo VN</div>
-              <div className="text-sm font-bold text-zinc-900 tabular-nums mt-0.5">
+              <div className="text-[#746A61]">Giá tham khảo VN</div>
+              <div className="text-sm font-semibold text-[#1F1B18] tabular-nums mt-0.5">
                 {priceInfo.priceRangeLabel}
               </div>
             </div>
           </div>
 
           {isAnalyzed && (
-            <div className="grid grid-cols-2 gap-2.5 text-[11px] bg-zinc-50 border border-zinc-200/70 rounded-xl px-3 py-2">
+            <div className="grid grid-cols-2 gap-2.5 text-[11px] bg-[#FAF7F2] border border-[#E6DFD3] rounded-xl px-3.5 py-2.5">
               <div>
-                <div className="text-zinc-500">Hướng tông</div>
-                <div className="font-semibold text-zinc-900 mt-0.5">
+                <div className="text-[#746A61]">Hướng tông</div>
+                <div className="font-semibold text-[#1F1B18] mt-0.5">
                   {compatibility.undertoneLabelVi}
                 </div>
               </div>
               <div>
-                <div className="text-zinc-500">Nhóm mùa</div>
-                <div className="font-semibold text-zinc-900 mt-0.5">
+                <div className="text-[#746A61]">Nhóm mùa</div>
+                <div className="font-semibold text-[#1F1B18] mt-0.5">
                   {compatibility.seasonLabelVi}
                 </div>
               </div>
             </div>
           )}
 
-          <div className="space-y-2 text-xs text-zinc-600 leading-relaxed">
-            <p>{transparency.whyRecommendedVi}</p>
-
-            <details
-              data-testid="product-transparency-details"
-              className="border border-zinc-200/80 rounded-xl bg-zinc-50/70 px-3 py-2 group"
-            >
-              <summary className="list-none flex items-center justify-between gap-2 text-[11px] font-semibold text-zinc-800 cursor-pointer select-none">
-                <span>Minh bạch gợi ý &amp; nguồn dữ liệu ({transparency.modeLabelVi})</span>
-                <ChevronDown className="w-3.5 h-3.5 text-zinc-500 transition-transform group-open:rotate-180 shrink-0" />
-              </summary>
-              <div className="pt-2 mt-2 border-t border-zinc-200/70 space-y-2 text-[11px] text-zinc-600">
-                <div>
-                  <div className="font-semibold text-zinc-800">Cơ sở hiển thị:</div>
-                  <ul className="list-disc pl-4 mt-0.5 space-y-0.5">
-                    {transparency.signalsUsedVi.map((sig) => (
-                      <li key={sig}>{sig}</li>
-                    ))}
-                  </ul>
-                </div>
-                <div>
-                  <div className="font-semibold text-zinc-800">Giới hạn so màu HEX:</div>
-                  <ul className="list-disc pl-4 mt-0.5 space-y-0.5">
-                    {transparency.limitationsVi.map((lim) => (
-                      <li key={lim}>{lim}</li>
-                    ))}
-                  </ul>
-                </div>
-                <div>
-                  <div className="font-semibold text-zinc-800">Nguồn dữ liệu sản phẩm:</div>
-                  <p className="mt-0.5">
-                    {provenance.colorSourceLabelVi}. {provenance.priceStatusLabelVi}.{" "}
-                    {provenance.availabilityLabelVi}.
-                  </p>
-                  <p className="mt-1 text-zinc-500">
-                    Thiếu dữ liệu trực tiếp: {provenance.missingFieldsVi.join(", ")}.
-                  </p>
-                </div>
-              </div>
-            </details>
-          </div>
+          {/* Optional Collapsible Transparency & Technical Detail */}
+          <details
+            data-testid="product-transparency-details"
+            className="border border-[#E6DFD3] rounded-xl bg-[#FAF7F2] px-3.5 py-2.5 group"
+          >
+            <summary className="list-none flex items-center justify-between gap-2 text-[11px] font-semibold text-[#4D453E] cursor-pointer select-none">
+              <span>Thông tin nguồn màu &amp; độ gần sắc độ</span>
+              <ChevronDown className="w-3.5 h-3.5 text-[#746A61] transition-transform group-open:rotate-180 shrink-0" />
+            </summary>
+            <div className="pt-2 mt-2 border-t border-[#E6DFD3] space-y-2 text-[11px] text-[#746A61] leading-relaxed">
+              <p>{transparency.whyRecommendedVi}</p>
+              {colorSimilarity?.deltaELabel && (
+                <p className="font-mono text-[#4D453E]">
+                  Khoảng cách màu CIEDE2000: {colorSimilarity.deltaELabel}
+                </p>
+              )}
+              <p>
+                {provenance.colorSourceLabelVi}. {provenance.priceStatusLabelVi}.
+              </p>
+            </div>
+          </details>
 
           <div className="space-y-2.5 pt-1">
-            {isLip && (
+            {canTry && (
               <button
                 type="button"
                 onClick={() => {
                   onClose();
-                  if (isAnalyzed) {
+                  if (onQuickTryOn) {
+                    onQuickTryOn(product);
+                  } else if (isAnalyzed) {
                     onTryLipstick(product);
                   } else if (onRequestAnalysis) {
                     onRequestAnalysis();
@@ -324,21 +296,36 @@ export const ProductDetailSheet: React.FC<ProductDetailSheetProps> = ({
                     onTryLipstick(product);
                   }
                 }}
-                className="w-full min-h-[44px] px-4 py-2.5 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white text-sm font-semibold transition-colors cursor-pointer"
+                className="w-full min-h-[44px] px-4 py-2.5 rounded-full bg-[#A64B3E] hover:bg-[#8D3D32] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
-                {isAnalyzed ? "Thử màu son này lên môi" : "Phân tích ảnh để thử màu son này"}
+                <Sparkles className="w-4 h-4" />
+                <span>Thử màu này ngay lên mặt</span>
               </button>
             )}
 
-            {/* Quick-Buy Links: Shopee & TikTok Shop */}
+            {canTry && onFindDupe && (
+              <button
+                type="button"
+                data-testid="detail-find-dupe-btn"
+                onClick={() => {
+                  onClose();
+                  onFindDupe(product);
+                }}
+                className="w-full min-h-[42px] px-4 py-2 rounded-full border border-[#D7CEC0] bg-[#FAF7F2] hover:border-[#1F1B18] text-[#1F1B18] text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              >
+                <ArrowLeftRight className="w-3.5 h-3.5 text-[#A64B3E]" />
+                <span>Tìm bản Dupe giá mềm cho màu này</span>
+              </button>
+            )}
+
             <div className="grid grid-cols-2 gap-2.5">
               <a
                 href={shopLinks.shopeeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[42px] px-3 py-2 rounded-2xl bg-[#EE4D2D] hover:bg-[#d84324] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+                className="min-h-[42px] px-3 py-2 rounded-full bg-[#1F1B18] hover:bg-[#3A332E] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
               >
-                <span>Tìm trên Shopee</span>
+                <span>Tìm Shopee</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
 
@@ -346,9 +333,9 @@ export const ProductDetailSheet: React.FC<ProductDetailSheetProps> = ({
                 href={shopLinks.tiktokShopUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[42px] px-3 py-2 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+                className="min-h-[42px] px-3 py-2 rounded-full border border-[#D7CEC0] bg-white hover:border-[#1F1B18] text-[#1F1B18] text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
               >
-                <span>Tìm TikTok Shop</span>
+                <span>TikTok Shop</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
             </div>
@@ -357,25 +344,25 @@ export const ProductDetailSheet: React.FC<ProductDetailSheetProps> = ({
               <button
                 type="button"
                 onClick={() => onToggleSave(product.id)}
-                className={`min-h-[42px] px-3 py-2 rounded-2xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                className={`min-h-[42px] px-3 py-2 rounded-full border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                   isSaved
-                    ? "bg-rose-50 border-rose-200 text-rose-700"
-                    : "bg-white border-zinc-200 text-zinc-800 hover:bg-zinc-50"
+                    ? "bg-[#F6EAE7] border-[#E3C0B8] text-[#A64B3E]"
+                    : "bg-white border-[#E6DFD3] text-[#1F1B18] hover:border-[#1F1B18]"
                 }`}
               >
-                <Heart className={`w-4 h-4 ${isSaved ? "fill-rose-600 text-rose-600" : ""}`} />
+                <Heart className={`w-4 h-4 ${isSaved ? "fill-[#A64B3E] text-[#A64B3E]" : ""}`} />
                 <span>{isSaved ? "Đã lưu" : "Lưu lại"}</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleCopy}
-                className="min-h-[42px] px-3 py-2 rounded-2xl border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 text-zinc-900 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="min-h-[42px] px-3 py-2 rounded-full border border-[#E6DFD3] bg-[#FAF7F2] hover:border-[#1F1B18] text-[#1F1B18] text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 {copied ? (
                   <>
-                    <Check className="w-4 h-4 text-emerald-700" />
-                    <span className="text-emerald-700">Đã sao chép</span>
+                    <Check className="w-4 h-4 text-[#2E6B4E]" />
+                    <span className="text-[#2E6B4E]">Đã sao chép</span>
                   </>
                 ) : (
                   <>
