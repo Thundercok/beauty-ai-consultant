@@ -4,7 +4,7 @@ import {
   EXTENDED_SCHEMA_PRODUCT_TYPES,
   PRODUCT_FINISH_TYPES,
   PRODUCT_TEXTURES,
-} from "./productCatalog";
+} from "./productCatalog.ts";
 import type {
   CatalogProduct,
   MatchedProduct,
