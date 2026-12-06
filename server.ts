@@ -3,14 +3,13 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express, { type Express, type NextFunction, type Request, type Response } from "express";
-import { createServer as createViteServer } from "vite";
 import {
   PRODUCT_TEXTURES,
   normalizeProductTexture,
   parseProductCatalogCsvWithDiagnostics,
-} from "./src/lib/beauty/productCatalog";
-import { validateCatalog } from "./src/lib/beauty/recommendationIntegrity";
-import type { CatalogProduct } from "./src/lib/beauty/types";
+} from "./src/lib/beauty/productCatalog.ts";
+import { validateCatalog } from "./src/lib/beauty/recommendationIntegrity.ts";
+import type { CatalogProduct } from "./src/lib/beauty/types.ts";
 
 export interface BeautyServerOptions {
   rootDir?: string;
@@ -51,10 +50,13 @@ function sanitizeQueryParam(raw: unknown): string {
 export function createBeautyApp(options: BeautyServerOptions = {}): BeautyAppContext {
   const rootDir = path.resolve(options.rootDir ?? process.cwd());
   const distDir = path.join(rootDir, "dist");
+  const distIndexPath = path.join(distDir, "index.html");
+  const isExplicitDev =
+    process.env.npm_lifecycle_event === "dev" || process.env.NODE_ENV === "development";
   const isProd =
     options.isProd !== undefined
       ? options.isProd
-      : process.env.NODE_ENV === "production" && fs.existsSync(distDir);
+      : fs.existsSync(distIndexPath) && !isExplicitDev;
   const dbPath = path.join(rootDir, "data", "product_database.csv");
   const sampleFacePath = path.join(rootDir, "data", "sample_face.jpg");
   const version = readPackageVersion(rootDir);
@@ -148,13 +150,15 @@ export function createBeautyApp(options: BeautyServerOptions = {}): BeautyAppCon
     res.status(404).json({ error: "API route not found." });
   });
 
-  const mediapipeWasmDir = path.join(
+  const nodeModulesWasmDir = path.join(
     rootDir,
     "node_modules",
     "@mediapipe",
     "tasks-vision",
     "wasm"
   );
+  const distWasmDir = path.join(distDir, "mediapipe", "wasm");
+  const mediapipeWasmDir = fs.existsSync(nodeModulesWasmDir) ? nodeModulesWasmDir : distWasmDir;
   if (fs.existsSync(mediapipeWasmDir)) {
     app.use(
       "/mediapipe/wasm",
@@ -174,7 +178,9 @@ export function createBeautyApp(options: BeautyServerOptions = {}): BeautyAppCon
     });
   }
 
-  const mediapipeTaskPath = path.join(rootDir, "public", "mediapipe", "face_landmarker.task");
+  const publicTaskPath = path.join(rootDir, "public", "mediapipe", "face_landmarker.task");
+  const distTaskPath = path.join(distDir, "mediapipe", "face_landmarker.task");
+  const mediapipeTaskPath = fs.existsSync(publicTaskPath) ? publicTaskPath : distTaskPath;
   app.get("/mediapipe/face_landmarker.task", (_req, res) => {
     if (!fs.existsSync(mediapipeTaskPath)) {
       res.status(404).json({ error: "MediaPipe task model not found." });
@@ -309,6 +315,7 @@ export class ErrorOverlay extends HTMLElement {
       });
     }
 
+    const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
       server: {
         middlewareMode: true,
