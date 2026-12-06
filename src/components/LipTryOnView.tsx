@@ -1,13 +1,12 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeftRight,
-  ChevronDown,
   Columns2,
-  Download,
   ExternalLink,
   Eye,
   Heart,
   Search,
+  Share2,
   SlidersHorizontal,
   Sparkles,
   X,
@@ -25,7 +24,11 @@ import {
 } from "../lib/beauty/lipCompareState";
 import { ciede2000 } from "../lib/beauty/productMatcher";
 import {
-  applyVirtualMakeupToRgba,
+  FULL_FACE_LOOK_PRESETS,
+  type FullFaceLookPreset,
+  type FullFacePresetId,
+} from "../lib/beauty/quickTryOn";
+import {
   deltaEToMatchPercent,
   type VirtualMakeupOptions,
 } from "../lib/beauty/virtualMakeup";
@@ -40,19 +43,34 @@ import { HonestMakeupVerdictCard } from "./HonestMakeupVerdictCard";
 import { LipCompareSliderPortrait, type SliderSideSpec } from "./LipCompareSliderPortrait";
 import { PortraitCanvas } from "./PortraitCanvas";
 
+type MakeupLayerTab = "lip" | "blush" | "eyeshadow";
+
 interface LipTryOnViewProps {
   report: ConsultationReport;
   faceBox: FaceLandmarksBox;
   selectedLipstick: MatchedProduct | null;
   availableLipsticks: MatchedProduct[];
   availableBlushes: MatchedProduct[];
+  availableEyeshadows: MatchedProduct[];
   onSelectLipstick: (product: MatchedProduct) => void;
+  lipEnabled: boolean;
+  onLipEnabledChange: (enabled: boolean) => void;
   blushEnabled: boolean;
   onBlushEnabledChange: (enabled: boolean) => void;
   selectedBlushId: number | null;
   onSelectBlushId: (id: number) => void;
+  eyeshadowEnabled: boolean;
+  onEyeshadowEnabledChange: (enabled: boolean) => void;
+  selectedEyeshadowId: number | null;
+  onSelectEyeshadowId: (id: number) => void;
+  initialMode?: TryOnMode;
+  initialCompareBProduct?: MatchedProduct | null;
+  compareRequestKey?: number;
   savedIds: Set<number>;
   onToggleSave: (id: number) => void;
+  onOpenDupes?: (product: MatchedProduct | null) => void;
+  onOpenShareCard?: (makeup: VirtualMakeupOptions, lookNote: string) => void;
+  onOpenExpertSettings?: () => void;
   onNotify?: (message: string) => void;
 }
 
@@ -63,10 +81,22 @@ const FINISH_OPTIONS: Array<{ id: string; label: string }> = [
   { id: "Dewy Balm", label: "Son dưỡng" },
 ];
 
-const INTENSITY_PRESETS: Array<{ id: string; label: string; thickness: number }> = [
-  { id: "gradient", label: "Lòng môi nhẹ", thickness: 0.45 },
-  { id: "natural", label: "Tự nhiên", thickness: 0.95 },
-  { id: "full", label: "Full môi", thickness: 1.75 },
+const LIP_INTENSITY_PRESETS: Array<{ id: string; label: string; value: number }> = [
+  { id: "light", label: "Nhẹ · Lòng môi", value: 0.45 },
+  { id: "natural", label: "Vừa · Tự nhiên", value: 0.95 },
+  { id: "full", label: "Đậm · Full môi", value: 1.7 },
+];
+
+const BLUSH_INTENSITY_PRESETS: Array<{ id: string; label: string; value: number }> = [
+  { id: "light", label: "Phớt nhẹ", value: 0.16 },
+  { id: "natural", label: "Tự nhiên", value: 0.27 },
+  { id: "full", label: "Rõ sắc", value: 0.38 },
+];
+
+const EYE_INTENSITY_PRESETS: Array<{ id: string; label: string; value: number }> = [
+  { id: "light", label: "Trong trẻo", value: 0.18 },
+  { id: "natural", label: "Có chiều sâu", value: 0.32 },
+  { id: "full", label: "Sắc nét", value: 0.46 },
 ];
 
 const BUDGET_FILTERS: Array<{ id: PriceTierId; label: string }> = [
@@ -82,16 +112,28 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
   selectedLipstick,
   availableLipsticks,
   availableBlushes,
+  availableEyeshadows,
   onSelectLipstick,
+  lipEnabled,
+  onLipEnabledChange,
   blushEnabled,
   onBlushEnabledChange,
   selectedBlushId,
   onSelectBlushId,
+  eyeshadowEnabled,
+  onEyeshadowEnabledChange,
+  selectedEyeshadowId,
+  onSelectEyeshadowId,
+  initialMode = "single",
+  initialCompareBProduct = null,
+  compareRequestKey = 0,
   savedIds,
   onToggleSave,
+  onOpenDupes,
+  onOpenShareCard,
+  onOpenExpertSettings,
   onNotify,
 }) => {
-  // Curate 12 visually diverse top shades for calm, instant 1-tap swatching
   const curatedShades = useMemo(() => {
     if (availableLipsticks.length <= 12) return availableLipsticks;
     const picked: MatchedProduct[] = [];
@@ -134,10 +176,17 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
 
   const productA = selectedLipstick ?? curatedShades[0] ?? null;
 
-  const [tryOnMode, setTryOnMode] = useState<TryOnMode>("single");
+  const [tryOnMode, setTryOnMode] = useState<TryOnMode>(initialMode);
+  const [activeLayer, setActiveLayer] = useState<MakeupLayerTab>("lip");
+  const [activePresetId, setActivePresetId] = useState<FullFacePresetId | null>(null);
   const [splitPct, setSplitPct] = useState(50);
   const [activeSlot, setActiveSlot] = useState<CompareSlot>("A");
-  const [secondShadeId, setSecondShadeId] = useState<number | null>(null);
+  const [secondShadeId, setSecondShadeId] = useState<number | null>(
+    initialCompareBProduct?.id ?? null
+  );
+  const [explicitCompareB, setExplicitCompareB] = useState<MatchedProduct | null>(
+    initialCompareBProduct
+  );
 
   const [shadeQuery, setShadeQuery] = useState("");
   const [budgetFilter, setBudgetFilter] = useState<PriceTierId>("all");
@@ -146,32 +195,63 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
 
   const [customTexture, setCustomTexture] = useState<string | null>(null);
   const [thicknessOverride, setThicknessOverride] = useState<number | null>(null);
+  const [blushIntensity, setBlushIntensity] = useState<number>(0.27);
+  const [eyeshadowIntensity, setEyeshadowIntensity] = useState<number>(0.32);
   const [compareBare, setCompareBare] = useState(false);
   const [holdingBare, setHoldingBare] = useState(false);
   const [zoomToLips, setZoomToLips] = useState(false);
 
+  // Sync external Original-vs-Dupe compare requests from DupeFinderView
+  useEffect(() => {
+    if (compareRequestKey > 0 && initialCompareBProduct) {
+      setTryOnMode("compare_two");
+      setActiveLayer("lip");
+      setSecondShadeId(initialCompareBProduct.id);
+      setExplicitCompareB(initialCompareBProduct);
+      setActiveSlot("B");
+      setCompareBare(false);
+    }
+  }, [compareRequestKey, initialCompareBProduct]);
+
   const productB = useMemo(() => {
+    if (explicitCompareB && explicitCompareB.id === secondShadeId) {
+      return explicitCompareB;
+    }
     const found = availableLipsticks.find((s) => s.id === secondShadeId);
     if (found && found.id !== productA?.id) return found;
     return curatedShades.find((s) => s.id !== productA?.id) ?? availableLipsticks[1] ?? productA;
-  }, [curatedShades, availableLipsticks, secondShadeId, productA]);
+  }, [explicitCompareB, curatedShades, availableLipsticks, secondShadeId, productA]);
 
   const isCompareTwo = tryOnMode === "compare_two";
   const isBareVsLip = tryOnMode === "bare_vs_lip";
-  const focusedProduct = isCompareTwo && activeSlot === "B" ? productB : productA;
+  const focusedLipProduct = isCompareTwo && activeSlot === "B" ? productB : productA;
 
-  const effectiveTexture = customTexture ?? focusedProduct?.texture ?? "Juicy Tint";
+  const activeBlush =
+    availableBlushes.find((b) => b.id === selectedBlushId) ?? availableBlushes[0] ?? null;
+  const activeEyeshadow =
+    availableEyeshadows.find((e) => e.id === selectedEyeshadowId) ??
+    availableEyeshadows[0] ??
+    null;
+
+  const focusedProduct =
+    !isCompareTwo && activeLayer === "blush"
+      ? activeBlush
+      : !isCompareTwo && activeLayer === "eyeshadow"
+        ? activeEyeshadow
+        : focusedLipProduct;
+
+  const effectiveTexture = customTexture ?? focusedLipProduct?.texture ?? "Juicy Tint";
   const ksDefaults = TEXTURE_KS_MAP[effectiveTexture] ?? DEFAULT_KS;
   const effectiveThickness = thicknessOverride ?? ksDefaults.thickness;
 
   const isBareSingleActive = tryOnMode === "single" && (compareBare || holdingBare);
-  const activeBlush =
-    availableBlushes.find((b) => b.id === selectedBlushId) ?? availableBlushes[0] ?? null;
   const effectiveBlushHex = activeBlush?.hex ?? report.blendedTargets.blush;
+  const effectiveEyeshadowHex = activeEyeshadow?.hex ?? report.blendedTargets.eyeshadow;
   const bestAiLipstick = availableLipsticks[0] ?? null;
   const bestAiBlush = availableBlushes[0] ?? null;
+  const bestAiEyeshadow = availableEyeshadows[0] ?? null;
 
-  const displayedShades = useMemo(() => {
+  const displayedLipShades = useMemo(() => {
     const q = shadeQuery.trim().toLowerCase();
     const isFiltering = q.length > 0 || budgetFilter !== "all" || showAllCatalog;
     const source = isFiltering ? availableLipsticks : curatedShades;
@@ -218,7 +298,15 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
         !isCompareTwo || activeSlot === "A" ? effectiveTexture : productA?.texture
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [productA, report.blendedTargets.lip, report.lipMetrics.lipBaseHex, effectiveTexture, effectiveThickness, isCompareTwo, activeSlot]
+    [
+      productA,
+      report.blendedTargets.lip,
+      report.lipMetrics.lipBaseHex,
+      effectiveTexture,
+      effectiveThickness,
+      isCompareTwo,
+      activeSlot,
+    ]
   );
 
   const simB = useMemo(
@@ -228,7 +316,15 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
         isCompareTwo && activeSlot === "B" ? effectiveTexture : productB?.texture
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [productB, report.blendedTargets.lip, report.lipMetrics.lipBaseHex, effectiveTexture, effectiveThickness, isCompareTwo, activeSlot]
+    [
+      productB,
+      report.blendedTargets.lip,
+      report.lipMetrics.lipBaseHex,
+      effectiveTexture,
+      effectiveThickness,
+      isCompareTwo,
+      activeSlot,
+    ]
   );
 
   const virtualMakeupBare: VirtualMakeupOptions = useMemo(
@@ -240,14 +336,17 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
       blushEnabled: false,
       blushHex: effectiveBlushHex,
       blushIntensity: 0,
+      eyeshadowEnabled: false,
+      eyeshadowHex: effectiveEyeshadowHex,
+      eyeshadowIntensity: 0,
       faceShape: report.faceShape.primary,
     }),
-    [report.lipMetrics.lipBaseHex, effectiveBlushHex, report.faceShape.primary]
+    [report.lipMetrics.lipBaseHex, effectiveBlushHex, effectiveEyeshadowHex, report.faceShape.primary]
   );
 
   const virtualMakeupA: VirtualMakeupOptions = useMemo(
     () => ({
-      lipEnabled: !isBareSingleActive,
+      lipEnabled: !isBareSingleActive && lipEnabled,
       lipHex: simA.productHex,
       lipTexture:
         !isCompareTwo || activeSlot === "A"
@@ -256,11 +355,15 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
       lipThickness: effectiveThickness,
       blushEnabled: !isBareSingleActive && blushEnabled,
       blushHex: effectiveBlushHex,
-      blushIntensity: 0.26,
+      blushIntensity,
+      eyeshadowEnabled: !isBareSingleActive && eyeshadowEnabled,
+      eyeshadowHex: effectiveEyeshadowHex,
+      eyeshadowIntensity,
       faceShape: report.faceShape.primary,
     }),
     [
       isBareSingleActive,
+      lipEnabled,
       simA.productHex,
       isCompareTwo,
       activeSlot,
@@ -269,13 +372,22 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
       effectiveThickness,
       blushEnabled,
       effectiveBlushHex,
+      blushIntensity,
+      eyeshadowEnabled,
+      effectiveEyeshadowHex,
+      eyeshadowIntensity,
       report.faceShape.primary,
     ]
   );
 
-  const virtualMakeupAWithLip: VirtualMakeupOptions = useMemo(
-    () => ({ ...virtualMakeupA, lipEnabled: true, blushEnabled }),
-    [virtualMakeupA, blushEnabled]
+  const virtualMakeupAWithFullFace: VirtualMakeupOptions = useMemo(
+    () => ({
+      ...virtualMakeupA,
+      lipEnabled: isCompareTwo ? true : lipEnabled,
+      blushEnabled,
+      eyeshadowEnabled,
+    }),
+    [virtualMakeupA, isCompareTwo, lipEnabled, blushEnabled, eyeshadowEnabled]
   );
 
   const virtualMakeupB: VirtualMakeupOptions = useMemo(
@@ -289,7 +401,10 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
       lipThickness: effectiveThickness,
       blushEnabled,
       blushHex: effectiveBlushHex,
-      blushIntensity: 0.26,
+      blushIntensity,
+      eyeshadowEnabled,
+      eyeshadowHex: effectiveEyeshadowHex,
+      eyeshadowIntensity,
       faceShape: report.faceShape.primary,
     }),
     [
@@ -301,12 +416,20 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
       effectiveThickness,
       blushEnabled,
       effectiveBlushHex,
+      blushIntensity,
+      eyeshadowEnabled,
+      effectiveEyeshadowHex,
+      eyeshadowIntensity,
       report.faceShape.primary,
     ]
   );
 
   const priceA = productA ? estimateProductPriceVn(productA.brand, "lipstick", productA.name) : null;
   const priceB = productB ? estimateProductPriceVn(productB.brand, "lipstick", productB.name) : null;
+  const focusedPrice = focusedProduct
+    ? estimateProductPriceVn(focusedProduct.brand, focusedProduct.productType, focusedProduct.name)
+    : null;
+
   const traitsA = productA
     ? evaluateVnStudentTraits({
         productType: "lipstick",
@@ -326,8 +449,6 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
       })
     : null;
 
-  const focusedPrice = isCompareTwo && activeSlot === "B" ? priceB : priceA;
-  const focusedTraits = isCompareTwo && activeSlot === "B" ? traitsB : traitsA;
   const focusedShopLinks = focusedProduct
     ? buildVnShopLinks(focusedProduct.brand, focusedProduct.name, focusedProduct.shade)
     : null;
@@ -342,10 +463,19 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
         lipThickness: effectiveThickness,
         blushEnabled,
         blushHex: effectiveBlushHex,
-        blushIntensity: 0.26,
+        blushIntensity,
         blushProduct: activeBlush,
       }),
-    [report, productA, simA.renderedHex, effectiveThickness, blushEnabled, effectiveBlushHex, activeBlush]
+    [
+      report,
+      productA,
+      simA.renderedHex,
+      effectiveThickness,
+      blushEnabled,
+      effectiveBlushHex,
+      blushIntensity,
+      activeBlush,
+    ]
   );
 
   const auditB = useMemo(
@@ -357,10 +487,19 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
         lipThickness: effectiveThickness,
         blushEnabled,
         blushHex: effectiveBlushHex,
-        blushIntensity: 0.26,
+        blushIntensity,
         blushProduct: activeBlush,
       }),
-    [report, productB, simB.renderedHex, effectiveThickness, blushEnabled, effectiveBlushHex, activeBlush]
+    [
+      report,
+      productB,
+      simB.renderedHex,
+      effectiveThickness,
+      blushEnabled,
+      effectiveBlushHex,
+      blushIntensity,
+      activeBlush,
+    ]
   );
 
   const focusedAudit = isCompareTwo && activeSlot === "B" ? auditB : auditA;
@@ -379,24 +518,38 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
     });
   }, [productA, productB, auditA.overallScore, auditB.overallScore, priceA, priceB, traitsA, traitsB]);
 
-  const scoreToneClass = (score: number) =>
-    score >= 82 ? "text-emerald-700" : score >= 65 ? "text-amber-700" : "text-rose-700";
+  const handleApplyFullFacePreset = (preset: FullFaceLookPreset) => {
+    setActivePresetId(preset.id);
+    onLipEnabledChange(preset.lipEnabled);
+    onBlushEnabledChange(preset.blushEnabled);
+    onEyeshadowEnabledChange(preset.eyeshadowEnabled);
+    setThicknessOverride(preset.lipThickness);
+    setBlushIntensity(preset.blushIntensity);
+    setEyeshadowIntensity(preset.eyeshadowIntensity);
+    setCompareBare(false);
+    if (preset.blushEnabled && !selectedBlushId && bestAiBlush) {
+      onSelectBlushId(bestAiBlush.id);
+    }
+    if (preset.eyeshadowEnabled && !selectedEyeshadowId && bestAiEyeshadow) {
+      onSelectEyeshadowId(bestAiEyeshadow.id);
+    }
+    onNotify?.(`Đã áp dụng layout ${preset.label}`);
+  };
 
   const handleSwitchMode = (nextMode: TryOnMode) => {
     setTryOnMode(nextMode);
     setCompareBare(false);
     if (nextMode === "compare_two") {
+      setActiveLayer("lip");
       setActiveSlot("B");
     } else {
       setActiveSlot("A");
     }
-    if (nextMode === "bare_vs_lip" && !blushEnabled && bestAiBlush) {
-      onSelectBlushId(bestAiBlush.id);
-      onBlushEnabledChange(true);
-    }
   };
 
-  const handleSelectShade = (item: MatchedProduct) => {
+  const handleSelectLipShade = (item: MatchedProduct) => {
+    setActivePresetId(null);
+    onLipEnabledChange(true);
     if (isCompareTwo) {
       const resolved = resolveCompareSlotSelection({
         slot: activeSlot,
@@ -408,7 +561,10 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
         const nextA = availableLipsticks.find((p) => p.id === resolved.nextAId);
         if (nextA) onSelectLipstick(nextA);
       }
-      if (resolved.nextBId !== null) setSecondShadeId(resolved.nextBId);
+      if (resolved.nextBId !== null) {
+        setSecondShadeId(resolved.nextBId);
+        setExplicitCompareB(null);
+      }
       setCustomTexture(null);
       return;
     }
@@ -422,6 +578,7 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
     const prevA = productA;
     onSelectLipstick(productB);
     setSecondShadeId(prevA.id);
+    setExplicitCompareB(prevA);
     onNotify?.("Đã đổi vị trí Màu A và Màu B");
   };
 
@@ -432,58 +589,21 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
       setThicknessOverride(null);
     }
     if (bestAiBlush) onSelectBlushId(bestAiBlush.id);
+    if (bestAiEyeshadow) onSelectEyeshadowId(bestAiEyeshadow.id);
+    onLipEnabledChange(true);
     onBlushEnabledChange(true);
+    onEyeshadowEnabledChange(true);
     setCompareBare(false);
-    onNotify?.("Đã áp dụng cặp Son + Má hợp da nhất");
+    onNotify?.("Đã áp dụng bộ Son · Má · Mắt hợp da nhất");
   };
 
-  const handleSaveLookPng = () => {
-    if (!productA) return;
-    try {
-      const out = document.createElement("canvas");
-      const footerH = 60;
-      out.width = report.width;
-      out.height = report.height + footerH;
-      const ctx = out.getContext("2d");
-      if (!ctx) return;
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, out.width, out.height);
-
-      const rgba = applyVirtualMakeupToRgba(
-        report.correctedRgba,
-        report.width,
-        report.height,
-        report.neuralLandmarks,
-        report.skinMask,
-        faceBox,
-        virtualMakeupAWithLip
-      );
-      const tmp = document.createElement("canvas");
-      tmp.width = report.width;
-      tmp.height = report.height;
-      tmp.getContext("2d")?.putImageData(
-        new ImageData(new Uint8ClampedArray(rgba), report.width, report.height),
-        0,
-        0
-      );
-      ctx.drawImage(tmp, 0, 0);
-
-      ctx.fillStyle = "#111111";
-      ctx.font = "bold 14px system-ui, sans-serif";
-      ctx.fillText(`${productA.brand} · ${productA.shade}`, 12, report.height + 26);
-      ctx.fillStyle = "#666666";
-      ctx.font = "12px system-ui, sans-serif";
-      ctx.fillText(`${priceA?.priceRangeLabel ?? ""} · ${auditA.overallScore}/100`, 12, report.height + 46);
-
-      const a = document.createElement("a");
-      a.href = out.toDataURL("image/png");
-      a.download = "thu-mau-son.png";
-      a.click();
-      onNotify?.("Đã lưu ảnh thử son");
-    } catch {
-      onNotify?.("Không thể xuất ảnh trên trình duyệt này");
-    }
-  };
+  const activeLayersLabel = [
+    lipEnabled && productA ? `Son ${productA.shade}` : null,
+    blushEnabled && activeBlush ? `Má ${activeBlush.shade}` : null,
+    eyeshadowEnabled && activeEyeshadow ? `Mắt ${activeEyeshadow.shade}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   const bareLeftSpec: SliderSideSpec | null = productA
     ? {
@@ -497,11 +617,11 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
 
   const bareRightSpec: SliderSideSpec | null = productA
     ? {
-        prefix: blushEnabled ? "Son + Má" : "Có son",
+        prefix: "Đã trang điểm",
         label: productA.shade,
-        footerCaption: `Sau · ${productA.brand}`,
+        footerCaption: activeLayersLabel || `Sau · ${productA.brand}`,
         swatchHex: simA.renderedHex,
-        makeup: virtualMakeupAWithLip,
+        makeup: virtualMakeupAWithFullFace,
         isSelected: true,
       }
     : null;
@@ -512,7 +632,7 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
         label: productA.shade,
         footerCaption: `A · ${productA.brand}`,
         swatchHex: simA.renderedHex,
-        makeup: virtualMakeupAWithLip,
+        makeup: virtualMakeupAWithFullFace,
         isSelected: activeSlot === "A",
         onSelect: () => setActiveSlot("A"),
       }
@@ -531,149 +651,67 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
     : null;
 
   return (
-    <div className="space-y-4 pb-8 md:pb-2">
-      {/* Compact Top Bar: 3 Crisp Modes + Download */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-        <div
-          role="tablist"
-          aria-label="Chế độ thử son"
-          className="grid grid-cols-3 sm:inline-flex items-center gap-1 p-1 bg-[#F2F2F2] rounded-xl w-full sm:w-auto"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tryOnMode === "single"}
-            data-testid="tryon-mode-single"
-            onClick={() => handleSwitchMode("single")}
-            className={`min-h-[38px] px-2.5 sm:px-3.5 py-1.5 text-xs font-medium rounded-lg inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
-              tryOnMode === "single"
-                ? "bg-white text-[#111111] shadow-2xs font-semibold"
-                : "text-[#666666] hover:text-[#111111]"
-            }`}
-          >
-            <Sparkles className="hidden sm:inline-block w-3.5 h-3.5 shrink-0" />
-            <span>Thử nhanh</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={isBareVsLip}
-            data-testid="makeup-compare-tab"
-            onClick={() => handleSwitchMode("bare_vs_lip")}
-            className={`min-h-[38px] px-2 sm:px-3.5 py-1.5 text-xs font-medium rounded-lg inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
-              isBareVsLip
-                ? "bg-white text-[#111111] shadow-2xs font-semibold"
-                : "text-[#666666] hover:text-[#111111]"
-            }`}
-          >
-            <SlidersHorizontal className="hidden sm:inline-block w-3.5 h-3.5 shrink-0" />
-            <span>Trước / Sau</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={isCompareTwo}
-            data-testid="compare-two-shades-tab"
-            onClick={() => handleSwitchMode("compare_two")}
-            className={`min-h-[38px] px-2 sm:px-3.5 py-1.5 text-xs font-medium rounded-lg inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
-              isCompareTwo
-                ? "bg-white text-[#111111] shadow-2xs font-semibold"
-                : "text-[#666666] hover:text-[#111111]"
-            }`}
-          >
-            <Columns2 className="hidden sm:inline-block w-3.5 h-3.5 shrink-0" />
-            <span>So 2 màu</span>
-          </button>
+    <div data-testid="full-face-studio" className="space-y-3">
+      {/* Compact active compare banner only when comparing 2 shades or before/after */}
+      {(isCompareTwo || isBareVsLip) && (
+        <div className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-[#F3EEE6] border border-[#E6DFD3] text-xs">
+          <span className="font-semibold text-[#1F1B18] truncate">
+            {isCompareTwo ? "So 2 màu son (A ↔ B)" : "So Trước / Sau"}
+          </span>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {isCompareTwo && (
+              <button
+                type="button"
+                onClick={handleSwapAB}
+                className="px-2.5 py-1 rounded-full bg-white border border-[#D7CEC0] text-[#1F1B18] font-medium inline-flex items-center gap-1 cursor-pointer"
+              >
+                <ArrowLeftRight className="w-3 h-3" />
+                <span>Đổi A⇄B</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => handleSwitchMode("single")}
+              className="px-3 py-1 rounded-full bg-[#1F1B18] text-white font-semibold cursor-pointer"
+            >
+              Thử trọn mặt
+            </button>
+          </div>
         </div>
+      )}
 
-        <button
-          type="button"
-          onClick={handleSaveLookPng}
-          className="hidden sm:inline-flex min-h-[38px] px-3.5 py-1.5 rounded-xl border border-[#D4D4D4] bg-white hover:border-[#111111] text-xs font-semibold text-[#111111] items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-        >
-          <Download className="w-3.5 h-3.5" />
-          <span>Lưu ảnh</span>
-        </button>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-5 lg:gap-7 items-start">
-        {/* Left: Calm, Focused Mirror Canvas */}
-        <div className="md:col-span-5 md:sticky md:top-20 space-y-2.5">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 lg:gap-6 items-stretch">
+        {/* Left: Viewport-Fitted Editorial Mirror Canvas (hold to peek bare face) */}
+        <div className="md:col-span-5">
           {isCompareTwo && compareLeftSpec && compareRightSpec ? (
-            <>
-              <LipCompareSliderPortrait
-                report={report}
-                box={faceBox}
-                leftSide={compareLeftSpec}
-                rightSide={compareRightSpec}
-                zoomToLips={zoomToLips}
-                splitPct={splitPct}
-                onSplitPctChange={setSplitPct}
-                ariaLabel="Kéo thanh trượt so sánh Màu A và Màu B"
-                hintText="Kéo thanh trượt để so Màu A và Màu B"
-                testId="lip-compare-slider"
-              />
-              <div className="flex items-center justify-between gap-2 px-1 text-xs">
-                <button
-                  type="button"
-                  onClick={handleSwapAB}
-                  className="min-h-[36px] px-3 rounded-xl border border-[#E5E5E5] bg-white hover:border-[#111111] font-medium text-[#111111] inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <ArrowLeftRight className="w-3.5 h-3.5" />
-                  <span>Đổi A ⇄ B</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setZoomToLips((v) => !v)}
-                  className="min-h-[36px] px-3 rounded-xl border border-[#E5E5E5] bg-white hover:border-[#111111] font-semibold text-[#DC2626] inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  {zoomToLips ? <ZoomOut className="w-3.5 h-3.5" /> : <ZoomIn className="w-3.5 h-3.5" />}
-                  <span>{zoomToLips ? "Toàn mặt" : "Phóng môi"}</span>
-                </button>
-              </div>
-            </>
+            <LipCompareSliderPortrait
+              report={report}
+              box={faceBox}
+              leftSide={compareLeftSpec}
+              rightSide={compareRightSpec}
+              zoomToLips={zoomToLips}
+              splitPct={splitPct}
+              onSplitPctChange={setSplitPct}
+              ariaLabel="Kéo thanh trượt so sánh Màu A và Màu B"
+              hintText="Kéo để so Màu A và Màu B"
+              testId="lip-compare-slider"
+            />
           ) : isBareVsLip && bareLeftSpec && bareRightSpec ? (
-            <>
-              <LipCompareSliderPortrait
-                report={report}
-                box={faceBox}
-                leftSide={bareLeftSpec}
-                rightSide={bareRightSpec}
-                zoomToLips={zoomToLips}
-                splitPct={splitPct}
-                onSplitPctChange={setSplitPct}
-                ariaLabel="Kéo thanh trượt so sánh mặt mộc và khi trang điểm"
-                hintText="Kéo để so mặt mộc và khi thoa son"
-                testId="makeup-compare-slider"
-              />
-              <div className="flex items-center justify-between gap-2 px-1 text-xs">
-                <button
-                  type="button"
-                  aria-pressed={blushEnabled}
-                  onClick={() => onBlushEnabledChange(!blushEnabled)}
-                  className={`min-h-[36px] px-3 rounded-xl border font-medium transition-colors cursor-pointer ${
-                    blushEnabled
-                      ? "bg-[#111111] text-white border-[#111111]"
-                      : "bg-white text-[#525252] border-[#E5E5E5]"
-                  }`}
-                >
-                  {blushEnabled ? "Má hồng: Bật" : "+ Má hồng"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setZoomToLips((v) => !v)}
-                  className="min-h-[36px] px-3 rounded-xl border border-[#E5E5E5] bg-white hover:border-[#111111] font-semibold text-[#DC2626] inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  {zoomToLips ? <ZoomOut className="w-3.5 h-3.5" /> : <ZoomIn className="w-3.5 h-3.5" />}
-                  <span>{zoomToLips ? "Toàn mặt" : "Phóng môi"}</span>
-                </button>
-              </div>
-            </>
+            <LipCompareSliderPortrait
+              report={report}
+              box={faceBox}
+              leftSide={bareLeftSpec}
+              rightSide={bareRightSpec}
+              zoomToLips={zoomToLips}
+              splitPct={splitPct}
+              onSplitPctChange={setSplitPct}
+              ariaLabel="Kéo thanh trượt so sánh mặt mộc và khi trang điểm"
+              hintText="Kéo để so mặt mộc và trang điểm"
+              testId="makeup-compare-slider"
+            />
           ) : (
             <div
-              className="relative bg-[#111111] rounded-2xl overflow-hidden aspect-[4/5] w-full max-w-[440px] mx-auto md:max-w-none border border-[#E5E5E5] select-none"
+              className="relative bg-[#1F1B18] rounded-3xl overflow-hidden h-[34dvh] min-h-[205px] max-h-[270px] md:h-[calc(100dvh-160px)] md:max-h-[500px] md:min-h-[360px] w-full border border-[#E6DFD3] select-none"
               onPointerDown={(e) => {
                 if ((e.target as HTMLElement).closest("button")) return;
                 setHoldingBare(true);
@@ -682,46 +720,6 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
               onPointerLeave={() => setHoldingBare(false)}
               onPointerCancel={() => setHoldingBare(false)}
             >
-              <div className="absolute top-3 inset-x-3 z-10 flex items-center justify-between gap-2 pointer-events-none">
-                <button
-                  type="button"
-                  aria-pressed={compareBare}
-                  onClick={() => setCompareBare((v) => !v)}
-                  className={`pointer-events-auto min-h-[34px] px-3 py-1 rounded-full text-[11px] font-semibold backdrop-blur-md inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                    isBareSingleActive
-                      ? "bg-white text-[#111111]"
-                      : "bg-black/65 text-white hover:bg-black/80"
-                  }`}
-                >
-                  <Eye className="w-3.5 h-3.5" />
-                  <span>{isBareSingleActive ? "Mặt mộc" : "So mặt mộc"}</span>
-                </button>
-
-                <div className="pointer-events-auto flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    aria-pressed={zoomToLips}
-                    aria-label={zoomToLips ? "Thu nhỏ toàn mặt" : "Phóng to vùng môi"}
-                    onClick={() => setZoomToLips((v) => !v)}
-                    className="min-h-[34px] min-w-[34px] rounded-full bg-black/65 hover:bg-black/80 text-white backdrop-blur-md flex items-center justify-center transition-colors cursor-pointer"
-                  >
-                    {zoomToLips ? <ZoomOut className="w-4 h-4" /> : <ZoomIn className="w-4 h-4" />}
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={blushEnabled}
-                    onClick={() => onBlushEnabledChange(!blushEnabled)}
-                    className={`min-h-[34px] px-3 py-1 rounded-full text-[11px] font-semibold backdrop-blur-md transition-colors cursor-pointer ${
-                      blushEnabled
-                        ? "bg-[#DC2626] text-white"
-                        : "bg-black/65 text-white hover:bg-black/80"
-                    }`}
-                  >
-                    {blushEnabled ? "Má: Bật" : "+ Má hồng"}
-                  </button>
-                </div>
-              </div>
-
               <PortraitCanvas
                 report={report}
                 mode="corrected"
@@ -730,368 +728,709 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
                 virtualMakeup={virtualMakeupA}
                 zoomToLips={zoomToLips}
                 fit="cover"
-                containerClassName="h-full w-full bg-[#111111]"
+                containerClassName="h-full w-full bg-[#1F1B18]"
               />
 
-              {productA && (
-                <div className="absolute inset-x-0 bottom-0 pt-10 pb-3 px-4 bg-gradient-to-t from-black/80 via-black/40 to-transparent pointer-events-none">
-                  <div className="text-[11px] text-white/80 truncate">
-                    {productA.brand} · {priceA?.priceRangeLabel} · Giữ ảnh để xem mặt mộc
-                  </div>
-                  <div className="text-sm font-bold text-white truncate">
-                    {productA.name} — {productA.shade}
-                  </div>
+              <div className="absolute inset-x-0 bottom-0 pt-8 pb-2.5 px-3.5 bg-gradient-to-t from-[#1F1B18]/82 via-[#1F1B18]/35 to-transparent pointer-events-none">
+                <div className="text-[10px] sm:text-[11px] text-[#F5DCCF] truncate">
+                  {isBareSingleActive ? "Đang xem mặt mộc" : "Giữ lên ảnh để so mặt mộc"}
                 </div>
-              )}
-            </div>
-          )}
-
-          {/* Compact Blush Shade Dots only when Blush is toggled on */}
-          {blushEnabled && availableBlushes.length > 0 && (
-            <div className="bg-white rounded-2xl border border-[#E5E5E5] px-3.5 py-2.5 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="text-xs font-semibold text-[#111111] truncate">
-                  Má hồng: {activeBlush?.brand}
+                <div className="text-xs font-semibold text-white truncate">
+                  {activeLayersLabel || "Chạm một màu bên cạnh để thử"}
                 </div>
-                <div className="text-[11px] text-[#666666] truncate">{activeBlush?.shade}</div>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                {availableBlushes.slice(0, 4).map((b) => (
-                  <button
-                    key={b.id}
-                    type="button"
-                    onClick={() => onSelectBlushId(b.id)}
-                    aria-label={`Chọn má hồng ${b.brand} ${b.shade}`}
-                    className={`w-7 h-7 rounded-full transition-transform cursor-pointer ${
-                      activeBlush?.id === b.id
-                        ? "ring-2 ring-[#111111] ring-offset-2 scale-105"
-                        : "ring-1 ring-black/15"
-                    }`}
-                    style={{ backgroundColor: b.hex }}
-                  />
-                ))}
               </div>
             </div>
           )}
         </div>
 
-        {/* Right: Featherlight Shade Picker + 3-Step Intensity + Optional Details */}
-        <div className="md:col-span-7 space-y-4">
-          <div className="bg-white rounded-2xl border border-[#E5E5E5] p-4 sm:p-5 space-y-4">
-            {/* Slot A / B selector when comparing 2 shades */}
-            {isCompareTwo && productA && productB && (
-              <div className="grid grid-cols-2 gap-1.5 p-1 bg-[#F2F2F2] rounded-xl">
-                {(
-                  [
-                    { slot: "A" as const, prod: productA, hex: simA.renderedHex },
-                    { slot: "B" as const, prod: productB, hex: simB.renderedHex },
-                  ] as const
-                ).map(({ slot, prod, hex }) => {
-                  const active = activeSlot === slot;
-                  return (
-                    <button
-                      key={slot}
-                      type="button"
-                      data-testid={`compare-slot-${slot}`}
-                      onClick={() => setActiveSlot(slot)}
-                      className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs inline-flex items-center gap-2 transition-colors cursor-pointer min-w-0 ${
-                        active
-                          ? "bg-white text-[#111111] font-semibold shadow-2xs"
-                          : "text-[#666666] hover:text-[#111111]"
-                      }`}
-                    >
-                      <span
-                        className="w-3.5 h-3.5 rounded-full ring-1 ring-black/15 shrink-0"
-                        style={{ backgroundColor: hex }}
-                      />
-                      <span className="truncate">
-                        Màu {slot}: {prod.shade}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Focused Product Header + Save & Shopee */}
-            {focusedProduct && (
-              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-3.5 border-b border-[#F0F0F0]">
-                <div className="min-w-0 space-y-0.5">
-                  <div className="flex flex-wrap items-center gap-x-2 text-xs text-[#666666]">
-                    <span className="font-semibold text-[#111111]">{focusedProduct.brand}</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="tabular-nums">{focusedPrice?.priceRangeLabel}</span>
-                    <span aria-hidden="true">·</span>
-                    <span className={`font-semibold tabular-nums ${scoreToneClass(focusedAudit.overallScore)}`}>
-                      {focusedAudit.overallScore}/100 ({focusedAudit.verdictTagVi})
-                    </span>
-                  </div>
-                  <h1 className="text-base font-bold text-[#111111] leading-snug">
-                    {focusedProduct.name} — {focusedProduct.shade}
-                  </h1>
-                  {focusedTraits && focusedTraits.badges.length > 0 && (
-                    <div className="text-xs font-medium text-[#DC2626]">
-                      {focusedTraits.badges.join(" · ")}
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => onToggleSave(focusedProduct.id)}
-                    aria-label={isFocusedSaved ? "Bỏ lưu màu son" : "Lưu màu son"}
-                    className={`min-h-[38px] px-3 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-                      isFocusedSaved
-                        ? "bg-rose-50 border-rose-200 text-rose-700"
-                        : "bg-white border-[#D4D4D4] text-[#111111] hover:border-[#111111]"
-                    }`}
-                  >
-                    <Heart className={`w-3.5 h-3.5 ${isFocusedSaved ? "fill-rose-600 text-rose-600" : ""}`} />
-                    <span>{isFocusedSaved ? "Đã lưu" : "Lưu"}</span>
-                  </button>
-
-                  {focusedShopLinks && (
-                    <a
-                      href={focusedShopLinks.shopeeUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="min-h-[38px] px-3.5 rounded-xl bg-[#111111] hover:bg-[#2B2B2B] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
-                    >
-                      <span>Shopee</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Instant Tactile Swatch Picker */}
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-[#111111]">
-                  {isCompareTwo ? `Chạm màu cho Màu ${activeSlot}` : "Chạm màu để thử ngay"}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setShowAllCatalog((v) => !v)}
-                  className="text-xs font-semibold text-[#DC2626] hover:text-[#B91C1C] cursor-pointer"
-                >
-                  {showAllCatalog ? "Thu gọn" : `Xem hết (${availableLipsticks.length} màu)`}
-                </button>
-              </div>
-
-              {(showAllCatalog || shadeQuery || budgetFilter !== "all") && (
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <div className="relative flex-1">
-                    <Search className="w-3.5 h-3.5 text-[#737373] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    <input
-                      type="text"
-                      value={shadeQuery}
-                      onChange={(e) => setShadeQuery(e.target.value)}
-                      placeholder="Tìm Romand, Black Rouge, Fwee..."
-                      aria-label="Tìm màu son để thử"
-                      className="w-full min-h-[38px] pl-8 pr-8 py-1.5 rounded-xl border border-[#D4D4D4] text-xs text-[#111111] focus:outline-none focus:border-[#111111]"
-                    />
-                    {shadeQuery && (
+        {/* Right: Single Zero-Scroll Shade Picker + Core Actions (Tìm dupe · Chia sẻ) */}
+        <div className="md:col-span-7 flex flex-col">
+          <div className="flex-1 bg-white rounded-3xl border border-[#E6DFD3] p-4 sm:p-5 flex flex-col justify-between gap-3.5">
+            <div className="space-y-3.5">
+              {/* Layer Switcher (Son · Má · Mắt) OR Compare Slot Switcher (A / B) */}
+              {isCompareTwo && productA && productB ? (
+                <div className="grid grid-cols-2 gap-1.5 p-1 bg-[#F3EEE6] rounded-xl">
+                  {(
+                    [
+                      { slot: "A" as const, prod: productA, hex: simA.renderedHex },
+                      { slot: "B" as const, prod: productB, hex: simB.renderedHex },
+                    ] as const
+                  ).map(({ slot, prod, hex }) => {
+                    const active = activeSlot === slot;
+                    return (
                       <button
+                        key={slot}
                         type="button"
-                        onClick={() => setShadeQuery("")}
-                        aria-label="Xóa từ khóa tìm son"
-                        className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-[#737373] hover:text-[#111111] cursor-pointer"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
-                    {BUDGET_FILTERS.map((b) => (
-                      <button
-                        key={b.id}
-                        type="button"
-                        onClick={() => setBudgetFilter(b.id)}
-                        className={`min-h-[38px] px-2.5 rounded-xl text-[11px] font-medium whitespace-nowrap border cursor-pointer ${
-                          budgetFilter === b.id
-                            ? "bg-[#111111] text-white border-[#111111]"
-                            : "bg-white text-[#525252] border-[#E5E5E5]"
+                        data-testid={`compare-slot-${slot}`}
+                        onClick={() => setActiveSlot(slot)}
+                        className={`min-h-[36px] px-2.5 py-1 rounded-lg text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer min-w-0 ${
+                          active
+                            ? "bg-white text-[#1F1B18] font-semibold shadow-2xs"
+                            : "text-[#746A61] hover:text-[#1F1B18]"
                         }`}
                       >
-                        {b.label}
+                        <span
+                          className="w-3 h-3 rounded-full ring-1 ring-black/15 shrink-0"
+                          style={{ backgroundColor: hex }}
+                        />
+                        <span className="truncate">
+                          {slot}: {prod.brand} · {prod.shade}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div
+                  role="tablist"
+                  aria-label="Chọn lớp trang điểm để thử"
+                  className="grid grid-cols-3 gap-1 p-1 bg-[#F3EEE6] rounded-xl"
+                >
+                  {(
+                    [
+                      { id: "lip" as const, label: "Son môi", on: lipEnabled, hex: simA.renderedHex },
+                      {
+                        id: "blush" as const,
+                        label: "Má hồng",
+                        on: blushEnabled,
+                        hex: effectiveBlushHex,
+                      },
+                      {
+                        id: "eyeshadow" as const,
+                        label: "Phấn mắt",
+                        on: eyeshadowEnabled,
+                        hex: effectiveEyeshadowHex,
+                      },
+                    ] as const
+                  ).map((layer) => {
+                    const active = activeLayer === layer.id;
+                    return (
+                      <button
+                        key={layer.id}
+                        type="button"
+                        role="tab"
+                        data-testid={`studio-layer-${layer.id}`}
+                        aria-selected={active}
+                        onClick={() => setActiveLayer(layer.id)}
+                        className={`min-h-[34px] px-2 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
+                          active
+                            ? "bg-white text-[#1F1B18] font-semibold shadow-2xs"
+                            : "text-[#746A61] hover:text-[#1F1B18]"
+                        }`}
+                      >
+                        <span
+                          className={`w-2.5 h-2.5 rounded-full shrink-0 transition-opacity ${
+                            layer.on ? "opacity-100 ring-1 ring-black/15" : "opacity-30 bg-[#B6ABA0]"
+                          }`}
+                          style={layer.on ? { backgroundColor: layer.hex } : undefined}
+                        />
+                        <span>{layer.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Compact Focused Product Header */}
+              {focusedProduct && (
+                <div className="flex items-center justify-between gap-2.5 pb-3 border-b border-[#EFE9DF]">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 text-[11px] text-[#746A61] truncate">
+                      <span className="font-semibold text-[#1F1B18]">{focusedProduct.brand}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="tabular-nums">{focusedPrice?.priceRangeLabel}</span>
+                      {(activeLayer === "lip" || isCompareTwo) && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-semibold text-[#A64B3E] truncate">
+                            {focusedAudit.verdictTagVi}
+                          </span>
+                        </>
+                      )}
+                    </div>
+                    <h2 className="font-display text-base sm:text-lg font-semibold text-[#1F1B18] leading-snug truncate">
+                      {focusedProduct.name} — {focusedProduct.shade}
+                    </h2>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => onToggleSave(focusedProduct.id)}
+                      aria-label={isFocusedSaved ? "Bỏ lưu sản phẩm" : "Lưu sản phẩm"}
+                      className={`w-9 h-9 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
+                        isFocusedSaved
+                          ? "bg-[#F6EAE7] border-[#E3C0B8] text-[#A64B3E]"
+                          : "bg-white border-[#D7CEC0] text-[#746A61] hover:border-[#1F1B18]"
+                      }`}
+                    >
+                      <Heart
+                        className={`w-4 h-4 ${
+                          isFocusedSaved ? "fill-[#A64B3E] text-[#A64B3E]" : ""
+                        }`}
+                      />
+                    </button>
+
+                    {focusedShopLinks && (
+                      <a
+                        href={focusedShopLinks.shopeeUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="min-h-[36px] px-3.5 rounded-full bg-[#1F1B18] hover:bg-[#3A332E] text-white text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap"
+                      >
+                        <span>Shopee</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Compact 1-Row Horizontal Swatch Rail (zero vertical page growth) */}
+              {activeLayer === "lip" || isCompareTwo ? (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-[#1F1B18]">
+                      {isCompareTwo ? `Chạm màu cho ${activeSlot}` : "Vuốt ngang để đổi màu son"}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowAllCatalog((v) => !v)}
+                      className="text-xs font-semibold text-[#A64B3E] hover:text-[#8D3D32] cursor-pointer"
+                    >
+                      {showAllCatalog ? "Thu gọn" : `Tìm trong ${availableLipsticks.length} màu`}
+                    </button>
+                  </div>
+
+                  {(showAllCatalog || shadeQuery || budgetFilter !== "all") && (
+                    <div className="flex items-center gap-1.5">
+                      <div className="relative flex-1">
+                        <Search className="w-3.5 h-3.5 text-[#746A61] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input
+                          type="text"
+                          value={shadeQuery}
+                          onChange={(e) => setShadeQuery(e.target.value)}
+                          placeholder="Tìm Romand, Dior, 3CE..."
+                          aria-label="Tìm màu son để thử"
+                          className="w-full min-h-[34px] pl-8 pr-7 py-1 rounded-full border border-[#D7CEC0] text-xs text-[#1F1B18] focus:outline-none focus:border-[#A64B3E]"
+                        />
+                        {shadeQuery && (
+                          <button
+                            type="button"
+                            onClick={() => setShadeQuery("")}
+                            aria-label="Xóa từ khóa tìm son"
+                            className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-[#746A61] cursor-pointer"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                      <div className="hidden sm:flex items-center gap-1">
+                        {BUDGET_FILTERS.map((b) => (
+                          <button
+                            key={b.id}
+                            type="button"
+                            onClick={() => setBudgetFilter(b.id)}
+                            className={`min-h-[34px] px-2.5 rounded-full text-[11px] font-medium whitespace-nowrap border cursor-pointer ${
+                              budgetFilter === b.id
+                                ? "bg-[#1F1B18] text-white border-[#1F1B18]"
+                                : "bg-white text-[#746A61] border-[#E6DFD3]"
+                            }`}
+                          >
+                            {b.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div
+                    role="listbox"
+                    aria-label="Danh sách màu son để chọn thử"
+                    className={
+                      showAllCatalog || shadeQuery || budgetFilter !== "all"
+                        ? "grid grid-cols-5 sm:grid-cols-6 gap-x-2 gap-y-2.5 max-h-[148px] overflow-y-auto py-1"
+                        : "flex items-start gap-2.5 overflow-x-auto no-scrollbar py-1 -mx-1 px-1"
+                    }
+                  >
+                    {displayedLipShades.map((item) => {
+                      const isSlotA = productA?.id === item.id;
+                      const isSlotB = isCompareTwo && productB?.id === item.id;
+                      const isSelected = isCompareTwo
+                        ? activeSlot === "A"
+                          ? isSlotA
+                          : isSlotB
+                        : isSlotA;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          role="option"
+                          aria-selected={isSelected}
+                          onClick={() => handleSelectLipShade(item)}
+                          className="flex flex-col items-center gap-1 w-[58px] shrink-0 cursor-pointer group focus:outline-none"
+                        >
+                          <span
+                            className={`relative w-10 h-10 rounded-full flex items-center justify-center transition-transform ${
+                              isSelected
+                                ? "ring-2 ring-[#A64B3E] ring-offset-2 scale-105"
+                                : isSlotA || isSlotB
+                                  ? "ring-2 ring-[#1F1B18] ring-offset-2"
+                                  : "ring-1 ring-black/15 group-hover:scale-105"
+                            }`}
+                            style={{ backgroundColor: item.renderedHex ?? item.hex }}
+                          >
+                            {isCompareTwo && (isSlotA || isSlotB) && (
+                              <span className="text-[10px] font-bold text-white bg-black/70 px-1.5 py-0.5 rounded-full">
+                                {isSlotA ? "A" : "B"}
+                              </span>
+                            )}
+                          </span>
+                          <span className="text-[10px] text-[#746A61] truncate w-full text-center leading-none">
+                            {item.brand}
+                          </span>
+                          <span
+                            className={`text-[10px] leading-tight text-center line-clamp-1 w-full ${
+                              isSelected ? "font-semibold text-[#1F1B18]" : "text-[#4D453E]"
+                            }`}
+                          >
+                            {item.shade}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : activeLayer === "blush" ? (
+                <div className="space-y-2">
+                  <div className="text-xs font-semibold text-[#1F1B18]">
+                    Vuốt ngang để đổi má hồng ({availableBlushes.length})
+                  </div>
+                  <div className="flex items-start gap-2.5 overflow-x-auto no-scrollbar py-1 -mx-1 px-1">
+                    {availableBlushes.slice(0, 18).map((item) => {
+                      const isSelected = activeBlush?.id === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            setActivePresetId(null);
+                            onSelectBlushId(item.id);
+                            onBlushEnabledChange(true);
+                            setCompareBare(false);
+                          }}
+                          className="flex flex-col items-center gap-1 w-[58px] shrink-0 cursor-pointer group"
+                        >
+                          <span
+                            className={`w-10 h-10 rounded-full transition-transform ${
+                              isSelected
+                                ? "ring-2 ring-[#A64B3E] ring-offset-2 scale-105"
+                                : "ring-1 ring-black/15 group-hover:scale-105"
+                            }`}
+                            style={{ backgroundColor: item.hex }}
+                          />
+                          <span className="text-[10px] text-[#746A61] truncate w-full text-center leading-none">
+                            {item.brand}
+                          </span>
+                          <span
+                            className={`text-[10px] leading-tight text-center line-clamp-1 w-full ${
+                              isSelected ? "font-semibold text-[#1F1B18]" : "text-[#4D453E]"
+                            }`}
+                          >
+                            {item.shade}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <div className="text-xs font-semibold text-[#1F1B18]">
+                    Vuốt ngang để đổi phấn mắt ({availableEyeshadows.length})
+                  </div>
+                  <div className="flex items-start gap-2.5 overflow-x-auto no-scrollbar py-1 -mx-1 px-1">
+                    {availableEyeshadows.slice(0, 18).map((item) => {
+                      const isSelected = activeEyeshadow?.id === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            setActivePresetId(null);
+                            onSelectEyeshadowId(item.id);
+                            onEyeshadowEnabledChange(true);
+                            setCompareBare(false);
+                          }}
+                          className="flex flex-col items-center gap-1 w-[58px] shrink-0 cursor-pointer group"
+                        >
+                          <span
+                            className={`w-10 h-10 rounded-full transition-transform ${
+                              isSelected
+                                ? "ring-2 ring-[#A64B3E] ring-offset-2 scale-105"
+                                : "ring-1 ring-black/15 group-hover:scale-105"
+                            }`}
+                            style={{ backgroundColor: item.hex }}
+                          />
+                          <span className="text-[10px] text-[#746A61] truncate w-full text-center leading-none">
+                            {item.brand}
+                          </span>
+                          <span
+                            className={`text-[10px] leading-tight text-center line-clamp-1 w-full ${
+                              isSelected ? "font-semibold text-[#1F1B18]" : "text-[#4D453E]"
+                            }`}
+                          >
+                            {item.shade}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Compact Compare Verdict Line Only When Comparing 2 Shades */}
+              {isCompareTwo && productA && productB && compareVerdict && (
+                <div
+                  data-testid="compare-decision-table"
+                  className="px-3 py-2 rounded-xl bg-[#FAF7F2] border border-[#E6DFD3] flex items-center justify-between gap-2 text-xs"
+                >
+                  <span className="font-semibold text-[#1F1B18] truncate">
+                    {compareVerdict.headlineVi}
+                  </span>
+                  <span className="text-[11px] text-[#A64B3E] font-semibold whitespace-nowrap shrink-0">
+                    A: {auditA.verdictTagVi} · B: {auditB.verdictTagVi}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Clean Bottom Row: Tìm dupe · Chia sẻ · Hidden Expert Studio Trigger */}
+            <div className="pt-3 border-t border-[#EFE9DF] flex items-center gap-2">
+              {onOpenDupes && (
+                <button
+                  type="button"
+                  data-testid="studio-find-dupe-btn"
+                  onClick={() => onOpenDupes(focusedProduct)}
+                  className="flex-1 min-h-[42px] px-3.5 py-2 rounded-full bg-[#A64B3E] hover:bg-[#8D3D32] text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
+                >
+                  <ArrowLeftRight className="w-3.5 h-3.5 shrink-0" />
+                  <span>Tìm dupe</span>
+                </button>
+              )}
+
+              {onOpenShareCard && (
+                <button
+                  type="button"
+                  data-testid="studio-share-look-btn"
+                  onClick={() =>
+                    onOpenShareCard(
+                      virtualMakeupAWithFullFace,
+                      activeLayersLabel || (productA ? `${productA.brand} · ${productA.shade}` : "")
+                    )
+                  }
+                  className="flex-1 min-h-[42px] px-3.5 py-2 rounded-full border border-[#D7CEC0] bg-white hover:border-[#1F1B18] text-[#1F1B18] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
+                >
+                  <Share2 className="w-3.5 h-3.5 text-[#A64B3E] shrink-0" />
+                  <span>Chia sẻ</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                data-testid="tryon-more-options-toggle"
+                onClick={() => setShowMoreOptions(true)}
+                aria-label="Cài đặt chuyên gia cho gương thử"
+                title="Cài đặt chuyên gia cho gương thử"
+                className="min-h-[42px] min-w-[42px] px-3 rounded-full border border-[#E6DFD3] bg-[#FAF7F2] hover:border-[#1F1B18] text-[#746A61] hover:text-[#1F1B18] inline-flex items-center justify-center gap-1.5 text-xs font-medium shrink-0 transition-colors cursor-pointer"
+              >
+                <SlidersHorizontal className="w-4 h-4" />
+                <span className="hidden lg:inline">Chuyên gia</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Hidden Expert Studio Fine-Tuning Sheet (zero vertical page bloat) */}
+      {showMoreOptions && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Cài đặt chuyên gia cho gương thử"
+          className="fixed inset-0 z-50 bg-[#1F1B18]/45 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowMoreOptions(false);
+          }}
+        >
+          <div className="w-full sm:max-w-md max-h-[82dvh] bg-[#FAF7F2] border border-[#E6DFD3] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-view-enter">
+            <div className="px-5 py-3.5 bg-white border-b border-[#E6DFD3] flex items-center justify-between gap-2 shrink-0">
+              <div className="inline-flex items-center gap-2 text-sm font-semibold text-[#1F1B18]">
+                <SlidersHorizontal className="w-4 h-4 text-[#A64B3E]" />
+                <span>Tinh chỉnh gương thử</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowMoreOptions(false)}
+                aria-label="Đóng tinh chỉnh"
+                className="w-9 h-9 rounded-full hover:bg-[#F3EEE6] flex items-center justify-center text-[#1F1B18] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="overflow-y-auto px-5 py-4 space-y-4">
+              {/* Mirror Modes */}
+              <div className="space-y-1.5">
+                <div className="text-[11px] text-[#746A61]">Chế độ gương</div>
+                <div
+                  role="tablist"
+                  aria-label="Chế độ gương thử trang điểm"
+                  className="grid grid-cols-3 gap-1 p-1 bg-[#F3EEE6] rounded-xl"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={tryOnMode === "single"}
+                    data-testid="tryon-mode-single"
+                    onClick={() => handleSwitchMode("single")}
+                    className={`min-h-[36px] px-2 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer ${
+                      tryOnMode === "single"
+                        ? "bg-white text-[#1F1B18] shadow-2xs font-semibold"
+                        : "text-[#746A61] hover:text-[#1F1B18]"
+                    }`}
+                  >
+                    <Sparkles className="hidden sm:inline w-3.5 h-3.5 text-[#A64B3E]" />
+                    <span>Thử trọn mặt</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={isBareVsLip}
+                    data-testid="makeup-compare-tab"
+                    onClick={() => handleSwitchMode("bare_vs_lip")}
+                    className={`min-h-[36px] px-2 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer ${
+                      isBareVsLip
+                        ? "bg-white text-[#1F1B18] shadow-2xs font-semibold"
+                        : "text-[#746A61] hover:text-[#1F1B18]"
+                    }`}
+                  >
+                    <span>Trước / Sau</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={isCompareTwo}
+                    data-testid="compare-two-shades-tab"
+                    onClick={() => handleSwitchMode("compare_two")}
+                    className={`min-h-[36px] px-2 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer ${
+                      isCompareTwo
+                        ? "bg-white text-[#1F1B18] shadow-2xs font-semibold"
+                        : "text-[#746A61] hover:text-[#1F1B18]"
+                    }`}
+                  >
+                    <Columns2 className="hidden sm:inline w-3.5 h-3.5" />
+                    <span>So 2 màu</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Quick Utility Toggles */}
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  aria-pressed={zoomToLips}
+                  onClick={() => setZoomToLips((v) => !v)}
+                  className={`min-h-[36px] px-3 rounded-full border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer ${
+                    zoomToLips
+                      ? "bg-[#1F1B18] text-white border-[#1F1B18]"
+                      : "bg-white text-[#1F1B18] border-[#E6DFD3]"
+                  }`}
+                >
+                  {zoomToLips ? <ZoomOut className="w-3.5 h-3.5" /> : <ZoomIn className="w-3.5 h-3.5" />}
+                  <span>{zoomToLips ? "Xem toàn mặt" : "Phóng to môi"}</span>
+                </button>
+
+                {tryOnMode === "single" && (
+                  <button
+                    type="button"
+                    aria-pressed={compareBare}
+                    onClick={() => setCompareBare((v) => !v)}
+                    className={`min-h-[36px] px-3 rounded-full border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer ${
+                      isBareSingleActive
+                        ? "bg-[#1F1B18] text-white border-[#1F1B18]"
+                        : "bg-white text-[#1F1B18] border-[#E6DFD3]"
+                    }`}
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>{isBareSingleActive ? "Đang xem mặt mộc" : "So mặt mộc"}</span>
+                  </button>
+                )}
+
+                {!isCompareTwo && (
+                  <button
+                    type="button"
+                    data-testid={`toggle-layer-enabled-${activeLayer}`}
+                    onClick={() => {
+                      setActivePresetId(null);
+                      if (activeLayer === "lip") onLipEnabledChange(!lipEnabled);
+                      else if (activeLayer === "blush") onBlushEnabledChange(!blushEnabled);
+                      else onEyeshadowEnabledChange(!eyeshadowEnabled);
+                    }}
+                    className={`min-h-[36px] px-3 rounded-full border text-xs font-medium cursor-pointer ${
+                      (activeLayer === "lip" && lipEnabled) ||
+                      (activeLayer === "blush" && blushEnabled) ||
+                      (activeLayer === "eyeshadow" && eyeshadowEnabled)
+                        ? "bg-[#F6EAE7] border-[#E3C0B8] text-[#A64B3E]"
+                        : "bg-white border-[#E6DFD3] text-[#746A61]"
+                    }`}
+                  >
+                    {(activeLayer === "lip" && lipEnabled) ||
+                    (activeLayer === "blush" && blushEnabled) ||
+                    (activeLayer === "eyeshadow" && eyeshadowEnabled)
+                      ? "Tắt lớp đang chọn"
+                      : "Bật lớp đang chọn"}
+                  </button>
+                )}
+              </div>
+
+              {/* 1-Tap Coordinated Presets */}
+              {!isCompareTwo && (
+                <div className="space-y-1.5">
+                  <div className="text-[11px] text-[#746A61]">Phối sẵn toàn mặt</div>
+                  <div data-testid="full-face-presets-row" className="flex flex-wrap gap-1.5">
+                    {FULL_FACE_LOOK_PRESETS.map((preset) => {
+                      const active = activePresetId === preset.id;
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          data-testid={`look-preset-${preset.id}`}
+                          aria-pressed={active}
+                          onClick={() => handleApplyFullFacePreset(preset)}
+                          className={`min-h-[34px] px-3 py-1 rounded-full border text-xs font-medium transition-colors cursor-pointer ${
+                            active
+                              ? "bg-[#A64B3E] text-white border-[#A64B3E]"
+                              : "bg-white text-[#1F1B18] border-[#E6DFD3] hover:border-[#A64B3E]"
+                          }`}
+                        >
+                          {preset.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Intensity */}
+              <div className="space-y-1.5">
+                <div className="text-[11px] text-[#746A61]">
+                  {activeLayer === "blush" && !isCompareTwo
+                    ? "Độ đậm má hồng"
+                    : activeLayer === "eyeshadow" && !isCompareTwo
+                      ? "Độ đậm phấn mắt"
+                      : "Độ đậm khi đánh son"}
+                </div>
+                <div className="grid grid-cols-3 gap-1 p-1 bg-[#F3EEE6] rounded-xl">
+                  {(activeLayer === "blush" && !isCompareTwo
+                    ? BLUSH_INTENSITY_PRESETS
+                    : activeLayer === "eyeshadow" && !isCompareTwo
+                      ? EYE_INTENSITY_PRESETS
+                      : LIP_INTENSITY_PRESETS
+                  ).map((preset) => {
+                    const currentVal =
+                      activeLayer === "blush" && !isCompareTwo
+                        ? blushIntensity
+                        : activeLayer === "eyeshadow" && !isCompareTwo
+                          ? eyeshadowIntensity
+                          : effectiveThickness;
+                    const active =
+                      !isBareSingleActive && Math.abs(currentVal - preset.value) < 0.08;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => {
+                          setActivePresetId(null);
+                          setCompareBare(false);
+                          if (activeLayer === "blush" && !isCompareTwo) {
+                            setBlushIntensity(preset.value);
+                            onBlushEnabledChange(true);
+                          } else if (activeLayer === "eyeshadow" && !isCompareTwo) {
+                            setEyeshadowIntensity(preset.value);
+                            onEyeshadowEnabledChange(true);
+                          } else {
+                            setThicknessOverride(preset.value);
+                            onLipEnabledChange(true);
+                          }
+                        }}
+                        className={`min-h-[36px] px-2 text-xs font-medium rounded-lg whitespace-nowrap transition-colors cursor-pointer ${
+                          active
+                            ? "bg-white text-[#1F1B18] shadow-2xs font-semibold"
+                            : "text-[#746A61] hover:text-[#1F1B18]"
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Lip Finish */}
+              {!isCompareTwo && activeLayer === "lip" && (
+                <div className="space-y-1.5">
+                  <div className="text-[11px] text-[#746A61]">Chất son</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {FINISH_OPTIONS.map((tex) => (
+                      <button
+                        key={tex.id}
+                        type="button"
+                        onClick={() => {
+                          setCustomTexture(tex.id);
+                          setThicknessOverride(null);
+                          setCompareBare(false);
+                        }}
+                        className={`min-h-[34px] px-3.5 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
+                          effectiveTexture === tex.id
+                            ? "bg-[#1F1B18] text-white border-[#1F1B18]"
+                            : "bg-white text-[#746A61] border-[#E6DFD3] hover:border-[#1F1B18]"
+                        }`}
+                      >
+                        {tex.label}
                       </button>
                     ))}
                   </div>
                 </div>
               )}
 
-              <div
-                role="listbox"
-                aria-label="Danh sách màu son để chọn thử"
-                className={
-                  showAllCatalog || shadeQuery || budgetFilter !== "all"
-                    ? "grid grid-cols-4 sm:grid-cols-6 gap-x-2 gap-y-3 max-h-[240px] overflow-y-auto py-1"
-                    : "flex sm:grid sm:grid-cols-6 gap-3 sm:gap-2 overflow-x-auto no-scrollbar py-1.5 -mx-1 px-1"
-                }
-              >
-                {displayedShades.map((item) => {
-                  const isSlotA = productA?.id === item.id;
-                  const isSlotB = isCompareTwo && productB?.id === item.id;
-                  const isSelected = isCompareTwo ? (activeSlot === "A" ? isSlotA : isSlotB) : isSlotA;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      role="option"
-                      aria-selected={isSelected}
-                      onClick={() => handleSelectShade(item)}
-                      className="flex flex-col items-center gap-1 w-[62px] sm:w-full shrink-0 cursor-pointer group focus:outline-none"
-                    >
-                      <span
-                        className={`relative w-11 h-11 rounded-full flex items-center justify-center transition-transform ${
-                          isSelected
-                            ? "ring-2 ring-[#111111] ring-offset-2 scale-105"
-                            : isSlotA || isSlotB
-                              ? "ring-2 ring-[#DC2626] ring-offset-2"
-                              : "ring-1 ring-black/15 group-hover:scale-105"
-                        }`}
-                        style={{ backgroundColor: item.renderedHex ?? item.hex }}
-                      >
-                        {isCompareTwo && (isSlotA || isSlotB) && (
-                          <span className="text-[10px] font-bold text-white bg-black/70 px-1.5 py-0.5 rounded-full">
-                            {isSlotA ? "A" : "B"}
-                          </span>
-                        )}
-                      </span>
-                      <span className="text-[10px] text-[#737373] truncate w-full text-center leading-none">
-                        {item.brand}
-                      </span>
-                      <span
-                        className={`text-[11px] leading-tight text-center line-clamp-1 w-full ${
-                          isSelected ? "font-semibold text-[#111111]" : "text-[#525252]"
-                        }`}
-                      >
-                        {item.shade}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* 3 Simple Intensity Controls */}
-            <div className="pt-3 border-t border-[#F0F0F0] space-y-2">
-              <div className="text-xs font-semibold text-[#111111]">Độ đậm khi đánh</div>
-              <div className="grid grid-cols-3 gap-1 p-1 bg-[#F2F2F2] rounded-xl">
-                {INTENSITY_PRESETS.map((preset) => {
-                  const active =
-                    !isBareSingleActive && Math.abs(effectiveThickness - preset.thickness) < 0.25;
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() => {
-                        setThicknessOverride(preset.thickness);
-                        setCompareBare(false);
-                      }}
-                      className={`min-h-[38px] px-2 text-xs font-medium rounded-lg whitespace-nowrap transition-colors cursor-pointer ${
-                        active
-                          ? "bg-white text-[#111111] shadow-2xs font-semibold"
-                          : "text-[#666666] hover:text-[#111111]"
-                      }`}
-                    >
-                      {preset.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          {/* Compare 2 Shades Buying Summary (shown automatically in Compare 2 mode) */}
-          {isCompareTwo && productA && productB && compareVerdict && (
-            <div
-              data-testid="compare-decision-table"
-              className="bg-white rounded-2xl border border-[#E5E5E5] p-4 sm:p-5 space-y-3"
-            >
-              <div>
-                <h2 className="text-sm font-bold text-[#111111]">{compareVerdict.headlineVi}</h2>
-                <p className="text-xs text-[#666666] mt-0.5">{compareVerdict.sublineVi}</p>
-              </div>
-              <div className="divide-y divide-[#F0F0F0] text-xs">
-                <div className="py-2 grid grid-cols-3 gap-2">
-                  <span className="text-[#737373]">Điểm hợp</span>
-                  <span className={`font-semibold tabular-nums ${scoreToneClass(auditA.overallScore)}`}>
-                    A: {auditA.overallScore}/100
-                  </span>
-                  <span className={`font-semibold tabular-nums ${scoreToneClass(auditB.overallScore)}`}>
-                    B: {auditB.overallScore}/100
-                  </span>
-                </div>
-                <div className="py-2 grid grid-cols-3 gap-2">
-                  <span className="text-[#737373]">Tầm giá</span>
-                  <span className="font-medium text-[#111111] tabular-nums">{priceA?.priceRangeLabel}</span>
-                  <span className="font-medium text-[#111111] tabular-nums">{priceB?.priceRangeLabel}</span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Collapsible Advanced Options & Honest Audit (Keeps Studio Calm & Featherlight) */}
-          {!isCompareTwo && (
-            <div className="bg-white rounded-2xl border border-[#E5E5E5] overflow-hidden">
-              <button
-                type="button"
-                data-testid="tryon-more-options-toggle"
-                aria-expanded={showMoreOptions}
-                onClick={() => setShowMoreOptions((v) => !v)}
-                className="w-full px-4 sm:px-5 py-3.5 flex items-center justify-between gap-2 text-left hover:bg-[#FAFAFA] transition-colors cursor-pointer"
-              >
-                <span className="text-xs font-semibold text-[#111111]">
-                  Tùy chỉnh chất son &amp; xem nhận xét chi tiết
-                </span>
-                <ChevronDown
-                  className={`w-4 h-4 text-[#525252] transition-transform ${
-                    showMoreOptions ? "rotate-180" : ""
-                  }`}
+              {!isCompareTwo && activeLayer === "lip" && (
+                <HonestMakeupVerdictCard
+                  audit={focusedAudit}
+                  onApplyBestAiPair={handleApplyBestAiPair}
+                  showAiPairCta={Boolean(bestAiLipstick && productA?.id !== bestAiLipstick.id)}
                 />
-              </button>
+              )}
 
-              {showMoreOptions && (
-                <div className="px-4 sm:px-5 pb-5 pt-2 border-t border-[#F0F0F0] space-y-4">
-                  <div className="space-y-2">
-                    <div className="text-xs font-semibold text-[#111111]">Thử đổi chất son</div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {FINISH_OPTIONS.map((tex) => (
-                        <button
-                          key={tex.id}
-                          type="button"
-                          onClick={() => {
-                            setCustomTexture(tex.id);
-                            setThicknessOverride(null);
-                            setCompareBare(false);
-                          }}
-                          className={`min-h-[34px] px-3 py-1 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
-                            effectiveTexture === tex.id
-                              ? "bg-[#111111] text-white border-[#111111]"
-                              : "bg-white text-[#525252] border-[#E5E5E5] hover:border-[#111111]"
-                          }`}
-                        >
-                          {tex.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <HonestMakeupVerdictCard
-                    audit={focusedAudit}
-                    onApplyBestAiPair={handleApplyBestAiPair}
-                    showAiPairCta={Boolean(bestAiLipstick && productA?.id !== bestAiLipstick.id)}
-                  />
+              {onOpenExpertSettings && (
+                <div className="pt-2 border-t border-[#EFE9DF] flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowMoreOptions(false);
+                      onOpenExpertSettings();
+                    }}
+                    className="text-xs font-semibold text-[#A64B3E] hover:text-[#8D3D32] inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <SlidersHorizontal className="w-3.5 h-3.5" />
+                    <span>Mở toàn bộ Cài đặt chuyên gia →</span>
+                  </button>
                 </div>
               )}
             </div>
-          )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };

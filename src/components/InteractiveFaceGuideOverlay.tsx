@@ -8,12 +8,15 @@ import {
   type FaceGuideZoneId,
 } from "../lib/beauty/faceGuideMap";
 
+import type { FaceViewportTransform } from "../lib/beauty/faceSpotlight";
+
 interface InteractiveFaceGuideOverlayProps {
   geometry: FaceGuideGeometry;
   zones: Record<FaceGuideZoneId, FaceGuideZoneContent>;
   activeLayers: readonly FaceGuideZoneId[];
   showPins: boolean;
   intensity?: FaceGuideIntensity;
+  viewportTransform?: FaceViewportTransform | null;
   onTapPin: (zone: FaceGuideZoneId) => void;
 }
 
@@ -23,6 +26,7 @@ export const InteractiveFaceGuideOverlay: React.FC<InteractiveFaceGuideOverlayPr
   activeLayers,
   showPins,
   intensity = "crisp",
+  viewportTransform = null,
   onTapPin,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -55,6 +59,14 @@ export const InteractiveFaceGuideOverlay: React.FC<InteractiveFaceGuideOverlayPr
     const h = frameSize.h || geometry.height;
     return FACE_GUIDE_ZONE_ORDER.map((id) => {
       const raw = geometry.pins[id];
+      if (viewportTransform && w > 0 && h > 0) {
+        const fx = raw.x * viewportTransform.scale + viewportTransform.offsetX;
+        const fy = raw.y * viewportTransform.scale + viewportTransform.offsetY;
+        const leftPct = Math.max(7, Math.min(93, (fx / w) * 100));
+        const topPct = Math.max(12, Math.min(88, (fy / h) * 100));
+        const visible = fx >= -10 && fx <= w + 10 && fy >= -10 && fy <= h + 10;
+        return { id, pos: { leftPct, topPct, visible }, zone: zones[id] };
+      }
       const pos = projectImagePointToCoverPercent(
         raw.x,
         raw.y,
@@ -65,7 +77,7 @@ export const InteractiveFaceGuideOverlay: React.FC<InteractiveFaceGuideOverlayPr
       );
       return { id, pos, zone: zones[id] };
     });
-  }, [frameSize, geometry, zones]);
+  }, [frameSize, geometry, viewportTransform, zones]);
 
   const hasActiveLayers = activeLayers.length > 0;
   if (!showPins && !hasActiveLayers) {
@@ -99,10 +111,10 @@ export const InteractiveFaceGuideOverlay: React.FC<InteractiveFaceGuideOverlayPr
       data-intensity={intensity}
       className="absolute inset-0 z-10 pointer-events-none select-none overflow-hidden"
     >
-      {/* Multi-Layer Translucent Xiaohongshu Makeup & Hair Blueprint (100% locked to object-cover object-top) */}
+      {/* Multi-Layer Translucent Makeup & Hair Blueprint (Locked 1:1 to Face Viewport) */}
       <svg
-        viewBox={`0 0 ${geometry.width} ${geometry.height}`}
-        preserveAspectRatio="xMidYMin slice"
+        viewBox={viewportTransform ? viewportTransform.viewBox : `0 0 ${geometry.width} ${geometry.height}`}
+        preserveAspectRatio={viewportTransform ? "none" : "xMidYMid slice"}
         className="w-full h-full block transition-opacity duration-200 ease-out"
         style={{ opacity: hasActiveLayers ? 1 : 0 }}
         aria-hidden="true"

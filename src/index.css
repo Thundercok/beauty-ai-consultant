@@ -2,34 +2,44 @@
 
 @layer base {
   :root {
-    --font-display: "Outfit", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-display: "Playfair Display", Georgia, "Times New Roman", serif;
     --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-    --studio-canvas: #ffffff;
-    --studio-surface: #f7f7f7;
-    --studio-border: #e5e5e5;
-    --studio-ink: #0a0a0a;
-    --studio-muted: #737373;
-    --studio-signal: #dc2626;
+    --bg-canvas: #FAF7F2;
+    --bg-surface: #F3EEE6;
+    --bg-card: #FFFFFF;
+    --border-hairline: #E6DFD3;
+    --text-primary: #1F1B18;
+    --text-muted: #746A61;
+    --accent-primary: #A64B3E;
+    --accent-hover: #8D3D32;
+    --accent-soft: #F6EAE7;
+    /* Legacy token aliases preserved for diagnostics views */
+    --studio-canvas: #FAF7F2;
+    --studio-surface: #F3EEE6;
+    --studio-border: #E6DFD3;
+    --studio-ink: #1F1B18;
+    --studio-muted: #746A61;
+    --studio-signal: #A64B3E;
   }
 
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
-    background-color: var(--studio-canvas);
-    color: var(--studio-ink);
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
   }
 
   h1, h2 {
     font-family: var(--font-display);
-    letter-spacing: -0.03em;
+    letter-spacing: -0.02em;
     text-wrap: balance;
   }
 
   h3, h4 {
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.015em;
   }
 
   code, pre, .font-mono {
@@ -40,34 +50,33 @@
 
 .font-display {
   font-family: var(--font-display);
-  font-variant-numeric: tabular-nums;
 }
 
 .font-editorial {
   font-family: var(--font-display);
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
 }
 
 .metric-display {
   font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.04em;
-  line-height: 1;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
 }
 
 .metric-display-sm {
   font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.03em;
-  line-height: 1.05;
+  letter-spacing: -0.015em;
+  line-height: 1.08;
 }
 
 .metric-label {
   font-family: var(--font-sans);
   font-size: 11px;
   font-weight: 500;
-  color: #737373;
-  letter-spacing: 0.01em;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
 }
 
 @keyframes beauty-shimmer-sweep {
@@ -118,7 +127,7 @@
   .skeleton-shimmer {
     position: relative;
     overflow: hidden;
-    background-color: #f2f2f2;
+    background-color: #EFE9DF;
   }
 
   .skeleton-shimmer::after {

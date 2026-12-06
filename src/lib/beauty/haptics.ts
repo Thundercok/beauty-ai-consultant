@@ -1,12 +1,28 @@
-export type HapticStyle = "selection" | "soft" | "light" | "success";
+export type HapticStyle =
+  | "selection"
+  | "soft"
+  | "light"
+  | "success"
+  | "step_complete"
+  | "reveal_fix"
+  | "journey_complete";
 
 export type HapticPattern = number | number[];
 
+/**
+ * Gentle, battery-friendly haptic rhythms tuned for mobile touch feedback.
+ * - `step_complete`: soft double-tap when advancing a step (Ảnh -> Kết quả)
+ * - `reveal_fix`: friendly unlock beat when opening Act 2 fixes
+ * - `journey_complete`: warm 3-beat settle upon completing the 3-step flow (Ảnh -> Kết quả -> Thử & Mua)
+ */
 export const HAPTIC_PATTERNS: Record<HapticStyle, HapticPattern> = {
   selection: 10,
   soft: 6,
   light: 14,
   success: [10, 35, 14],
+  step_complete: [8, 32, 12],
+  reveal_fix: [10, 28, 16],
+  journey_complete: [8, 28, 12, 36, 18],
 };
 
 export interface HapticResult {
@@ -20,6 +36,41 @@ export interface HapticEnvironment {
   prefersReducedMotion?: boolean;
   isTouchDevice?: boolean;
   triggerIosSwitch?: () => boolean;
+}
+
+export type FlowStepId = "photo" | "verdict" | "studio" | "insights";
+
+/**
+ * Resolves the appropriate haptic style for a guided 3-step transition
+ * (Ảnh -> Kết quả -> Thử & Mua) so completing the full loop feels tactile and calm.
+ */
+export function resolveFlowMilestoneHaptic(params: {
+  fromStep: FlowStepId;
+  toStep: FlowStepId;
+  hasReport: boolean;
+  visitedVerdict: boolean;
+  journeyCompletedForPortrait: boolean;
+}): { style: HapticStyle; completesThreeStepFlow: boolean } {
+  const { fromStep, toStep, hasReport, visitedVerdict, journeyCompletedForPortrait } = params;
+
+  if (toStep === fromStep) {
+    return { style: "soft", completesThreeStepFlow: false };
+  }
+
+  if (
+    toStep === "studio" &&
+    hasReport &&
+    visitedVerdict &&
+    !journeyCompletedForPortrait
+  ) {
+    return { style: "journey_complete", completesThreeStepFlow: true };
+  }
+
+  if (fromStep === "photo" && toStep === "verdict" && hasReport) {
+    return { style: "step_complete", completesThreeStepFlow: false };
+  }
+
+  return { style: "selection", completesThreeStepFlow: false };
 }
 
 function detectReducedMotion(): boolean {

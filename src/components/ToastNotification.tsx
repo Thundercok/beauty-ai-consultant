@@ -42,7 +42,7 @@ export const ToastNotification: React.FC<ToastNotificationProps> = ({ toast }) =
     >
       <div
         key={toast.id}
-        className="animate-view-enter inline-flex items-center gap-2 max-w-[360px] bg-zinc-900/95 backdrop-blur-md text-white px-4 py-2.5 rounded-2xl shadow-[0_8px_28px_rgba(0,0,0,0.22)] border border-white/10"
+        className="animate-view-enter inline-flex items-center gap-2 max-w-[360px] bg-[#1F1B18]/95 backdrop-blur-md text-[#FAF7F2] px-4 py-2.5 rounded-2xl shadow-[0_8px_28px_rgba(31,27,24,0.24)] border border-[#FAF7F2]/12"
       >
         <Icon
           className={`w-4 h-4 shrink-0 ${ACCENT_MAP[toast.tone]} ${

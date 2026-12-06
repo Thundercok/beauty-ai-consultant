@@ -123,6 +123,24 @@ export interface WhiteBalanceDiagnostics {
   lightingCondition?: LightingConditionLabel;
 }
 
+export interface VnBeautyTransformResult {
+  profileId: "vn_luminous_fresh_v1";
+  rawLab: [number, number, number];
+  adjustedLab: [number, number, number];
+  deltaL: number;
+  deltaA: number;
+  deltaB: number;
+  rawChroma: number;
+  adjustedChroma: number;
+  rawItaDeg: number;
+  adjustedItaDeg: number;
+  sallownessBefore: number;
+  sallownessAfter: number;
+  sallowReductionPct: number;
+  rawHex: string;
+  adjustedHex: string;
+}
+
 export interface SkinMetrics {
   /** Individual Typology Angle (colorimetric descriptor); not a Fitzpatrick phototype. */
   ITA_deg: number;
@@ -135,6 +153,8 @@ export interface SkinMetrics {
   Hemoglobin_index: number;
   sampleCount: number;
   method: string;
+  /** Optional Vietnamese luminous-fresh beauty calibration reference (never alters raw L*a*b* measurements). */
+  vnBeautyTransform?: VnBeautyTransformResult;
 }
 
 export interface LipMetrics {

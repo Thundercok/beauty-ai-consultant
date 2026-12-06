@@ -30,9 +30,9 @@ export const TopProgressBar: React.FC<TopProgressBarProps> = ({
         visible ? "opacity-100" : "opacity-0"
       }`}
     >
-      <div className="w-full h-full bg-zinc-200/50 overflow-hidden">
+      <div className="w-full h-full bg-[#E6DFD3]/70 overflow-hidden">
         <div
-          className="relative h-full w-full origin-left bg-gradient-to-r from-rose-500 via-rose-600 to-zinc-900 transition-transform duration-300 ease-out will-change-transform"
+          className="relative h-full w-full origin-left bg-gradient-to-r from-[#C87D6E] via-[#A64B3E] to-[#1F1B18] transition-transform duration-300 ease-out will-change-transform"
           style={{ transform: `scaleX(${clamped})` }}
         >
           {visible && clamped > 0 && clamped < 1 && (

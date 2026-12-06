@@ -3,22 +3,107 @@ import { ciede2000 } from "./productMatcher";
 import type { MatchedProduct } from "./types";
 
 export type QuickTryOnIntensityId = "sheer" | "natural" | "full";
+export type TryOnProductCategory = "lipstick" | "blush" | "eyeshadow";
 
 export interface QuickTryOnIntensityPreset {
   id: QuickTryOnIntensityId;
   label: string;
   lipThickness: number;
   blushIntensity: number;
+  eyeshadowIntensity: number;
 }
 
 export const QUICK_TRYON_INTENSITIES: readonly QuickTryOnIntensityPreset[] = [
-  { id: "sheer", label: "Nhẹ · Lòng môi", lipThickness: 0.45, blushIntensity: 0.16 },
-  { id: "natural", label: "Vừa · Tự nhiên", lipThickness: 0.95, blushIntensity: 0.26 },
-  { id: "full", label: "Đậm · Rõ màu", lipThickness: 1.65, blushIntensity: 0.36 },
+  {
+    id: "sheer",
+    label: "Nhẹ · Lòng môi",
+    lipThickness: 0.45,
+    blushIntensity: 0.16,
+    eyeshadowIntensity: 0.18,
+  },
+  {
+    id: "natural",
+    label: "Vừa · Tự nhiên",
+    lipThickness: 0.95,
+    blushIntensity: 0.26,
+    eyeshadowIntensity: 0.3,
+  },
+  {
+    id: "full",
+    label: "Đậm · Rõ màu",
+    lipThickness: 1.65,
+    blushIntensity: 0.36,
+    eyeshadowIntensity: 0.44,
+  },
 ] as const;
 
-export function canQuickTryOnProduct(productType: string): productType is "lipstick" | "blush" {
-  return productType === "lipstick" || productType === "blush";
+export type FullFacePresetId = "bare_glow" | "school_fresh" | "hangout_chic" | "party_glam";
+
+export interface FullFaceLookPreset {
+  id: FullFacePresetId;
+  label: string;
+  subtitleVi: string;
+  lipEnabled: boolean;
+  blushEnabled: boolean;
+  eyeshadowEnabled: boolean;
+  lipThickness: number;
+  blushIntensity: number;
+  eyeshadowIntensity: number;
+}
+
+export const FULL_FACE_LOOK_PRESETS: readonly FullFaceLookPreset[] = [
+  {
+    id: "bare_glow",
+    label: "Mặt mộc nhẹ",
+    subtitleVi: "Chỉ son lòng môi mỏng",
+    lipEnabled: true,
+    blushEnabled: false,
+    eyeshadowEnabled: false,
+    lipThickness: 0.48,
+    blushIntensity: 0.15,
+    eyeshadowIntensity: 0.18,
+  },
+  {
+    id: "school_fresh",
+    label: "Đi học trong trẻo",
+    subtitleVi: "Son dịu + má phớt nhẹ",
+    lipEnabled: true,
+    blushEnabled: true,
+    eyeshadowEnabled: false,
+    lipThickness: 0.78,
+    blushIntensity: 0.21,
+    eyeshadowIntensity: 0.22,
+  },
+  {
+    id: "hangout_chic",
+    label: "Đi chơi tươi tắn",
+    subtitleVi: "Trọn bộ Son + Má + Mắt",
+    lipEnabled: true,
+    blushEnabled: true,
+    eyeshadowEnabled: true,
+    lipThickness: 1.05,
+    blushIntensity: 0.28,
+    eyeshadowIntensity: 0.32,
+  },
+  {
+    id: "party_glam",
+    label: "Đi tiệc cuốn hút",
+    subtitleVi: "Sắc nét cả Son · Má · Mắt",
+    lipEnabled: true,
+    blushEnabled: true,
+    eyeshadowEnabled: true,
+    lipThickness: 1.65,
+    blushIntensity: 0.35,
+    eyeshadowIntensity: 0.44,
+  },
+] as const;
+
+export function canQuickTryOnProduct(productType: string): productType is TryOnProductCategory {
+  return (
+    productType === "lipstick" ||
+    productType === "blush" ||
+    productType === "eyeshadow"
+  );
 }
 
 /**

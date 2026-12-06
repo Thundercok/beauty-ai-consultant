@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Camera, Droplets, ScanFace, ShoppingBag, User } from "lucide-react";
+import { ArrowLeft, ArrowLeftRight, Camera, Heart, ShoppingBag, SlidersHorizontal, Sparkles } from "lucide-react";
 import selfieCafeWarmUrl from "./assets/images/selfie_cafe_warm_1795755930772.jpg";
 import selfieOfficeCoolUrl from "./assets/images/selfie_office_cool_1795755934169.jpg";
 import selfieTanOutdoorUrl from "./assets/images/selfie_tan_outdoor_1795755933086.jpg";
@@ -11,15 +11,17 @@ import {
   CameraCaptureModal,
   type CapturedCameraFrame,
 } from "./components/CameraCaptureModal";
-import { CatalogMatcher, type CatalogFilterId } from "./components/CatalogMatcher";
+import { CatalogMatcher } from "./components/CatalogMatcher";
 import { DevConsoleOverlay } from "./components/DevConsoleOverlay";
+import { DupeFinderView } from "./components/DupeFinderView";
+import { ExpertSettingsDrawer } from "./components/ExpertSettingsDrawer";
 import { GettingStartedEmptyState } from "./components/GettingStartedEmptyState";
 import { OfflineIndicator } from "./components/OfflineIndicator";
-import { OnboardingModal } from "./components/OnboardingModal";
 import { PhotoPickerSheet, type DemoPortraitPreset } from "./components/PhotoPickerSheet";
 import { ProductDetailSheet } from "./components/ProductDetailSheet";
-import { PWAInstallButton } from "./components/PWAInstallButton";
 import { QuickTryOnDrawer } from "./components/QuickTryOnDrawer";
+import { SavedDrawer } from "./components/SavedDrawer";
+import { ShareResultCardModal } from "./components/ShareResultCardModal";
 import { ToastNotification, type ToastMessage, type ToastTone } from "./components/ToastNotification";
 import { ToneHomeView, type ToneViewportMode } from "./components/ToneHomeView";
 import { TopProgressBar } from "./components/TopProgressBar";
@@ -38,7 +40,7 @@ import {
   simulateIndoorLightingRgba,
   type ColorHarmonyPalette,
 } from "./lib/beauty/colorHarmony";
-import { triggerHaptic } from "./lib/beauty/haptics";
+import { resolveFlowMilestoneHaptic, triggerHaptic } from "./lib/beauty/haptics";
 import type { EnhancementStats } from "./lib/beauty/imageEnhancement";
 import {
   DEFAULT_USER_PREFERENCES,
@@ -56,8 +58,12 @@ import {
   type SeededSuitePresetOutcome,
   type SeededSuiteSummary,
 } from "./lib/beauty/devConsoleState";
+import { buildHonestDiagnosis } from "./lib/beauty/honestDiagnosis";
 import { matchProducts } from "./lib/beauty/productMatcher";
+import type { ShareCardSwatch } from "./lib/beauty/shareCard";
+import { analyzeVnFacialFeaturesFromReport } from "./lib/beauty/vnFeatureAnalysis";
 import { SEASON_VI_LABELS } from "./lib/beauty/viLabels";
+import type { VirtualMakeupOptions } from "./lib/beauty/virtualMakeup";
 import type {
   CatalogProduct,
   ConsultationReport,
@@ -76,11 +82,9 @@ const LipTryOnView = lazy(() =>
 const ProInsightsView = lazy(() =>
   import("./components/ProInsightsView").then((m) => ({ default: m.ProInsightsView }))
 );
-const ProfileView = lazy(() =>
-  import("./components/ProfileView").then((m) => ({ default: m.ProfileView }))
-);
 
-type AppTab = "tone" | "tryon" | "shop" | "insights" | "profile";
+type GuidedStep = "photo" | "verdict" | "studio" | "insights";
+type StudioSubMode = "mirror" | "dupes" | "catalog";
 
 const INITIAL_PROFILE_SNAPSHOT: LocalProfileSnapshot = {
   schemaVersion: PROFILE_DB_VERSION,
@@ -102,20 +106,20 @@ interface LoadedImageBuffer {
 const DEMO_PORTRAIT_PRESETS: DemoPortraitPreset[] = [
   {
     id: "cafe_warm",
-    label: "Quán cà phê tối",
-    subtitle: "Đèn vàng · Mặt mộc",
+    label: "Ánh đèn ấm",
+    subtitle: "Da sáng ấm · Tự nhiên",
     url: selfieCafeWarmUrl,
   },
   {
     id: "office_cool",
     label: "Đèn văn phòng",
-    subtitle: "Huỳnh quang lạnh",
+    subtitle: "Da sáng lạnh · Thanh lịch",
     url: selfieOfficeCoolUrl,
   },
   {
     id: "daylight_tan",
     label: "Nắng ban công",
-    subtitle: "Da ngăm · Sáng lệch",
+    subtitle: "Da mật ong · Khỏe khoắn",
     url: selfieTanOutdoorUrl,
   },
 ];
@@ -177,6 +181,8 @@ export default function App() {
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const processTokenRef = useRef(0);
   const lastRecordedTokenRef = useRef(0);
+  const visitedVerdictTokenRef = useRef<number>(0);
+  const completedJourneyTokenRef = useRef<number>(0);
   const progressTimersRef = useRef<number[]>([]);
   const toastTimerRef = useRef<number | null>(null);
   const toastSeqRef = useRef(0);
@@ -197,11 +203,8 @@ export default function App() {
   );
   const [enhancementStats, setEnhancementStats] = useState<EnhancementStats | null>(null);
 
-  // Local-first IndexedDB Profile & First-Visit Onboarding State
   const [profile, setProfile] = useState<LocalProfileSnapshot>(INITIAL_PROFILE_SNAPSHOT);
-  const [onboardingOpen, setOnboardingOpen] = useState(false);
 
-  // Subtle top viewport progress bar state
   const [progressValue, setProgressValue] = useState(0);
   const [progressVisible, setProgressVisible] = useState(false);
   const [processingLabel, setProcessingLabel] = useState("Đang tải ảnh chân dung…");
@@ -209,10 +212,19 @@ export default function App() {
   const [faceBox, setFaceBox] = useState<FaceLandmarksBox>(DEFAULT_FACE_BOX);
   const [showOverlay, setShowOverlay] = useState(false);
   const [viewportMode, setViewportMode] = useState<ToneViewportMode>("corrected");
-  const [activeTab, setActiveTab] = useState<AppTab>("tone");
-  const [shopCategory, setShopCategory] = useState<CatalogFilterId>("vn_popular");
+
+  // Guided 3-Step Flow: 01 Photo -> 02 Verdict -> 03 Try-On & Shop (+ hidden opt-in Insights)
+  const [activeStep, setActiveStep] = useState<GuidedStep>("photo");
+  const [studioMode, setStudioMode] = useState<StudioSubMode>("mirror");
+
   const [photoSheetOpen, setPhotoSheetOpen] = useState(false);
   const [cameraModalOpen, setCameraModalOpen] = useState(false);
+  const [savedDrawerOpen, setSavedDrawerOpen] = useState(false);
+  const [expertSettingsOpen, setExpertSettingsOpen] = useState(false);
+  const [shareCardOpen, setShareCardOpen] = useState(false);
+  const [shareCardMakeupOverride, setShareCardMakeupOverride] =
+    useState<VirtualMakeupOptions | null>(null);
+  const [shareCardLookNote, setShareCardLookNote] = useState<string | null>(null);
   const [detailProduct, setDetailProduct] = useState<MatchedProduct | null>(null);
 
   const [wbMethod, setWbMethod] = useState<WhiteBalanceMethod>("planckian_grey_edge");
@@ -220,15 +232,23 @@ export default function App() {
   const [texture, setTexture] = useState<SkinTextureType>("combination");
   const [catalogIlluminant, setCatalogIlluminant] = useState<IlluminantName>("D65");
 
+  // Full-Face Virtual Makeup State (Lip + Blush + Eyeshadow + Original-vs-Dupe A↔B handoff)
   const [inspectedLipstick, setInspectedLipstick] = useState<MatchedProduct | null>(null);
-  const [quickTryOnProduct, setQuickTryOnProduct] = useState<MatchedProduct | null>(null);
-  const [tryOnBlushEnabled, setTryOnBlushEnabled] = useState(false);
+  const [tryOnLipEnabled, setTryOnLipEnabled] = useState(true);
+  const [tryOnBlushEnabled, setTryOnBlushEnabled] = useState(true);
   const [tryOnBlushId, setTryOnBlushId] = useState<number | null>(null);
+  const [tryOnEyeshadowEnabled, setTryOnEyeshadowEnabled] = useState(false);
+  const [tryOnEyeshadowId, setTryOnEyeshadowId] = useState<number | null>(null);
+  const [dupeSourceId, setDupeSourceId] = useState<number | null>(null);
+  const [compareBProduct, setCompareBProduct] = useState<MatchedProduct | null>(null);
+  const [compareRequestKey, setCompareRequestKey] = useState(0);
+
+  const [quickTryOnProduct, setQuickTryOnProduct] = useState<MatchedProduct | null>(null);
   const [savedIds, setSavedIds] = useState<Set<number>>(() => loadSavedProductIds());
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [devConsoleOpen, setDevConsoleOpen] = useState(false);
   const [debugSeedOverride, setDebugSeedOverride] = useState<string | null>(null);
-  const [pulsingMobileTab, setPulsingMobileTab] = useState<AppTab | null>(null);
+  const [pulsingMobileStep, setPulsingMobileStep] = useState<GuidedStep | null>(null);
   const mobilePulseTimerRef = useRef<number | null>(null);
 
   const showToast = useCallback((text: string, tone: ToastTone = "info") => {
@@ -255,7 +275,6 @@ export default function App() {
       setProgressValue(0.18);
       setProcessingLabel(initialStageLabel);
 
-      // Gentle asymptotic creep while WASM/face landmarker runs so users feel steady momentum
       const t1 = window.setTimeout(() => {
         setProgressValue((p) => (p < 0.58 ? 0.58 : p));
       }, 220);
@@ -281,12 +300,8 @@ export default function App() {
   useEffect(() => {
     return () => {
       clearProgressTimers();
-      if (toastTimerRef.current !== null) {
-        window.clearTimeout(toastTimerRef.current);
-      }
-      if (mobilePulseTimerRef.current !== null) {
-        window.clearTimeout(mobilePulseTimerRef.current);
-      }
+      if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+      if (mobilePulseTimerRef.current !== null) window.clearTimeout(mobilePulseTimerRef.current);
     };
   }, [clearProgressTimers]);
 
@@ -307,23 +322,20 @@ export default function App() {
         return next;
       });
       showToast(
-        removing ? "Đã bỏ lưu sản phẩm" : "Đã lưu sản phẩm yêu thích",
+        removing ? "Đã bỏ lưu sản phẩm" : "Đã lưu vào tủ đồ yêu thích",
         removing ? "info" : "heart"
       );
     },
     [savedIds, showToast]
   );
 
-  const handleUpdatePreferences = useCallback(
-    (partial: Partial<UserBeautyPreferences>) => {
-      if (partial.occasion) setOccasion(partial.occasion);
-      if (partial.texture) setTexture(partial.texture);
-      if (partial.wbMethod) setWbMethod(partial.wbMethod);
-      if (partial.catalogIlluminant) setCatalogIlluminant(partial.catalogIlluminant);
-      void defaultLocalProfileStore.setPreferences(partial).then(setProfile);
-    },
-    []
-  );
+  const handleUpdatePreferences = useCallback((partial: Partial<UserBeautyPreferences>) => {
+    if (partial.occasion) setOccasion(partial.occasion);
+    if (partial.texture) setTexture(partial.texture);
+    if (partial.wbMethod) setWbMethod(partial.wbMethod);
+    if (partial.catalogIlluminant) setCatalogIlluminant(partial.catalogIlluminant);
+    void defaultLocalProfileStore.setPreferences(partial).then(setProfile);
+  }, []);
 
   const handleOccasionChange = useCallback(
     (next: OccasionType) => {
@@ -333,7 +345,7 @@ export default function App() {
         office: "Đi chơi",
         glam: "Đi tiệc",
       };
-      showToast(`Đã chuyển phong cách: ${labels[next]}`, "setting");
+      showToast(`Đã chuyển bảng màu: ${labels[next]}`, "setting");
     },
     [handleUpdatePreferences, showToast]
   );
@@ -373,49 +385,53 @@ export default function App() {
   );
 
   const handleToggleMeshPreview = useCallback(() => {
-    setShowOverlay((prev) => {
-      const next = !prev;
-      if (next) {
-        const count = neuralLandmarks?.length ?? 0;
-        showToast(
-          count >= 468
-            ? `Đang hiển thị lưới ${count} điểm khuôn mặt`
-            : "Đang hiển thị khung ước lượng khuôn mặt",
-          "setting"
-        );
-      } else {
-        showToast("Đã ẩn lưới khuôn mặt", "info");
-      }
-      return next;
-    });
-  }, [neuralLandmarks, showToast]);
-
-  const switchTab = useCallback((tab: AppTab) => {
-    setActiveTab(tab);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    setShowOverlay((prev) => !prev);
   }, []);
 
-  const handleMobileTabPress = useCallback(
-    (tab: AppTab) => {
-      triggerHaptic(tab === activeTab ? "soft" : "selection");
+  const switchStep = useCallback(
+    (step: GuidedStep) => {
+      const token = processTokenRef.current;
+      const hasActiveReport = Boolean(imageBuffer);
+      if (step === "verdict" && hasActiveReport && token > 0) {
+        visitedVerdictTokenRef.current = token;
+      }
+      const milestone = resolveFlowMilestoneHaptic({
+        fromStep: activeStep,
+        toStep: step,
+        hasReport: hasActiveReport,
+        visitedVerdict: token > 0 && visitedVerdictTokenRef.current === token,
+        journeyCompletedForPortrait: token > 0 && completedJourneyTokenRef.current === token,
+      });
+      triggerHaptic(milestone.style);
+      if (milestone.completesThreeStepFlow && token > 0) {
+        completedJourneyTokenRef.current = token;
+        showToast("Sẵn sàng thử màu trên khuôn mặt", "success");
+      }
+      setActiveStep(step);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    [activeStep, imageBuffer, showToast]
+  );
+
+  const handleMobileStepPress = useCallback(
+    (step: GuidedStep) => {
       if (mobilePulseTimerRef.current !== null) {
         window.clearTimeout(mobilePulseTimerRef.current);
       }
-      setPulsingMobileTab(tab);
+      setPulsingMobileStep(step);
       mobilePulseTimerRef.current = window.setTimeout(() => {
-        setPulsingMobileTab((current) => (current === tab ? null : current));
+        setPulsingMobileStep((current) => (current === step ? null : current));
         mobilePulseTimerRef.current = null;
       }, 170);
-      switchTab(tab);
+      switchStep(step);
     },
-    [activeTab, switchTab]
+    [switchStep]
   );
 
   const processLoadedBuffer = useCallback(
     async (buf: LoadedImageBuffer) => {
       const token = ++processTokenRef.current;
       const autoBox = detectInitialFaceBox(buf.rgba, buf.width, buf.height);
-      // Publish buffer immediately so full optical analysis renders in <20ms without waiting for WASM
       setImageBuffer(buf);
       setDetailProduct(null);
       setIsDecodingImage(false);
@@ -425,7 +441,7 @@ export default function App() {
       setLandmarkStatus("loading");
       setFaceDetection("pending");
       setProgressValue((p) => Math.max(p, 0.45));
-      setProcessingLabel("Đang tinh chỉnh 478 điểm khuôn mặt…");
+      setProcessingLabel("Đang tinh chỉnh đường nét khuôn mặt…");
 
       let outcome: FaceDetectionOutcome = "unavailable";
       try {
@@ -460,11 +476,15 @@ export default function App() {
         if (token === processTokenRef.current) {
           setFaceDetection(outcome);
           finishProgress();
-          // The banner states the exact reason; the toast must not claim success when it isn't.
-          if (outcome === "found") showToast("Phân tích hoàn tất", "success");
-          else if (outcome === "multiple_faces") showToast("Phát hiện nhiều khuôn mặt trong ảnh", "info");
-          else if (outcome === "not_found") showToast("Không tìm thấy khuôn mặt trong ảnh", "info");
-          else showToast("Đang dùng khung ước lượng khuôn mặt", "info");
+          if (outcome === "found") {
+            visitedVerdictTokenRef.current = token;
+            triggerHaptic("step_complete");
+            showToast("Đã phân tích xong ảnh chân dung", "success");
+          } else if (outcome === "multiple_faces") {
+            showToast("Phát hiện nhiều khuôn mặt trong ảnh", "info");
+          } else if (outcome === "not_found") {
+            showToast("Không tìm thấy khuôn mặt rõ ràng", "info");
+          }
         }
       }
     },
@@ -483,10 +503,11 @@ export default function App() {
     setLandmarkStatus("fallback");
     setDetailProduct(null);
     setInspectedLipstick(null);
-    setTryOnBlushEnabled(false);
     setTryOnBlushId(null);
+    setTryOnEyeshadowId(null);
+    setActiveStep("photo");
     finishProgress();
-    showToast("Đã xóa ảnh hiện tại", "info");
+    showToast("Đã sẵn sàng chọn ảnh mới", "info");
   }, [finishProgress, showToast]);
 
   const handleResetFaceBox = useCallback(() => {
@@ -504,7 +525,7 @@ export default function App() {
       setActiveDemoId(preset.id);
       setIsDecodingImage(true);
       setLandmarkStatus("loading");
-      beginProgress("Đang tải ảnh mẫu…");
+      beginProgress("Đang mở bảng màu mẫu…");
 
       const loadFromUrl = (url: string, label: string, fallbackUrl?: string) => {
         const img = new Image();
@@ -520,10 +541,13 @@ export default function App() {
                   }
                 : rawBuf;
             setInspectedLipstick(null);
-            setTryOnBlushEnabled(false);
             setTryOnBlushId(null);
+            setTryOnEyeshadowId(null);
             setViewportMode("corrected");
             void processLoadedBuffer(buf);
+            if (!quickTryOnProduct && activeStep === "photo") {
+              setActiveStep("verdict");
+            }
           } catch (err) {
             setImageError(err instanceof Error ? err.message : "Không đọc được ảnh mẫu.");
             setIsDecodingImage(false);
@@ -546,7 +570,7 @@ export default function App() {
 
       loadFromUrl(preset.url, preset.label, sampleFaceUrl);
     },
-    [beginProgress, finishProgress, processLoadedBuffer]
+    [beginProgress, finishProgress, processLoadedBuffer, quickTryOnProduct, activeStep]
   );
 
   const handleCycleDemoPortrait = useCallback(() => {
@@ -587,7 +611,6 @@ export default function App() {
               landmarks = lmResult.landmarks;
             }
           } catch {
-            // Fall back deterministically to autoBox if MediaPipe is unavailable
             landmarks = null;
           }
 
@@ -675,14 +698,12 @@ export default function App() {
   );
 
   useEffect(() => {
-    // The catalog is bundled into the build so the app runs 100% statically with zero backend.
     try {
       setProducts(parseProductCatalogCsv(productCatalogCsv));
     } catch (err) {
       setCatalogError(err instanceof Error ? err.message : "Không tải được danh sách mỹ phẩm.");
     }
 
-    // Hydrate local-first IndexedDB profile without auto-loading demos or firing arrival popups.
     let cancelled = false;
     void defaultLocalProfileStore.loadSnapshot().then((snapshot) => {
       if (cancelled) return;
@@ -725,11 +746,6 @@ export default function App() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [devConsoleOpen]);
-
-  const handleCompleteOnboarding = useCallback(() => {
-    setOnboardingOpen(false);
-    void defaultLocalProfileStore.setOnboardingCompleted(true).then(setProfile);
-  }, []);
 
   const handleDeleteAnalysis = useCallback(
     (id: string) => {
@@ -784,12 +800,12 @@ export default function App() {
       try {
         const buf = imageElementToBuffer(img, file.name);
         setInspectedLipstick(null);
-        setTryOnBlushEnabled(false);
         setTryOnBlushId(null);
+        setTryOnEyeshadowId(null);
         setViewportMode("corrected");
         void processLoadedBuffer(buf);
         if (!quickTryOnProduct) {
-          setActiveTab("tone");
+          setActiveStep("verdict");
         }
       } catch (err) {
         setImageError(err instanceof Error ? err.message : "Không xử lý được ảnh tải lên.");
@@ -800,7 +816,7 @@ export default function App() {
     };
     img.onerror = () => {
       URL.revokeObjectURL(objectUrl);
-      setImageError("Tệp ảnh không hợp lệ hoặc định dạng không hỗ trợ (hãy dùng JPG, PNG, WebP).");
+      setImageError("Tệp ảnh không hợp lệ (hãy chọn JPG, PNG hoặc WebP).");
       setIsDecodingImage(false);
       setLandmarkStatus("fallback");
       finishProgress();
@@ -817,11 +833,11 @@ export default function App() {
       setLandmarkStatus("loading");
       beginProgress("Đang phân tích ảnh selfie…");
       setInspectedLipstick(null);
-      setTryOnBlushEnabled(false);
       setTryOnBlushId(null);
+      setTryOnEyeshadowId(null);
       setViewportMode("corrected");
       if (!quickTryOnProduct) {
-        setActiveTab("tone");
+        setActiveStep("verdict");
       }
       void processLoadedBuffer(frame);
     },
@@ -835,8 +851,7 @@ export default function App() {
   const openLiveCamera = useCallback(() => {
     const strategy = resolveCameraCaptureStrategy(getRuntimeCameraPlatformEnv());
     if (strategy === "native_photo_input") {
-      // On iPhone/iOS, synchronously trigger native photo-only camera capture so iOS NEVER
-      // hijacks a live <video> MediaStream into a fullscreen video player.
+      // iPhone/iOS: synchronously trigger native photo-only camera capture so iOS NEVER opens a fullscreen video player
       triggerNativePhotoInput(cameraInputRef.current);
       return;
     }
@@ -867,27 +882,37 @@ export default function App() {
         : null,
     [rawReport, faceDetection]
   );
-  // A rejected analysis is withheld everywhere: no season, no products, no makeup advice.
   const report = analysisValidity?.status === "reject" ? null : rawReport;
   const analysisConfidence = useMemo(
     () => (report ? computeAnalysisConfidence(report) : null),
     [report]
   );
 
-  // Never block the rendered analysis on slow MediaPipe WASM downloads; only show decoding state while reading a new file
   const isProcessingPortrait = isDecodingImage && !report;
+
+  const activeHarmonyBundle = useMemo(() => {
+    if (!report) return null;
+    return buildSeasonColorHarmonies(report.season.season, report.blendedTargets);
+  }, [report]);
+
+  const activeHarmony = useMemo(() => {
+    if (!activeHarmonyBundle) return null;
+    return (
+      activeHarmonyBundle.palettes.find((item) => item.id === occasion) ??
+      activeHarmonyBundle.palettes[0] ??
+      null
+    );
+  }, [activeHarmonyBundle, occasion]);
 
   const occasionTargets = useMemo(() => {
     if (!report) return null;
-    const bundle = buildSeasonColorHarmonies(report.season.season, report.blendedTargets);
-    const palette = bundle.palettes.find((item) => item.id === occasion) ?? bundle.palettes[0];
-    if (!palette) return report.blendedTargets;
+    if (!activeHarmony) return report.blendedTargets;
     return {
-      lip: palette.lipstick.hex,
-      blush: palette.blush.hex,
-      eyeshadow: palette.eyeshadow.hex,
+      lip: activeHarmony.lipstick.hex,
+      blush: activeHarmony.blush.hex,
+      eyeshadow: activeHarmony.eyeshadow.hex,
     };
-  }, [report, occasion]);
+  }, [report, activeHarmony]);
 
   const topMatches = useMemo(() => {
     if (!report || !occasionTargets || products.length === 0) {
@@ -907,20 +932,30 @@ export default function App() {
       }),
       eyeshadows: matchProducts(occasionTargets.eyeshadow, products, {
         productType: "eyeshadow",
-        topK: 3,
+        topK: 40,
         catalogIlluminant,
       }),
     };
   }, [report, occasionTargets, products, catalogIlluminant]);
 
   const quickTryOnPool: MatchedProduct[] = useMemo(() => {
-    if (report && (topMatches.lipsticks.length > 0 || topMatches.blushes.length > 0)) {
-      return [...topMatches.lipsticks, ...topMatches.blushes];
+    if (
+      report &&
+      (topMatches.lipsticks.length > 0 ||
+        topMatches.blushes.length > 0 ||
+        topMatches.eyeshadows.length > 0)
+    ) {
+      return [...topMatches.lipsticks, ...topMatches.blushes, ...topMatches.eyeshadows];
     }
     return products
-      .filter((p) => p.product_type === "lipstick" || p.product_type === "blush")
+      .filter(
+        (p) =>
+          p.product_type === "lipstick" ||
+          p.product_type === "blush" ||
+          p.product_type === "eyeshadow"
+      )
       .map((p) => catalogProductToBrowseItem(p));
-  }, [report, topMatches.lipsticks, topMatches.blushes, products]);
+  }, [report, topMatches, products]);
 
   const sortedSeasons = useMemo(() => {
     if (!report) return [];
@@ -936,8 +971,34 @@ export default function App() {
     );
   }, [report]);
 
-  // Persist a compact summary entry to local IndexedDB whenever a valid portrait analysis settles.
-  // Raw selfie pixels are NEVER written to storage.
+  const shareCardSwatches: ShareCardSwatch[] = useMemo(() => {
+    if (activeHarmony) {
+      return [
+        {
+          roleLabel: activeHarmony.lipstick.roleLabel,
+          shadeLabel: activeHarmony.lipstick.shadeLabel,
+          hex: activeHarmony.lipstick.hex,
+        },
+        {
+          roleLabel: activeHarmony.blush.roleLabel,
+          shadeLabel: activeHarmony.blush.shadeLabel,
+          hex: activeHarmony.blush.hex,
+        },
+        {
+          roleLabel: activeHarmony.eyeshadow.roleLabel,
+          shadeLabel: activeHarmony.eyeshadow.shadeLabel,
+          hex: activeHarmony.eyeshadow.hex,
+        },
+      ];
+    }
+    if (!report) return [];
+    return [
+      { roleLabel: "Son môi", shadeLabel: "Sắc son hợp da", hex: report.blendedTargets.lip },
+      { roleLabel: "Má hồng", shadeLabel: "Sắc má tự nhiên", hex: report.blendedTargets.blush },
+      { roleLabel: "Phấn mắt", shadeLabel: "Sắc mắt hài hòa", hex: report.blendedTargets.eyeshadow },
+    ];
+  }, [activeHarmony, report]);
+
   useEffect(() => {
     if (!report || !imageBuffer) return;
     if (faceDetection === "pending") return;
@@ -971,9 +1032,6 @@ export default function App() {
 
   const handleSaveCurrentPalette = useCallback(() => {
     if (!report) return;
-    const bundle = buildSeasonColorHarmonies(report.season.season, report.blendedTargets);
-    const activeHarmony =
-      bundle.palettes.find((p) => p.id === occasion) ?? bundle.palettes[0];
     const seasonTitle = SEASON_VI_LABELS[report.season.season].title;
     const occasionLabel =
       occasion === "daily" ? "Đi học" : occasion === "office" ? "Đi chơi" : "Đi tiệc";
@@ -993,37 +1051,85 @@ export default function App() {
       })
       .then((snap) => {
         setProfile(snap);
-        showToast("Đã lưu bảng màu vào Hồ sơ", "success");
+        showToast("Đã lưu bảng màu vào Tủ đồ đã lưu", "success");
       });
-  }, [report, occasion, skinSwatchHex, showToast]);
+  }, [report, occasion, skinSwatchHex, activeHarmony, showToast]);
 
-  const handleTryLipstick = useCallback(
+  const handleOpenProductInStudio = useCallback(
     (product: MatchedProduct | null) => {
-      if (product) setInspectedLipstick(product);
-      switchTab("tryon");
+      if (product) {
+        if (product.productType === "blush") {
+          setTryOnBlushId(product.id);
+          setTryOnBlushEnabled(true);
+        } else if (product.productType === "eyeshadow") {
+          setTryOnEyeshadowId(product.id);
+          setTryOnEyeshadowEnabled(true);
+        } else {
+          setInspectedLipstick(product);
+          setTryOnLipEnabled(true);
+        }
+      }
+      setStudioMode("mirror");
+      switchStep("studio");
     },
-    [switchTab]
+    [switchStep]
   );
 
   const handleApplyHarmonyPalette = useCallback(
     (palette: ColorHarmonyPalette) => {
       const closestLip = findClosestByHex(topMatches.lipsticks, palette.lipstick.hex);
       const closestBlush = findClosestByHex(topMatches.blushes, palette.blush.hex);
+      const closestEye = findClosestByHex(topMatches.eyeshadows, palette.eyeshadow.hex);
       if (closestLip) setInspectedLipstick(closestLip);
       if (closestBlush) setTryOnBlushId(closestBlush.id);
+      if (closestEye) setTryOnEyeshadowId(closestEye.id);
+      setTryOnLipEnabled(true);
       setTryOnBlushEnabled(true);
-      showToast(`Đã áp dụng bộ màu ${palette.title}`, "success");
-      switchTab("tryon");
+      setTryOnEyeshadowEnabled(true);
+      setStudioMode("mirror");
+      showToast(`Đã phối trọn bộ Son · Má · Mắt (${palette.title})`, "success");
+      switchStep("studio");
     },
-    [topMatches.lipsticks, topMatches.blushes, showToast, switchTab]
+    [topMatches, showToast, switchStep]
   );
 
-  const handleOpenShopCategory = useCallback(
-    (cat: "lipstick" | "blush" | "eyeshadow" | "all") => {
-      setShopCategory(cat === "all" ? "vn_popular" : cat);
-      switchTab("shop");
+  const handleFindDupeForProduct = useCallback(
+    (product?: MatchedProduct | null) => {
+      if (product) {
+        setDupeSourceId(product.id);
+      }
+      setStudioMode("dupes");
+      switchStep("studio");
     },
-    [switchTab]
+    [switchStep]
+  );
+
+  const handleCompareOriginalVsDupe = useCallback(
+    (original: MatchedProduct, dupe: MatchedProduct) => {
+      setInspectedLipstick(original);
+      setTryOnLipEnabled(true);
+      setCompareBProduct(dupe);
+      setCompareRequestKey((k) => k + 1);
+      setStudioMode("mirror");
+      showToast(`Đang so ${original.brand} (A) ↔ ${dupe.brand} (B)`, "success");
+      switchStep("studio");
+    },
+    [showToast, switchStep]
+  );
+
+  const handleOpenShareCardFromVerdict = useCallback(() => {
+    setShareCardMakeupOverride(null);
+    setShareCardLookNote(null);
+    setShareCardOpen(true);
+  }, []);
+
+  const handleOpenShareCardFromStudio = useCallback(
+    (makeup: VirtualMakeupOptions, lookNote: string) => {
+      setShareCardMakeupOverride(makeup);
+      setShareCardLookNote(lookNote);
+      setShareCardOpen(true);
+    },
+    []
   );
 
   const handleExportJson = () => {
@@ -1039,21 +1145,9 @@ export default function App() {
       },
       face_shape: report.faceShape,
       skin_metrics: report.skinMetrics,
-      chromophores: {
-        valid_pixels: report.chromophores.validPixels,
-        melanin_spatial_std: report.chromophores.melaninSpatialStd,
-        hemoglobin_spatial_std: report.chromophores.hemoglobinSpatialStd,
-        method: "linear_rgb_beer_lambert_fixed_basis",
-      },
       season: report.season,
       blended_target_colors: report.blendedTargets,
       lip_metrics: report.lipMetrics,
-      advice: report.advice,
-      matched_products: {
-        lipsticks: topMatches.lipsticks.slice(0, 5),
-        blushes: topMatches.blushes.slice(0, 3),
-        eyeshadows: topMatches.eyeshadows.slice(0, 3),
-      },
       catalog_illuminant: catalogIlluminant,
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
@@ -1065,33 +1159,50 @@ export default function App() {
     URL.revokeObjectURL(url);
   };
 
-  const navItems: Array<{
-    id: AppTab;
+  const guidedNavSteps: Array<{
+    id: Exclude<GuidedStep, "insights">;
+    num: string;
     label: string;
+    mobileLabel: string;
     icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
   }> = [
-    { id: "tone", label: "Tông da", icon: ScanFace },
-    { id: "tryon", label: "Thử son", icon: Droplets },
-    { id: "shop", label: "Mỹ phẩm", icon: ShoppingBag },
-    { id: "profile", label: "Hồ sơ", icon: User },
+    { id: "photo", num: "01", label: "Ảnh", mobileLabel: "Ảnh", icon: Camera },
+    { id: "verdict", num: "02", label: "Kết quả", mobileLabel: "Kết quả", icon: Sparkles },
+    { id: "studio", num: "03", label: "Thử & Mua", mobileLabel: "Thử & Mua", icon: ShoppingBag },
   ];
 
+  const savedTotalCount = savedIds.size + profile.palettes.length;
+
+  const shareDiagnosisTeasers = useMemo(() => {
+    if (!report) return null;
+    const features = analyzeVnFacialFeaturesFromReport(report);
+    const diag = buildHonestDiagnosis(report, features);
+    return {
+      roastTeaser: diag.shareTeaserVi,
+      fixTeaser: diag.shareFixTeaserVi,
+    };
+  }, [report]);
+
   const lazyTabFallback = (
-    <div className="py-16 text-center text-xs text-[#666666]" role="status">
-      Đang tải…
+    <div className="py-16 text-center text-xs text-[#746A61]" role="status">
+      Đang tải studio…
     </div>
   );
 
+  const isLockedSingleScreen = activeStep === "verdict" && Boolean(report) && !isProcessingPortrait;
+
   return (
-    <div className="min-h-screen overflow-x-clip flex flex-col bg-white text-[#111111]">
-      {/* Subtle Top-of-Viewport Image Processing Progress Bar */}
+    <div
+      className={`${
+        isLockedSingleScreen ? "h-[100dvh] overflow-hidden" : "min-h-[100dvh] overflow-x-clip"
+      } flex flex-col bg-[#FAF7F2] text-[#1F1B18]`}
+    >
       <TopProgressBar
         progress={progressValue}
         visible={progressVisible}
         label={processingLabel}
       />
 
-      {/* Offline Status Banner (appears only when navigator.onLine is false) */}
       <OfflineIndicator />
 
       {/* Hidden native photo-only file/camera inputs (never video on iPhone) */}
@@ -1113,185 +1224,305 @@ export default function App() {
         className="hidden"
       />
 
-      {/* 3-Zone Top Bar Contract (52px mobile + 56px bottom bar = 108px <= 12.8% of 844px) */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#E5E5E5]">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 h-[52px] md:h-[60px] flex items-center justify-between gap-4 md:gap-6">
+      {/* 3-Zone Editorial Top Bar Contract (48px mobile / 56px desktop) */}
+      <header className="sticky top-0 z-30 bg-[#FAF7F2]/94 backdrop-blur-md border-b border-[#E6DFD3]">
+        <div className="max-w-[1220px] mx-auto px-3.5 sm:px-6 h-[48px] md:h-[56px] flex items-center justify-between gap-4">
+          {/* Zone 1: Editorial Serif Wordmark */}
           <button
             type="button"
-            onClick={() => switchTab("tone")}
-            className="text-[17px] sm:text-[18px] font-bold tracking-[-0.035em] text-[#111111] whitespace-nowrap shrink-0 cursor-pointer"
+            onClick={() => switchStep(report ? "verdict" : "photo")}
+            className="font-display text-[19px] sm:text-[21px] font-semibold tracking-[-0.02em] text-[#1F1B18] whitespace-nowrap shrink-0 cursor-pointer"
           >
             Beauty AI
           </button>
 
+          {/* Zone 2: Clean Guided 3-Step Editorial Rail */}
           <nav
-            aria-label="Điều hướng chính"
-            className="hidden md:flex items-center gap-7 text-[13px] font-medium h-full"
+            aria-label="Hành trình 3 bước"
+            className="hidden md:flex items-center gap-8 text-[13px] h-full"
           >
-            {navItems.map((item) => {
-              const isActive = activeTab === item.id;
+            {guidedNavSteps.map((step) => {
+              const isActive =
+                activeStep === step.id ||
+                (step.id === "verdict" && activeStep === "insights");
               return (
                 <button
-                  key={item.id}
+                  key={step.id}
                   type="button"
-                  data-testid={`desktop-tab-${item.id}`}
-                  onClick={() => switchTab(item.id)}
-                  className={`h-full inline-flex items-center border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  data-testid={`desktop-step-${step.id}`}
+                  onClick={() => switchStep(step.id)}
+                  className={`h-full inline-flex items-center gap-2 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     isActive
-                      ? "border-[#111111] text-[#111111] font-semibold"
-                      : "border-transparent text-[#666666] hover:text-[#111111]"
+                      ? "border-[#A64B3E] text-[#1F1B18] font-semibold"
+                      : "border-transparent text-[#746A61] hover:text-[#1F1B18] font-medium"
                   }`}
                 >
-                  {item.label}
+                  <span
+                    className={`text-[11px] tabular-nums ${
+                      isActive ? "text-[#A64B3E] font-semibold" : "text-[#A3988C]"
+                    }`}
+                  >
+                    {step.num}
+                  </span>
+                  <span>{step.label}</span>
                 </button>
               );
             })}
           </nav>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <div className="hidden sm:block">
-              <PWAInstallButton variant="header" />
-            </div>
-            <button
-              type="button"
-              onClick={() => setPhotoSheetOpen(true)}
-              className="inline-flex items-center justify-center gap-1.5 min-h-[36px] px-4 py-1.5 text-xs font-semibold text-white bg-[#111111] hover:bg-[#2B2B2B] rounded-[4px] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Camera className="w-3.5 h-3.5" />
-              <span>Phân tích ảnh</span>
-            </button>
-          </div>
+          {/* Zone 3: Single Calm Saved Drawer Action */}
+          <button
+            type="button"
+            data-testid="open-saved-drawer-btn"
+            onClick={() => setSavedDrawerOpen(true)}
+            className="inline-flex items-center justify-center gap-1.5 min-h-[34px] px-3 py-1 rounded-full border border-[#E6DFD3] bg-white hover:border-[#1F1B18] text-xs font-semibold text-[#1F1B18] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Heart
+              className={`w-3.5 h-3.5 ${
+                savedTotalCount > 0 ? "fill-[#A64B3E] text-[#A64B3E]" : "text-[#746A61]"
+              }`}
+            />
+            <span>Đã lưu{savedTotalCount > 0 ? ` (${savedTotalCount})` : ""}</span>
+          </button>
         </div>
       </header>
 
-      {/* Active App Screen with generous mobile bottom padding so fixed 56px bottom nav NEVER clips content */}
+      {/* Main Guided Content (Zero-Scroll Viewport Budget) */}
       <main
-        key={activeTab}
-        className="flex-1 max-w-[1280px] w-full mx-auto px-4 sm:px-6 pt-5 pb-28 md:py-8 animate-view-enter"
+        key={activeStep}
+        className={`flex-1 min-h-0 max-w-[1220px] w-full mx-auto px-3 sm:px-6 ${
+          isLockedSingleScreen
+            ? "pt-2 pb-[62px] md:py-3 flex flex-col overflow-hidden"
+            : "pt-3 pb-[66px] md:py-4 flex flex-col justify-start md:justify-center"
+        } animate-view-enter`}
       >
         {(imageError || catalogError) && (
-          <div className="mb-5 bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] px-4 py-3 rounded-[4px] text-xs">
+          <div className="mb-5 bg-[#FCEEEB] border border-[#E7BEB6] text-[#8D3D32] px-4 py-3 rounded-2xl text-xs">
             {imageError || catalogError}
           </div>
         )}
 
-        {analysisValidity?.message && activeTab !== "shop" && activeTab !== "profile" && (
+        {analysisValidity?.message && activeStep === "verdict" && (
           <div
             role={analysisValidity.status === "reject" ? "alert" : "status"}
             className={
               analysisValidity.status === "reject"
-                ? "mb-5 bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] px-4 py-3 rounded-[4px] text-xs"
-                : "mb-5 bg-[#FFFBEB] border border-[#FDE68A] text-[#92400E] px-4 py-3 rounded-[4px] text-xs"
+                ? "mb-5 bg-[#FCEEEB] border border-[#E7BEB6] text-[#8D3D32] px-4 py-3 rounded-2xl text-xs"
+                : "mb-5 bg-[#FBF4E4] border border-[#E8D5A8] text-[#7A5618] px-4 py-3 rounded-2xl text-xs"
             }
           >
             {analysisValidity.message}
           </div>
         )}
 
-        {activeTab === "tone" &&
+        {/* STEP 1 · PHOTO */}
+        {activeStep === "photo" && (
+          <GettingStartedEmptyState
+            tab="photo"
+            demoPresets={DEMO_PORTRAIT_PRESETS}
+            hasActivePortrait={Boolean(report)}
+            onReturnToVerdict={() => switchStep("verdict")}
+            onPickGallery={openGalleryPicker}
+            onPickCamera={openLiveCamera}
+            onSelectDemo={loadDemoPreset}
+            onBrowseDupes={() => {
+              setStudioMode("dupes");
+              switchStep("studio");
+            }}
+            onBrowseCatalog={() => {
+              setStudioMode("catalog");
+              switchStep("studio");
+            }}
+          />
+        )}
+
+        {/* STEP 2 · VERDICT & PERSONAL STYLE GUIDE */}
+        {activeStep === "verdict" &&
           (!report && !isProcessingPortrait ? (
             <GettingStartedEmptyState
-              tab="tone"
+              tab="verdict"
               demoPresets={DEMO_PORTRAIT_PRESETS}
               onPickGallery={openGalleryPicker}
               onPickCamera={openLiveCamera}
               onSelectDemo={loadDemoPreset}
-              onOpenOnboarding={() => setOnboardingOpen(true)}
-              onBrowseCatalog={() => switchTab("shop")}
+              onBrowseDupes={() => {
+                setStudioMode("dupes");
+                switchStep("studio");
+              }}
+              onBrowseCatalog={() => {
+                setStudioMode("catalog");
+                switchStep("studio");
+              }}
             />
           ) : (
             <ToneHomeView
               report={report}
               isProcessing={isProcessingPortrait}
               processingLabel={processingLabel}
-              isDemoPortrait={activeDemoId !== null}
               skinSwatchHex={skinSwatchHex}
               faceBox={faceBox}
               viewportMode={viewportMode}
-              onViewportModeChange={setViewportMode}
+              showMeshOverlay={showOverlay}
               occasion={occasion}
-              onOccasionChange={handleOccasionChange}
               texture={texture}
-              onTextureChange={handleTextureChange}
               topLipstick={topMatches.lipsticks[0] ?? null}
               topBlush={topMatches.blushes[0] ?? null}
               topEyeshadow={topMatches.eyeshadows[0] ?? null}
               savedIds={savedIds}
               onToggleSave={handleToggleSave}
               onInspectProduct={setDetailProduct}
-              onCycleDemoPortrait={handleCycleDemoPortrait}
-              onPickGallery={openGalleryPicker}
-              onPickCamera={openLiveCamera}
-              onClearPortrait={handleClearPortrait}
-              onTryLipstick={handleTryLipstick}
+              onOpenPhotoPicker={() => setPhotoSheetOpen(true)}
+              onTryLipstick={handleOpenProductInStudio}
               onQuickTryOn={setQuickTryOnProduct}
               onApplyHarmonyPalette={handleApplyHarmonyPalette}
-              onOpenShopCategory={handleOpenShopCategory}
-              onOpenInsights={() => switchTab("insights")}
-              onSavePalette={handleSaveCurrentPalette}
+              onOpenDupes={handleFindDupeForProduct}
+              onOpenShareCard={handleOpenShareCardFromVerdict}
+              onOpenExpertSettings={() => setExpertSettingsOpen(true)}
             />
           ))}
 
-        {activeTab === "tryon" &&
-          (!report ? (
-            <GettingStartedEmptyState
-              tab="tryon"
-              demoPresets={DEMO_PORTRAIT_PRESETS}
-              onPickGallery={openGalleryPicker}
-              onPickCamera={openLiveCamera}
-              onSelectDemo={loadDemoPreset}
-              onOpenOnboarding={() => setOnboardingOpen(true)}
-              onBrowseCatalog={() => switchTab("shop")}
-            />
-          ) : (
-            <Suspense fallback={lazyTabFallback}>
-              <LipTryOnView
-                report={report}
-                faceBox={faceBox}
-                selectedLipstick={inspectedLipstick}
-                availableLipsticks={topMatches.lipsticks}
-                availableBlushes={topMatches.blushes}
-                onSelectLipstick={setInspectedLipstick}
-                blushEnabled={tryOnBlushEnabled}
-                onBlushEnabledChange={setTryOnBlushEnabled}
-                selectedBlushId={tryOnBlushId}
-                onSelectBlushId={setTryOnBlushId}
+        {/* STEP 3 · FULL-FACE TRY-ON, AFFORDABLE DUPE FINDER & EDITORIAL CATALOG */}
+        {activeStep === "studio" && (
+          <div className="space-y-3 w-full">
+            {/* Compact 3-Mode Sub-Switcher inside Step 3 */}
+            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#E6DFD3]">
+              <div
+                role="tablist"
+                aria-label="Không gian thử và chọn mỹ phẩm"
+                className="grid grid-cols-3 sm:inline-flex items-center gap-1 p-1 bg-[#F3EEE6] rounded-full w-full sm:w-auto"
+              >
+                {(
+                  [
+                    { id: "mirror" as const, label: "Thử đồ", icon: Sparkles },
+                    { id: "dupes" as const, label: "Tìm dupe", icon: ArrowLeftRight },
+                    { id: "catalog" as const, label: "Kho màu", icon: ShoppingBag },
+                  ] as const
+                ).map((mode) => {
+                  const Icon = mode.icon;
+                  const active = studioMode === mode.id;
+                  return (
+                    <button
+                      key={mode.id}
+                      type="button"
+                      role="tab"
+                      data-testid={`studio-subtab-${mode.id}`}
+                      aria-selected={active}
+                      onClick={() => setStudioMode(mode.id)}
+                      className={`min-h-[34px] px-3 sm:px-4 py-1 rounded-full text-xs font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
+                        active
+                          ? "bg-white text-[#1F1B18] font-semibold shadow-2xs"
+                          : "text-[#746A61] hover:text-[#1F1B18]"
+                      }`}
+                    >
+                      <Icon className="hidden sm:inline-block w-3.5 h-3.5 text-[#A64B3E]" />
+                      <span>{mode.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {!report && (
+                <button
+                  type="button"
+                  onClick={() => setPhotoSheetOpen(true)}
+                  className="hidden sm:inline-flex min-h-[34px] px-3.5 py-1 rounded-full border border-[#D7CEC0] bg-white hover:border-[#1F1B18] text-xs font-semibold text-[#1F1B18] items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Camera className="w-3.5 h-3.5 text-[#A64B3E]" />
+                  <span>Thêm ảnh</span>
+                </button>
+              )}
+            </div>
+
+            {studioMode === "mirror" &&
+              (!report ? (
+                <GettingStartedEmptyState
+                  tab="studio"
+                  demoPresets={DEMO_PORTRAIT_PRESETS}
+                  onPickGallery={openGalleryPicker}
+                  onPickCamera={openLiveCamera}
+                  onSelectDemo={loadDemoPreset}
+                  onBrowseDupes={() => setStudioMode("dupes")}
+                  onBrowseCatalog={() => setStudioMode("catalog")}
+                />
+              ) : (
+                <Suspense fallback={lazyTabFallback}>
+                  <LipTryOnView
+                    report={report}
+                    faceBox={faceBox}
+                    selectedLipstick={inspectedLipstick}
+                    availableLipsticks={topMatches.lipsticks}
+                    availableBlushes={topMatches.blushes}
+                    availableEyeshadows={topMatches.eyeshadows}
+                    onSelectLipstick={setInspectedLipstick}
+                    lipEnabled={tryOnLipEnabled}
+                    onLipEnabledChange={setTryOnLipEnabled}
+                    blushEnabled={tryOnBlushEnabled}
+                    onBlushEnabledChange={setTryOnBlushEnabled}
+                    selectedBlushId={tryOnBlushId}
+                    onSelectBlushId={setTryOnBlushId}
+                    eyeshadowEnabled={tryOnEyeshadowEnabled}
+                    onEyeshadowEnabledChange={setTryOnEyeshadowEnabled}
+                    selectedEyeshadowId={tryOnEyeshadowId}
+                    onSelectEyeshadowId={setTryOnEyeshadowId}
+                    initialCompareBProduct={compareBProduct}
+                    compareRequestKey={compareRequestKey}
+                    savedIds={savedIds}
+                    onToggleSave={handleToggleSave}
+                    onOpenDupes={handleFindDupeForProduct}
+                    onOpenShareCard={handleOpenShareCardFromStudio}
+                    onOpenExpertSettings={() => setExpertSettingsOpen(true)}
+                    onNotify={(msg) => showToast(msg, "success")}
+                  />
+                </Suspense>
+              ))}
+
+            {studioMode === "dupes" && (
+              <DupeFinderView
+                products={products}
+                initialSourceProductId={dupeSourceId}
+                lipBaseLab={report?.lipMetrics.lipBaseLab ?? null}
+                hasPortrait={Boolean(report)}
                 savedIds={savedIds}
                 onToggleSave={handleToggleSave}
-                onNotify={(msg) => showToast(msg, "success")}
+                onCompareOriginalVsDupe={handleCompareOriginalVsDupe}
+                onQuickTryOn={setQuickTryOnProduct}
+                onInspectProduct={setDetailProduct}
               />
-            </Suspense>
-          ))}
+            )}
 
-        {activeTab === "shop" && (
-          <CatalogMatcher
-            products={products}
-            blendedTargets={occasionTargets}
-            lipBaseLab={report?.lipMetrics.lipBaseLab ?? null}
-            skinMetrics={report?.skinMetrics ?? null}
-            userSeason={report?.season.season ?? null}
-            analysisValidity={analysisValidity}
-            analysisConfidence={analysisConfidence}
-            catalogIlluminant={catalogIlluminant}
-            initialCategory={shopCategory}
-            savedIds={savedIds}
-            onToggleSave={handleToggleSave}
-            onInspectProduct={setDetailProduct}
-            onTryLipstick={handleTryLipstick}
-            onQuickTryOn={setQuickTryOnProduct}
-            onRequestAnalysis={() => setPhotoSheetOpen(true)}
-          />
+            {studioMode === "catalog" && (
+              <CatalogMatcher
+                products={products}
+                blendedTargets={occasionTargets}
+                lipBaseLab={report?.lipMetrics.lipBaseLab ?? null}
+                skinMetrics={report?.skinMetrics ?? null}
+                userSeason={report?.season.season ?? null}
+                analysisValidity={analysisValidity}
+                analysisConfidence={analysisConfidence}
+                catalogIlluminant={catalogIlluminant}
+                initialCategory="vn_popular"
+                savedIds={savedIds}
+                onToggleSave={handleToggleSave}
+                onInspectProduct={setDetailProduct}
+                onTryLipstick={handleOpenProductInStudio}
+                onQuickTryOn={setQuickTryOnProduct}
+                onFindDupe={handleFindDupeForProduct}
+                onRequestAnalysis={() => setPhotoSheetOpen(true)}
+              />
+            )}
+          </div>
         )}
 
-        {activeTab === "insights" && (
+        {/* OPT-IN PRO LAB DIAGNOSTICS (Hidden from Main 3-Step Client Flow) */}
+        {activeStep === "insights" && (
           <div className="space-y-4">
             <button
               type="button"
-              onClick={() => switchTab("tone")}
-              className="min-h-[36px] px-3 py-1.5 rounded-xl border border-[#E5E5E5] bg-white hover:border-[#111111] text-xs font-semibold text-[#111111] inline-flex items-center gap-1.5 cursor-pointer"
+              onClick={() => switchStep("verdict")}
+              className="min-h-[38px] px-4 py-1.5 rounded-full border border-[#E6DFD3] bg-white hover:border-[#1F1B18] text-xs font-semibold text-[#1F1B18] inline-flex items-center gap-1.5 cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Quay lại Tông da</span>
+              <span>Quay lại Kết quả</span>
             </button>
             {!report ? (
               <GettingStartedEmptyState
@@ -1300,8 +1531,6 @@ export default function App() {
                 onPickGallery={openGalleryPicker}
                 onPickCamera={openLiveCamera}
                 onSelectDemo={loadDemoPreset}
-                onOpenOnboarding={() => setOnboardingOpen(true)}
-                onBrowseCatalog={() => switchTab("shop")}
               />
             ) : (
               <Suspense fallback={lazyTabFallback}>
@@ -1338,75 +1567,64 @@ export default function App() {
             )}
           </div>
         )}
-
-        {activeTab === "profile" && (
-          <Suspense fallback={lazyTabFallback}>
-            <ProfileView
-              profile={profile}
-              products={products}
-              hasActiveReport={Boolean(report)}
-              onSaveCurrentPalette={handleSaveCurrentPalette}
-              onDeleteAnalysis={handleDeleteAnalysis}
-              onDeletePalette={handleDeletePalette}
-              onRemoveSavedProduct={handleToggleSave}
-              onInspectCatalogProduct={setDetailProduct}
-              onUpdatePreferences={handleUpdatePreferences}
-              onClearAllData={handleClearAllLocalData}
-              onOpenOnboarding={() => setOnboardingOpen(true)}
-              onOpenPhotoPicker={() => setPhotoSheetOpen(true)}
-              onOpenCatalog={() => switchTab("shop")}
-            />
-          </Suspense>
-        )}
       </main>
 
-      {/* Quiet Desktop Footer */}
-      <footer className="hidden md:block border-t border-[#E5E5E5] bg-white mt-auto">
-        <div className="max-w-[1280px] mx-auto px-6 py-4 flex items-center justify-between text-xs text-[#737373]">
-          <span>Beauty AI · Xử lý ngay trên máy, không gửi ảnh lên máy chủ · <a href="https://github.com/Thundercok" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-[#111111]">Built by @Thundercok</a></span>
-          <span className="font-mono tabular-nums">{products.length} sản phẩm</span>
+      {/* Slim Quiet Desktop Footer */}
+      <footer className="hidden md:block border-t border-[#E6DFD3]/70 bg-[#FAF7F2]">
+        <div className="max-w-[1220px] mx-auto px-6 py-2 flex items-center justify-between text-[11px] text-[#746A61]">
+          <span>Beauty AI · Riêng tư 100% trên thiết bị</span>
+          <button
+            type="button"
+            data-testid="open-expert-settings-from-footer"
+            onClick={() => setExpertSettingsOpen(true)}
+            className="inline-flex items-center gap-1.5 hover:text-[#1F1B18] cursor-pointer"
+          >
+            <SlidersHorizontal className="w-3 h-3" />
+            <span>Cài đặt chuyên gia</span>
+          </button>
         </div>
       </footer>
 
-      {/* Mobile Fixed Thumb-Zone Bottom Tab Bar (56px, 4 clean primary tabs) */}
+      {/* Mobile Fixed 3-Step Thumb Bar (56px, <=15% sticky budget with 52px header) */}
       <nav
         data-testid="mobile-bottom-nav"
-        aria-label="Điều hướng chính trên di động"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-14 pb-safe bg-white/96 backdrop-blur-md border-t border-[#E5E5E5] grid grid-cols-4 items-center"
+        aria-label="Điều hướng 3 bước trên di động"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-14 pb-safe bg-[#FAF7F2]/96 backdrop-blur-md border-t border-[#E6DFD3] grid grid-cols-3 items-center"
       >
-        {navItems.map(({ id, label, icon: Icon }) => {
-          const isActive = activeTab === id || (id === "tone" && activeTab === "insights");
-          const isPulsing = pulsingMobileTab === id;
+        {guidedNavSteps.map(({ id, mobileLabel, icon: Icon }) => {
+          const isActive =
+            activeStep === id || (id === "verdict" && activeStep === "insights");
+          const isPulsing = pulsingMobileStep === id;
           return (
             <button
               key={id}
               type="button"
-              data-testid={`mobile-tab-${id}`}
-              onClick={() => handleMobileTabPress(id)}
+              data-testid={`mobile-step-${id}`}
+              onClick={() => handleMobileStepPress(id)}
               aria-current={isActive ? "page" : undefined}
-              className={`relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium whitespace-nowrap select-none touch-manipulation transition-all duration-150 active:scale-92 cursor-pointer ${
-                isActive ? "text-[#111111] font-semibold" : "text-[#737373] hover:text-[#111111]"
+              className={`relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium whitespace-nowrap select-none touch-manipulation transition-all duration-150 active:scale-95 cursor-pointer ${
+                isActive ? "text-[#1F1B18] font-semibold" : "text-[#746A61] hover:text-[#1F1B18]"
               }`}
             >
               <span
                 aria-hidden="true"
-                className={`absolute top-0 left-1/2 -translate-x-1/2 h-[2px] bg-[#DC2626] transition-all duration-200 ease-out ${
-                  isActive ? "w-7 opacity-100" : "w-0 opacity-0"
+                className={`absolute top-0 left-1/2 -translate-x-1/2 h-[2px] bg-[#A64B3E] transition-all duration-200 ease-out ${
+                  isActive ? "w-8 opacity-100" : "w-0 opacity-0"
                 }`}
               />
               <Icon
                 className={`w-[19px] h-[19px] transition-transform duration-150 ease-out ${
-                  isPulsing ? "scale-112" : "scale-100"
-                }`}
+                  isPulsing ? "scale-110" : "scale-100"
+                } ${isActive ? "text-[#A64B3E]" : ""}`}
                 strokeWidth={isActive ? 2.1 : 1.65}
               />
-              <span>{label}</span>
+              <span>{mobileLabel}</span>
             </button>
           );
         })}
       </nav>
 
-      {/* Mobile Bottom Sheet / Desktop Modal for Photo Source & Demo Portrait Selection */}
+      {/* Modals & Slide-Over Drawers */}
       <PhotoPickerSheet
         open={photoSheetOpen}
         demoPresets={DEMO_PORTRAIT_PRESETS}
@@ -1419,7 +1637,6 @@ export default function App() {
         onClearPortrait={handleClearPortrait}
       />
 
-      {/* Lightweight In-Place Quick Try-On Sheet (Lipstick & Blush) */}
       <QuickTryOnDrawer
         product={quickTryOnProduct}
         allProducts={quickTryOnPool}
@@ -1430,12 +1647,67 @@ export default function App() {
         onClose={() => setQuickTryOnProduct(null)}
         onSelectProduct={setQuickTryOnProduct}
         onToggleSave={handleToggleSave}
-        onOpenFullStudio={handleTryLipstick}
+        onOpenFullStudio={handleOpenProductInStudio}
         onPickCamera={openLiveCamera}
         onSelectDemo={loadDemoPreset}
       />
 
-      {/* Live Selfie Camera Studio (Desktop / Android; iPhone uses native photo capture directly) */}
+      <SavedDrawer
+        open={savedDrawerOpen}
+        onClose={() => setSavedDrawerOpen(false)}
+        profile={profile}
+        products={products}
+        savedIds={savedIds}
+        onToggleSave={handleToggleSave}
+        onQuickTryOn={setQuickTryOnProduct}
+        onDeletePalette={handleDeletePalette}
+        onDeleteAnalysis={handleDeleteAnalysis}
+        onClearAllData={handleClearAllLocalData}
+        onOpenExpertSettings={() => setExpertSettingsOpen(true)}
+      />
+
+      <ExpertSettingsDrawer
+        open={expertSettingsOpen}
+        onClose={() => setExpertSettingsOpen(false)}
+        hasReport={Boolean(report)}
+        isDemoPortrait={activeDemoId !== null}
+        viewportMode={viewportMode}
+        onViewportModeChange={setViewportMode}
+        wbMethod={wbMethod}
+        onWbMethodChange={handleWbMethodChange}
+        catalogIlluminant={catalogIlluminant}
+        onCatalogIlluminantChange={handleCatalogIlluminantChange}
+        texture={texture}
+        onTextureChange={handleTextureChange}
+        occasion={occasion}
+        onOccasionChange={handleOccasionChange}
+        showMeshPreview={showOverlay}
+        onToggleMeshPreview={handleToggleMeshPreview}
+        onResetFaceBox={handleResetFaceBox}
+        onPickCamera={openLiveCamera}
+        onPickGallery={openGalleryPicker}
+        onCycleDemoPortrait={handleCycleDemoPortrait}
+        onClearPortrait={handleClearPortrait}
+        onSavePalette={handleSaveCurrentPalette}
+        onExportJson={handleExportJson}
+        onOpenProInsights={() => switchStep("insights")}
+        onOpenDevConsole={() => setDevConsoleOpen(true)}
+      />
+
+      <ShareResultCardModal
+        open={shareCardOpen}
+        onClose={() => setShareCardOpen(false)}
+        report={report}
+        faceBox={faceBox}
+        occasion={occasion}
+        swatches={shareCardSwatches}
+        activeVirtualMakeup={shareCardMakeupOverride}
+        activeLookNote={shareCardLookNote}
+        roastTeaser={shareDiagnosisTeasers?.roastTeaser ?? null}
+        fixTeaser={shareDiagnosisTeasers?.fixTeaser ?? null}
+        onNotify={(msg) => showToast(msg, "success")}
+      />
+
       <CameraCaptureModal
         open={cameraModalOpen}
         onClose={() => setCameraModalOpen(false)}
@@ -1444,14 +1716,6 @@ export default function App() {
         onFallbackGallery={openGalleryPicker}
       />
 
-      {/* First-Visit Skippable Onboarding & Privacy Modal */}
-      <OnboardingModal
-        open={onboardingOpen}
-        onComplete={handleCompleteOnboarding}
-        onSkip={handleCompleteOnboarding}
-      />
-
-      {/* Product Detail Bottom Sheet (works in both guest browse and analyzed modes) */}
       <ProductDetailSheet
         product={detailProduct}
         skinHex={report ? skinSwatchHex : null}
@@ -1463,10 +1727,12 @@ export default function App() {
         isSaved={detailProduct ? savedIds.has(detailProduct.id) : false}
         onClose={() => setDetailProduct(null)}
         onToggleSave={handleToggleSave}
-        onTryLipstick={handleTryLipstick}
+        onTryLipstick={handleOpenProductInStudio}
+        onQuickTryOn={setQuickTryOnProduct}
+        onFindDupe={handleFindDupeForProduct}
         onRequestAnalysis={() => setPhotoSheetOpen(true)}
       />
-      {/* Hidden Development Console Overlay (toggled via Ctrl+Shift+D / Alt+Shift+D / Ctrl+`) */}
+
       <DevConsoleOverlay
         open={devConsoleOpen}
         onClose={() => setDevConsoleOpen(false)}
@@ -1488,7 +1754,7 @@ export default function App() {
         presetCount={DEMO_PORTRAIT_PRESETS.length}
         onRunSeededSuite={handleRunSeededSuite}
       />
-      {/* Brief Floating Feedback Toast Notification */}
+
       <ToastNotification toast={toast} />
     </div>
   );
