@@ -1,0 +1,17 @@
+{
+  "id": "concacmemay/geophys-cc-ablation-v1",
+  "title": "geophys-cc-ablation-v1",
+  "code_file": "run_geophys_benchmark.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": "true",
+  "enable_gpu": "true",
+  "enable_tpu": "false",
+  "enable_internet": "true",
+  "dataset_sources": [
+    "badasstechie/celebahq-resized-256x256"
+  ],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}

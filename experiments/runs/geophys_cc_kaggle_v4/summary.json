@@ -1,0 +1,78 @@
+{
+  "baseline_no_wb": {
+    "skin_de00_mean": 4.429087143189972,
+    "chroma_ab_mean": 7.1099578023959475,
+    "lip_de00_mean": 4.865672883945518,
+    "cross_light_cons_de00": 6.471466057151556,
+    "d65_L_collapse": 0.08096525192260742,
+    "mixed_lr_chroma": 10.468361239354126,
+    "skin_de00_clean_d65": 0.21585432031657548,
+    "skin_de00_uniform_indoor": 6.092660541683435,
+    "skin_de00_mixed_directional": 5.302379588186741,
+    "skin_de00_harsh_isp": 6.105454122573137
+  },
+  "baseline_grey_edge_planckian": {
+    "skin_de00_mean": 5.467717393371276,
+    "chroma_ab_mean": 7.156582429725677,
+    "lip_de00_mean": 5.342391475648619,
+    "cross_light_cons_de00": 6.226766849756241,
+    "d65_L_collapse": 0.6526340579986573,
+    "mixed_lr_chroma": 10.19311732325703,
+    "skin_de00_clean_d65": 3.5115140338800845,
+    "skin_de00_uniform_indoor": 6.242857098430395,
+    "skin_de00_mixed_directional": 6.0675685945898294,
+    "skin_de00_harsh_isp": 6.048929846584797
+  },
+  "v2_geophys_with_gamma": {
+    "params": 1702484,
+    "skin_de00_mean": 3.577203134801239,
+    "chroma_ab_mean": 3.844225870044902,
+    "lip_de00_mean": 4.4686085341125725,
+    "cross_light_cons_de00": 2.6951054200343787,
+    "d65_L_collapse": 2.372382249832153,
+    "mixed_lr_chroma": 4.447789908349514,
+    "skin_de00_clean_d65": 2.728346296846867,
+    "skin_de00_uniform_indoor": 3.8385296000540254,
+    "skin_de00_mixed_directional": 3.7907117226719858,
+    "skin_de00_harsh_isp": 3.951224919632077
+  },
+  "v4_pure_global": {
+    "params": 1001683,
+    "skin_de00_mean": 3.881865751966834,
+    "chroma_ab_mean": 3.8721099787764253,
+    "lip_de00_mean": 4.629899769630283,
+    "cross_light_cons_de00": 4.203042925614864,
+    "d65_L_collapse": 1.5829145431518554,
+    "mixed_lr_chroma": 7.0144115471839905,
+    "skin_de00_clean_d65": 2.0718348659574986,
+    "skin_de00_uniform_indoor": 4.436935829222202,
+    "skin_de00_mixed_directional": 4.276076329350471,
+    "skin_de00_harsh_isp": 4.7426159833371635
+  },
+  "v4_pure_nogeo": {
+    "params": 1665059,
+    "skin_de00_mean": 3.7708025559503584,
+    "chroma_ab_mean": 3.665990876862779,
+    "lip_de00_mean": 4.2129666542541235,
+    "cross_light_cons_de00": 3.9221239593438804,
+    "d65_L_collapse": 1.7829251384735108,
+    "mixed_lr_chroma": 4.152460373044014,
+    "skin_de00_clean_d65": 2.1189218667149543,
+    "skin_de00_uniform_indoor": 4.478928941078484,
+    "skin_de00_mixed_directional": 4.088142634630203,
+    "skin_de00_harsh_isp": 4.397216781377792
+  },
+  "v4_pure_geophys": {
+    "params": 1665491,
+    "skin_de00_mean": 3.7795624213526025,
+    "chroma_ab_mean": 3.6992892412887888,
+    "lip_de00_mean": 4.1790782608836885,
+    "cross_light_cons_de00": 3.90828090547584,
+    "d65_L_collapse": 1.8014262771606446,
+    "mixed_lr_chroma": 4.222833044826984,
+    "skin_de00_clean_d65": 2.182303777579218,
+    "skin_de00_uniform_indoor": 4.466871800720692,
+    "skin_de00_mixed_directional": 4.100644327774644,
+    "skin_de00_harsh_isp": 4.368429779335856
+  }
+}
