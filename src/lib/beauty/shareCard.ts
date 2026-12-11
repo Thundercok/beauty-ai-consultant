@@ -100,22 +100,50 @@ export function buildShareCardSpec(params: {
   };
 }
 
-function drawRoundedRect(
+function drawCornerCropMarks(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
   w: number,
   h: number,
-  r: number
+  arm: number,
+  color: string,
+  lineWidth = 4
 ) {
-  const radius = Math.min(r, w / 2, h / 2);
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = lineWidth;
+  ctx.lineCap = "square";
+
+  // Top-left
   ctx.beginPath();
-  ctx.moveTo(x + radius, y);
-  ctx.arcTo(x + w, y, x + w, y + h, radius);
-  ctx.arcTo(x + w, y + h, x, y + h, radius);
-  ctx.arcTo(x, y + h, x, y, radius);
-  ctx.arcTo(x, y, x + w, y, radius);
-  ctx.closePath();
+  ctx.moveTo(x, y + arm);
+  ctx.lineTo(x, y);
+  ctx.lineTo(x + arm, y);
+  ctx.stroke();
+
+  // Top-right
+  ctx.beginPath();
+  ctx.moveTo(x + w - arm, y);
+  ctx.lineTo(x + w, y);
+  ctx.lineTo(x + w, y + arm);
+  ctx.stroke();
+
+  // Bottom-left
+  ctx.beginPath();
+  ctx.moveTo(x, y + h - arm);
+  ctx.lineTo(x, y + h);
+  ctx.lineTo(x + arm, y + h);
+  ctx.stroke();
+
+  // Bottom-right
+  ctx.beginPath();
+  ctx.moveTo(x + w - arm, y + h);
+  ctx.lineTo(x + w, y + h);
+  ctx.lineTo(x + w, y + h - arm);
+  ctx.stroke();
+
+  ctx.restore();
 }
 
 function wrapTextLines(
@@ -145,8 +173,8 @@ function wrapTextLines(
 }
 
 /**
- * Renders a publication-grade editorial Beauty AI result card onto a 2D HTMLCanvasElement
- * in warm alabaster (#FAF7F2), espresso ink (#1F1B18), and muted rosewood (#A64B3E).
+ * Renders a bold Stark Print Zine poster onto a 2D HTMLCanvasElement
+ * in archival paper (#F5F4F0), carbon ink (#0D0D0D), and signal red (#E11D2E).
  */
 export function renderShareCardToCanvas(
   canvas: HTMLCanvasElement,
@@ -161,50 +189,76 @@ export function renderShareCardToCanvas(
   const W = spec.width;
   const H = spec.height;
   const isStory = spec.aspect === "story_9_16";
-  const pad = 76;
+  const frameInset = 32;
+  const pad = 74;
+  const innerW = W - pad * 2;
 
-  // Warm alabaster editorial paper background
-  ctx.fillStyle = "#FAF7F2";
+  // Stark print zine paper ground
+  ctx.fillStyle = "#F5F4F0";
   ctx.fillRect(0, 0, W, H);
 
-  // Subtle top linen band for editorial print structure
-  ctx.fillStyle = "#F3EEE6";
-  ctx.fillRect(0, 0, W, isStory ? 210 : 165);
+  // Crisp heavy ink outer frame
+  ctx.strokeStyle = "#0D0D0D";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(frameInset, frameInset, W - frameInset * 2, H - frameInset * 2);
 
-  // Hairline inner editorial border
-  ctx.strokeStyle = "#E6DFD3";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(36, 36, W - 72, H - 72);
+  // Top Masthead Strip (white paper header band ruled in ink)
+  const mastheadH = isStory ? 178 : 148;
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fillRect(frameInset + 2, frameInset + 2, W - (frameInset + 2) * 2, mastheadH);
 
-  // Magazine Masthead
-  ctx.fillStyle = "#A64B3E";
-  ctx.font = '600 22px "Plus Jakarta Sans", -apple-system, sans-serif';
-  ctx.fillText(spec.kicker, pad, isStory ? 112 : 98);
+  ctx.strokeStyle = "#0D0D0D";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(frameInset, frameInset + mastheadH);
+  ctx.lineTo(W - frameInset, frameInset + mastheadH);
+  ctx.stroke();
 
-  ctx.fillStyle = "#1F1B18";
-  ctx.font = '600 34px "Playfair Display", Georgia, serif';
+  // Masthead kicker (signal red badge bar)
+  ctx.fillStyle = "#E11D2E";
+  ctx.font = '700 20px "JetBrains Mono", ui-monospace, monospace';
+  ctx.fillText(spec.kicker, pad, frameInset + (isStory ? 66 : 54));
+
+  // Masthead wordmark right
+  ctx.fillStyle = "#0D0D0D";
+  ctx.font = '700 38px "Playfair Display", Georgia, serif';
   ctx.textAlign = "right";
-  ctx.fillText("Beauty AI", W - pad, isStory ? 114 : 100);
+  ctx.fillText("Beauty AI", W - pad, frameInset + (isStory ? 72 : 58));
   ctx.textAlign = "left";
 
-  ctx.fillStyle = "#746A61";
-  ctx.font = '500 24px "Plus Jakarta Sans", -apple-system, sans-serif';
-  ctx.fillText(spec.skinTag, pad, isStory ? 158 : 138);
+  // Skin + Face Shape meta line
+  ctx.fillStyle = "#0D0D0D";
+  ctx.font = '600 22px "Plus Jakarta Sans", -apple-system, sans-serif';
+  ctx.fillText(spec.skinTag, pad, frameInset + (isStory ? 118 : 98));
 
-  let cursorY = isStory ? 260 : 210;
+  ctx.fillStyle = "#52524E";
+  ctx.font = '600 18px "JetBrains Mono", ui-monospace, monospace';
+  ctx.textAlign = "right";
+  ctx.fillText("PROOF SHEET / 01", W - pad, frameInset + (isStory ? 118 : 98));
+  ctx.textAlign = "left";
 
-  // Portrait Frame OR Privacy Palette-Only Feature Header
+  let cursorY = frameInset + mastheadH + (isStory ? 44 : 32);
+
+  // Portrait Frame OR Privacy Palette-Only Triptych (sharp edges + hard ink offset shadow)
   if (spec.includePortrait && portraitSource) {
-    const frameW = W - pad * 2;
-    const frameH = isStory ? 760 : 470;
+    const frameW = innerW;
+    const frameH = isStory ? 730 : 450;
     const frameX = pad;
     const frameY = cursorY;
 
-    ctx.save();
-    drawRoundedRect(ctx, frameX, frameY, frameW, frameH, 24);
-    ctx.clip();
+    // Hard offset ink shadow
+    ctx.fillStyle = "#0D0D0D";
+    ctx.fillRect(frameX + 10, frameY + 10, frameW, frameH);
 
     // Draw portrait cropped cleanly (object-fit: cover, bias slightly upward for face framing)
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(frameX, frameY, frameW, frameH);
+    ctx.clip();
+
+    ctx.fillStyle = "#0D0D0D";
+    ctx.fillRect(frameX, frameY, frameW, frameH);
+
     const tmp = document.createElement("canvas");
     tmp.width = portraitSource.width;
     tmp.height = portraitSource.height;
@@ -227,132 +281,163 @@ export function renderShareCardToCanvas(
       ctx.drawImage(tmp, drawX, drawY, drawW, drawH);
     }
 
-    // Subtle bottom scrim if active makeup note is shown
+    // Crisp black ink label bar when active makeup note is shown
     if (spec.includeMakeup && spec.activeLookNote) {
-      const grad = ctx.createLinearGradient(0, frameY + frameH - 120, 0, frameY + frameH);
-      grad.addColorStop(0, "rgba(31, 27, 24, 0)");
-      grad.addColorStop(1, "rgba(31, 27, 24, 0.72)");
-      ctx.fillStyle = grad;
-      ctx.fillRect(frameX, frameY + frameH - 120, frameW, 120);
-
-      ctx.fillStyle = "#FAF7F2";
-      ctx.font = '500 22px "Plus Jakarta Sans", -apple-system, sans-serif';
-      ctx.fillText(`Đang thử: ${spec.activeLookNote}`, frameX + 28, frameY + frameH - 32);
+      const noteText = `THỬ MÀU · ${spec.activeLookNote}`;
+      ctx.font = '700 20px "JetBrains Mono", ui-monospace, monospace';
+      const noteW = Math.min(frameW - 36, ctx.measureText(noteText).width + 32);
+      ctx.fillStyle = "#0D0D0D";
+      ctx.fillRect(frameX + 18, frameY + frameH - 64, noteW, 44);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillText(noteText, frameX + 34, frameY + frameH - 35);
     }
     ctx.restore();
 
-    ctx.strokeStyle = "#E6DFD3";
-    ctx.lineWidth = 2;
-    drawRoundedRect(ctx, frameX, frameY, frameW, frameH, 24);
-    ctx.stroke();
+    // Sharp border + signal red optical corner brackets
+    ctx.strokeStyle = "#0D0D0D";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(frameX, frameY, frameW, frameH);
+    drawCornerCropMarks(ctx, frameX + 14, frameY + 14, frameW - 28, frameH - 28, 28, "#E11D2E", 4);
 
-    cursorY += frameH + (isStory ? 64 : 44);
+    cursorY += frameH + (isStory ? 62 : 42);
   } else {
-    // Editorial Palette-Only Card (Privacy Mode): Big tactile color triptych hero
-    const blockW = W - pad * 2;
-    const blockH = isStory ? 440 : 280;
+    // Privacy Mode: Bold Stark Color Triptych Hero
+    const blockW = innerW;
+    const blockH = isStory ? 420 : 265;
     const colW = blockW / Math.max(1, spec.swatches.length);
 
-    ctx.save();
-    drawRoundedRect(ctx, pad, cursorY, blockW, blockH, 24);
-    ctx.clip();
+    ctx.fillStyle = "#0D0D0D";
+    ctx.fillRect(pad + 10, cursorY + 10, blockW, blockH);
+
     spec.swatches.forEach((swatch, idx) => {
+      const sx = pad + idx * colW;
       ctx.fillStyle = swatch.hex;
-      ctx.fillRect(pad + idx * colW, cursorY, colW + 2, blockH);
+      ctx.fillRect(sx, cursorY, colW + 1, blockH);
+      if (idx > 0) {
+        ctx.strokeStyle = "#0D0D0D";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(sx, cursorY);
+        ctx.lineTo(sx, cursorY + blockH);
+        ctx.stroke();
+      }
+      // Corner mono swatch index stamp
+      ctx.fillStyle = "#0D0D0D";
+      ctx.fillRect(sx + 16, cursorY + 16, 48, 34);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = '700 18px "JetBrains Mono", ui-monospace, monospace';
+      ctx.fillText(`0${idx + 1}`, sx + 28, cursorY + 39);
     });
-    ctx.restore();
 
-    ctx.strokeStyle = "#E6DFD3";
-    ctx.lineWidth = 2;
-    drawRoundedRect(ctx, pad, cursorY, blockW, blockH, 24);
-    ctx.stroke();
+    ctx.strokeStyle = "#0D0D0D";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(pad, cursorY, blockW, blockH);
 
-    cursorY += blockH + (isStory ? 72 : 52);
+    cursorY += blockH + (isStory ? 66 : 46);
   }
 
-  // Editorial Serif Headline
-  ctx.fillStyle = "#1F1B18";
+  // Bold Zine Display Headline (highlight last line in signal red block)
   ctx.font = isStory
-    ? '600 58px "Playfair Display", Georgia, serif'
-    : '600 48px "Playfair Display", Georgia, serif';
-  const headlineLines = wrapTextLines(ctx, spec.headline, W - pad * 2, 2);
-  const lineH = isStory ? 72 : 60;
+    ? '700 58px "Playfair Display", Georgia, serif'
+    : '700 48px "Playfair Display", Georgia, serif';
+  const headlineLines = wrapTextLines(ctx, spec.headline, innerW - 24, 2);
+  const lineH = isStory ? 74 : 62;
   headlineLines.forEach((line, idx) => {
-    ctx.fillText(line, pad, cursorY + idx * lineH);
+    const isHighlightLine = idx === headlineLines.length - 1;
+    const baselineY = cursorY + idx * lineH;
+    if (isHighlightLine) {
+      const textW = Math.min(innerW, ctx.measureText(line).width + 28);
+      ctx.fillStyle = "#E11D2E";
+      ctx.fillRect(pad - 6, baselineY - (isStory ? 54 : 44), textW, isStory ? 68 : 56);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillText(line, pad + 8, baselineY);
+    } else {
+      ctx.fillStyle = "#0D0D0D";
+      ctx.fillText(line, pad, baselineY);
+    }
   });
-  cursorY += headlineLines.length * lineH + 18;
+  cursorY += headlineLines.length * lineH + 22;
 
-  // Editorial One-Liner Description
-  ctx.fillStyle = "#5C534B";
-  ctx.font = '400 26px "Plus Jakarta Sans", -apple-system, sans-serif';
-  const storyLines = wrapTextLines(ctx, spec.oneLiner, W - pad * 2, 3);
+  // Deadpan One-Liner / Honest Roast Recap
+  ctx.fillStyle = "#0D0D0D";
+  ctx.font = '500 26px "Plus Jakarta Sans", -apple-system, sans-serif';
+  const storyLines = wrapTextLines(ctx, spec.oneLiner, innerW, 3);
   storyLines.forEach((line, idx) => {
     ctx.fillText(line, pad, cursorY + idx * 38);
   });
-  cursorY += storyLines.length * 38 + (isStory ? 46 : 30);
+  cursorY += storyLines.length * 38 + (isStory ? 44 : 28);
 
-  // 3 Makeup Swatch Cards
+  // 3 Sharp Zine Swatch Proof Cards
   const cardGap = 20;
   const swatchCount = Math.max(1, spec.swatches.length);
-  const cardW = (W - pad * 2 - cardGap * (swatchCount - 1)) / swatchCount;
-  const cardH = isStory ? 210 : 170;
+  const cardW = (innerW - cardGap * (swatchCount - 1)) / swatchCount;
+  const cardH = isStory ? 214 : 172;
 
   spec.swatches.forEach((swatch, idx) => {
     const x = pad + idx * (cardW + cardGap);
     const y = cursorY;
 
+    // Flat hard offset shadow
+    ctx.fillStyle = "#0D0D0D";
+    ctx.fillRect(x + 6, y + 6, cardW, cardH);
+
+    // Card surface
     ctx.fillStyle = "#FFFFFF";
-    drawRoundedRect(ctx, x, y, cardW, cardH, 16);
-    ctx.fill();
-    ctx.strokeStyle = "#E6DFD3";
-    ctx.lineWidth = 2;
-    ctx.stroke();
+    ctx.fillRect(x, y, cardW, cardH);
+    ctx.strokeStyle = "#0D0D0D";
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(x, y, cardW, cardH);
 
-    ctx.save();
-    drawRoundedRect(ctx, x + 12, y + 12, cardW - 24, cardH - 96, 10);
-    ctx.clip();
+    // Color chip block
+    const chipH = cardH - 94;
     ctx.fillStyle = swatch.hex;
-    ctx.fillRect(x + 12, y + 12, cardW - 24, cardH - 96);
-    ctx.restore();
+    ctx.fillRect(x + 12, y + 12, cardW - 24, chipH);
+    ctx.strokeStyle = "#0D0D0D";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 12, y + 12, cardW - 24, chipH);
 
-    ctx.fillStyle = "#746A61";
-    ctx.font = '500 19px "Plus Jakarta Sans", -apple-system, sans-serif';
-    ctx.fillText(swatch.roleLabel, x + 16, y + cardH - 52);
+    // Role + Hex mono line
+    ctx.fillStyle = "#52524E";
+    ctx.font = '700 17px "JetBrains Mono", ui-monospace, monospace';
+    ctx.fillText(swatch.roleLabel.toUpperCase(), x + 14, y + cardH - 52);
 
-    ctx.fillStyle = "#1F1B18";
-    ctx.font = '600 22px "Plus Jakarta Sans", -apple-system, sans-serif';
-    const label = wrapTextLines(ctx, swatch.shadeLabel, cardW - 32, 1)[0] ?? swatch.shadeLabel;
-    ctx.fillText(label, x + 16, y + cardH - 22);
+    ctx.fillStyle = "#0D0D0D";
+    ctx.font = '700 22px "Plus Jakarta Sans", -apple-system, sans-serif';
+    const label = wrapTextLines(ctx, swatch.shadeLabel, cardW - 28, 1)[0] ?? swatch.shadeLabel;
+    ctx.fillText(label, x + 14, y + cardH - 20);
   });
 
   cursorY += cardH + (isStory ? 34 : 24);
 
-  // Hair & Jewelry Editorial Strip
-  const cueH = isStory ? 116 : 96;
-  const halfW = (W - pad * 2 - 20) / 2;
+  // Hair & Jewelry Proof Strip (sharp cards with square swatches)
+  const cueH = isStory ? 114 : 94;
+  const halfW = (innerW - 20) / 2;
 
   const drawStyleCue = (x: number, title: string, value: string, hex: string) => {
+    ctx.fillStyle = "#0D0D0D";
+    ctx.fillRect(x + 5, cursorY + 5, halfW, cueH);
+
     ctx.fillStyle = "#FFFFFF";
-    drawRoundedRect(ctx, x, cursorY, halfW, cueH, 16);
-    ctx.fill();
-    ctx.strokeStyle = "#E6DFD3";
-    ctx.lineWidth = 2;
-    ctx.stroke();
+    ctx.fillRect(x, cursorY, halfW, cueH);
+    ctx.strokeStyle = "#0D0D0D";
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(x, cursorY, halfW, cueH);
 
-    ctx.beginPath();
-    ctx.arc(x + 44, cursorY + cueH / 2, 22, 0, Math.PI * 2);
+    const swSize = 46;
+    const swX = x + 20;
+    const swY = cursorY + (cueH - swSize) / 2;
     ctx.fillStyle = hex;
-    ctx.fill();
-    ctx.strokeStyle = "rgba(31, 27, 24, 0.14)";
+    ctx.fillRect(swX, swY, swSize, swSize);
+    ctx.strokeStyle = "#0D0D0D";
     ctx.lineWidth = 2;
-    ctx.stroke();
+    ctx.strokeRect(swX, swY, swSize, swSize);
 
-    ctx.fillStyle = "#746A61";
-    ctx.font = '500 19px "Plus Jakarta Sans", -apple-system, sans-serif';
-    ctx.fillText(title, x + 82, cursorY + cueH / 2 - 10);
+    ctx.fillStyle = "#52524E";
+    ctx.font = '700 17px "JetBrains Mono", ui-monospace, monospace';
+    ctx.fillText(title.toUpperCase(), x + 82, cursorY + cueH / 2 - 10);
 
-    ctx.fillStyle = "#1F1B18";
-    ctx.font = '600 23px "Plus Jakarta Sans", -apple-system, sans-serif';
+    ctx.fillStyle = "#0D0D0D";
+    ctx.font = '700 23px "Plus Jakarta Sans", -apple-system, sans-serif';
     const trimmed = wrapTextLines(ctx, value, halfW - 100, 1)[0] ?? value;
     ctx.fillText(trimmed, x + 82, cursorY + cueH / 2 + 24);
   };
@@ -360,22 +445,23 @@ export function renderShareCardToCanvas(
   drawStyleCue(pad, "Màu tóc hợp nhất", spec.hairCue, spec.hairHex);
   drawStyleCue(pad + halfW + 20, "Trang sức tôn da", spec.jewelryCue, spec.jewelryHex);
 
-  // Editorial Footer
-  ctx.strokeStyle = "#E6DFD3";
-  ctx.lineWidth = 1.5;
+  // Stark Zine Footer Rule
+  const footerRuleY = H - 104;
+  ctx.strokeStyle = "#0D0D0D";
+  ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.moveTo(pad, H - 108);
-  ctx.lineTo(W - pad, H - 108);
+  ctx.moveTo(frameInset, footerRuleY);
+  ctx.lineTo(W - frameInset, footerRuleY);
   ctx.stroke();
 
-  ctx.fillStyle = "#746A61";
-  ctx.font = '500 20px "Plus Jakarta Sans", -apple-system, sans-serif';
-  ctx.fillText("Tư vấn bảng màu cá nhân · Riêng tư 100% trên thiết bị", pad, H - 68);
+  ctx.fillStyle = "#52524E";
+  ctx.font = '600 18px "JetBrains Mono", ui-monospace, monospace';
+  ctx.fillText("XỬ LÝ 100% TRÊN THIẾT BỊ · KHÔNG GỬI ẢNH LÊN SERVER", pad, H - 62);
 
-  ctx.fillStyle = "#A64B3E";
+  ctx.fillStyle = "#E11D2E";
   ctx.textAlign = "right";
-  ctx.font = '600 20px "Plus Jakarta Sans", -apple-system, sans-serif';
-  ctx.fillText("Beauty AI Editorial", W - pad, H - 68);
+  ctx.font = '700 19px "JetBrains Mono", ui-monospace, monospace';
+  ctx.fillText("BEAUTY AI / ZINE", W - pad, H - 62);
   ctx.textAlign = "left";
 }
 

@@ -124,49 +124,45 @@ export const ProductDetailSheet: React.FC<ProductDetailSheetProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#1F1B18]/50 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0D0D0D]/60 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="product-sheet-title"
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-md bg-[#FAF7F2] rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl border border-[#E6DFD3] max-h-[90vh] overflow-y-auto"
+        className="w-full sm:max-w-md bg-[#F5F4F0] border-t-2 sm:border-2 border-[#0D0D0D] sm:zine-shadow-lg overflow-hidden max-h-[90vh] overflow-y-auto animate-view-enter"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Swatch Showcase */}
-        <div className="relative">
-          <div className="sm:hidden absolute top-2.5 inset-x-0 flex justify-center pointer-events-none z-10">
-            <span className="w-10 h-1.5 rounded-full bg-white/75 shadow-xs" />
-          </div>
-
+        <div className="relative border-b-2 border-[#0D0D0D]">
           {isAnalyzed && isLip && product.renderedHex && lipBaseHex ? (
-            <div className="grid grid-cols-3 h-28">
+            <div className="grid grid-cols-3 h-28 divide-x-2 divide-[#0D0D0D]">
               <div className="relative" style={{ backgroundColor: lipBaseHex }}>
-                <span className="absolute bottom-2 left-2.5 text-[10px] font-medium text-white bg-black/45 px-1.5 py-0.5 rounded-md">
+                <span className="absolute bottom-2 left-2 font-mono text-[10px] font-bold uppercase text-white bg-[#0D0D0D] px-1.5 py-0.5">
                   Môi mộc
                 </span>
               </div>
               <div className="relative" style={{ backgroundColor: product.hex }}>
-                <span className="absolute bottom-2 left-2.5 text-[10px] font-medium text-white bg-black/45 px-1.5 py-0.5 rounded-md">
+                <span className="absolute bottom-2 left-2 font-mono text-[10px] font-bold uppercase text-white bg-[#0D0D0D] px-1.5 py-0.5">
                   Màu thỏi
                 </span>
               </div>
               <div className="relative" style={{ backgroundColor: product.renderedHex }}>
-                <span className="absolute bottom-2 left-2.5 text-[10px] font-semibold text-white bg-black/60 px-1.5 py-0.5 rounded-md">
+                <span className="absolute bottom-2 left-2 font-mono text-[10px] font-bold uppercase text-white bg-[#E11D2E] px-1.5 py-0.5">
                   Lên môi bạn
                 </span>
               </div>
             </div>
           ) : isAnalyzed && skinHex ? (
-            <div className="grid grid-cols-2 h-28">
+            <div className="grid grid-cols-2 h-28 divide-x-2 divide-[#0D0D0D]">
               <div className="relative" style={{ backgroundColor: skinHex }}>
-                <span className="absolute bottom-2 left-2.5 text-[10px] font-medium text-white bg-black/45 px-1.5 py-0.5 rounded-md">
+                <span className="absolute bottom-2 left-2 font-mono text-[10px] font-bold uppercase text-white bg-[#0D0D0D] px-1.5 py-0.5">
                   Sắc da bạn
                 </span>
               </div>
               <div className="relative" style={{ backgroundColor: product.hex }}>
-                <span className="absolute bottom-2 left-2.5 text-[10px] font-semibold text-white bg-black/55 px-1.5 py-0.5 rounded-md">
+                <span className="absolute bottom-2 left-2 font-mono text-[10px] font-bold uppercase text-white bg-[#E11D2E] px-1.5 py-0.5">
                   Màu sản phẩm
                 </span>
               </div>
@@ -179,7 +175,7 @@ export const ProductDetailSheet: React.FC<ProductDetailSheetProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Đóng chi tiết sản phẩm"
-            className="absolute top-3 right-3 min-h-[40px] min-w-[40px] rounded-full bg-[#1F1B18]/45 hover:bg-[#1F1B18]/65 text-white flex items-center justify-center backdrop-blur-xs transition-colors cursor-pointer"
+            className="absolute top-3 right-3 w-9 h-9 border-2 border-[#0D0D0D] bg-white hover:bg-[#0D0D0D] hover:text-white text-[#0D0D0D] zine-shadow-sm zine-press flex items-center justify-center transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -187,71 +183,75 @@ export const ProductDetailSheet: React.FC<ProductDetailSheetProps> = ({
 
         <div className="p-5 pb-7 bg-white space-y-4">
           <div className="space-y-1">
-            <div className="text-xs text-[#746A61]">
-              {product.brand} · {typeLabel} · {textureLabel}
+            <div className="font-mono text-[11px] uppercase text-[#52524E]">
+              {product.brand} / {typeLabel} / {textureLabel}
             </div>
             <h2
               id="product-sheet-title"
-              className="font-display text-xl font-semibold text-[#1F1B18] leading-snug"
+              className="font-display text-xl font-bold text-[#0D0D0D] leading-snug"
             >
               {product.name}
             </h2>
-            <div className="text-sm text-[#4D453E]">{product.shade}</div>
+            <div className="text-sm font-semibold text-[#3F3F3B]">{product.shade}</div>
             {(canonicalTextureLabel || finishLabel) && (
               <div
                 data-testid="product-sheet-texture-finish"
-                className="text-xs text-[#746A61] pt-0.5"
+                className="text-xs text-[#52524E] pt-0.5"
               >
                 <span>Chất &amp; hiệu ứng: </span>
-                <span className="font-medium text-[#1F1B18]">
+                <span className="font-bold text-[#0D0D0D]">
                   {[canonicalTextureLabel, finishLabel].filter(Boolean).join(" · ")}
                 </span>
               </div>
             )}
             {traits.badges.length > 0 && (
-              <div className="text-xs font-semibold text-[#2E6B4E] pt-0.5">
+              <div className="text-xs font-bold text-[#0D0D0D] pt-0.5">
                 {traits.badges.join(" · ")}
               </div>
             )}
           </div>
 
-          <div className="flex items-center justify-between gap-3 py-3 border-y border-[#EFE9DF] text-xs">
+          <div className="flex items-center justify-between gap-3 py-3 border-y-2 border-[#0D0D0D] text-xs">
             <div>
               {colorSimilarity && colorSimilarity.deltaE !== null && seasonShort ? (
                 <>
-                  <div className="text-[#746A61]">Độ hợp với nhóm {seasonShort}</div>
-                  <div className="text-sm font-semibold text-[#A64B3E] mt-0.5">
+                  <div className="font-mono text-[10px] uppercase text-[#52524E]">
+                    Độ hợp nhóm {seasonShort}
+                  </div>
+                  <div className="text-sm font-bold text-[#E11D2E] mt-0.5">
                     {translateMatchTier(colorSimilarity.tier)}
                   </div>
                 </>
               ) : (
                 <>
-                  <div className="text-[#746A61]">Tông màu sản phẩm</div>
-                  <div className="text-sm font-semibold text-[#1F1B18] mt-0.5">
+                  <div className="font-mono text-[10px] uppercase text-[#52524E]">
+                    Tông màu sản phẩm
+                  </div>
+                  <div className="text-sm font-bold text-[#0D0D0D] mt-0.5">
                     {product.undertone || "Tự nhiên"}
                   </div>
                 </>
               )}
             </div>
             <div className="text-right">
-              <div className="text-[#746A61]">Giá tham khảo VN</div>
-              <div className="text-sm font-semibold text-[#1F1B18] tabular-nums mt-0.5">
+              <div className="font-mono text-[10px] uppercase text-[#52524E]">Giá tham khảo VN</div>
+              <div className="text-sm font-bold text-[#0D0D0D] tabular-nums mt-0.5">
                 {priceInfo.priceRangeLabel}
               </div>
             </div>
           </div>
 
           {isAnalyzed && (
-            <div className="grid grid-cols-2 gap-2.5 text-[11px] bg-[#FAF7F2] border border-[#E6DFD3] rounded-xl px-3.5 py-2.5">
-              <div>
-                <div className="text-[#746A61]">Hướng tông</div>
-                <div className="font-semibold text-[#1F1B18] mt-0.5">
+            <div className="grid grid-cols-2 divide-x-2 divide-[#0D0D0D] text-[11px] bg-[#F5F4F0] border-2 border-[#0D0D0D] zine-shadow-sm">
+              <div className="px-3.5 py-2.5">
+                <div className="font-mono text-[10px] uppercase text-[#52524E]">Hướng tông</div>
+                <div className="font-bold text-[#0D0D0D] mt-0.5">
                   {compatibility.undertoneLabelVi}
                 </div>
               </div>
-              <div>
-                <div className="text-[#746A61]">Nhóm mùa</div>
-                <div className="font-semibold text-[#1F1B18] mt-0.5">
+              <div className="px-3.5 py-2.5">
+                <div className="font-mono text-[10px] uppercase text-[#52524E]">Nhóm mùa</div>
+                <div className="font-bold text-[#0D0D0D] mt-0.5">
                   {compatibility.seasonLabelVi}
                 </div>
               </div>
@@ -261,16 +261,16 @@ export const ProductDetailSheet: React.FC<ProductDetailSheetProps> = ({
           {/* Optional Collapsible Transparency & Technical Detail */}
           <details
             data-testid="product-transparency-details"
-            className="border border-[#E6DFD3] rounded-xl bg-[#FAF7F2] px-3.5 py-2.5 group"
+            className="border-2 border-[#0D0D0D] bg-[#F5F4F0] zine-shadow-sm px-3.5 py-2.5 group"
           >
-            <summary className="list-none flex items-center justify-between gap-2 text-[11px] font-semibold text-[#4D453E] cursor-pointer select-none">
+            <summary className="list-none flex items-center justify-between gap-2 text-[11px] font-bold text-[#0D0D0D] cursor-pointer select-none">
               <span>Thông tin nguồn màu &amp; độ gần sắc độ</span>
-              <ChevronDown className="w-3.5 h-3.5 text-[#746A61] transition-transform group-open:rotate-180 shrink-0" />
+              <ChevronDown className="w-3.5 h-3.5 text-[#0D0D0D] transition-transform group-open:rotate-180 shrink-0" />
             </summary>
-            <div className="pt-2 mt-2 border-t border-[#E6DFD3] space-y-2 text-[11px] text-[#746A61] leading-relaxed">
+            <div className="pt-2 mt-2 border-t-2 border-[#0D0D0D] space-y-2 text-[11px] text-[#3F3F3B] leading-relaxed">
               <p>{transparency.whyRecommendedVi}</p>
               {colorSimilarity?.deltaELabel && (
-                <p className="font-mono text-[#4D453E]">
+                <p className="font-mono font-bold text-[#0D0D0D]">
                   Khoảng cách màu CIEDE2000: {colorSimilarity.deltaELabel}
                 </p>
               )}
@@ -296,7 +296,7 @@ export const ProductDetailSheet: React.FC<ProductDetailSheetProps> = ({
                     onTryLipstick(product);
                   }
                 }}
-                className="w-full min-h-[44px] px-4 py-2.5 rounded-full bg-[#A64B3E] hover:bg-[#8D3D32] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="w-full min-h-[44px] px-4 py-2.5 border-2 border-[#0D0D0D] bg-[#E11D2E] hover:bg-[#BE1224] text-white text-sm font-bold zine-shadow-md zine-press inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 <Sparkles className="w-4 h-4" />
                 <span>Thử màu này ngay lên mặt</span>
@@ -311,9 +311,9 @@ export const ProductDetailSheet: React.FC<ProductDetailSheetProps> = ({
                   onClose();
                   onFindDupe(product);
                 }}
-                className="w-full min-h-[42px] px-4 py-2 rounded-full border border-[#D7CEC0] bg-[#FAF7F2] hover:border-[#1F1B18] text-[#1F1B18] text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="w-full min-h-[42px] px-4 py-2 border-2 border-[#0D0D0D] bg-[#F5F4F0] hover:bg-[#ECEAE4] text-[#0D0D0D] text-xs font-bold zine-shadow-sm zine-press inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
-                <ArrowLeftRight className="w-3.5 h-3.5 text-[#A64B3E]" />
+                <ArrowLeftRight className="w-3.5 h-3.5 text-[#E11D2E]" />
                 <span>Tìm bản Dupe giá mềm cho màu này</span>
               </button>
             )}
@@ -323,7 +323,7 @@ export const ProductDetailSheet: React.FC<ProductDetailSheetProps> = ({
                 href={shopLinks.shopeeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[42px] px-3 py-2 rounded-full bg-[#1F1B18] hover:bg-[#3A332E] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+                className="min-h-[42px] px-3 py-2 border-2 border-[#0D0D0D] bg-[#0D0D0D] hover:bg-[#E11D2E] text-white text-xs font-bold zine-shadow-red zine-press inline-flex items-center justify-center gap-1.5 transition-colors"
               >
                 <span>Tìm Shopee</span>
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -333,7 +333,7 @@ export const ProductDetailSheet: React.FC<ProductDetailSheetProps> = ({
                 href={shopLinks.tiktokShopUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[42px] px-3 py-2 rounded-full border border-[#D7CEC0] bg-white hover:border-[#1F1B18] text-[#1F1B18] text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+                className="min-h-[42px] px-3 py-2 border-2 border-[#0D0D0D] bg-white hover:bg-[#ECEAE4] text-[#0D0D0D] text-xs font-bold zine-shadow-sm zine-press inline-flex items-center justify-center gap-1.5 transition-colors"
               >
                 <span>TikTok Shop</span>
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -344,25 +344,25 @@ export const ProductDetailSheet: React.FC<ProductDetailSheetProps> = ({
               <button
                 type="button"
                 onClick={() => onToggleSave(product.id)}
-                className={`min-h-[42px] px-3 py-2 rounded-full border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                className={`min-h-[42px] px-3 py-2 border-2 text-xs font-bold zine-shadow-sm zine-press inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                   isSaved
-                    ? "bg-[#F6EAE7] border-[#E3C0B8] text-[#A64B3E]"
-                    : "bg-white border-[#E6DFD3] text-[#1F1B18] hover:border-[#1F1B18]"
+                    ? "bg-[#FFF1F2] border-[#E11D2E] text-[#E11D2E]"
+                    : "bg-white border-[#0D0D0D] text-[#0D0D0D] hover:bg-[#ECEAE4]"
                 }`}
               >
-                <Heart className={`w-4 h-4 ${isSaved ? "fill-[#A64B3E] text-[#A64B3E]" : ""}`} />
+                <Heart className={`w-4 h-4 ${isSaved ? "fill-[#E11D2E] text-[#E11D2E]" : ""}`} />
                 <span>{isSaved ? "Đã lưu" : "Lưu lại"}</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleCopy}
-                className="min-h-[42px] px-3 py-2 rounded-full border border-[#E6DFD3] bg-[#FAF7F2] hover:border-[#1F1B18] text-[#1F1B18] text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="min-h-[42px] px-3 py-2 border-2 border-[#0D0D0D] bg-[#F5F4F0] hover:bg-[#ECEAE4] text-[#0D0D0D] text-xs font-bold zine-shadow-sm zine-press inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 {copied ? (
                   <>
-                    <Check className="w-4 h-4 text-[#2E6B4E]" />
-                    <span className="text-[#2E6B4E]">Đã sao chép</span>
+                    <Check className="w-4 h-4 text-[#0D0D0D]" />
+                    <span>Đã sao chép</span>
                   </>
                 ) : (
                   <>

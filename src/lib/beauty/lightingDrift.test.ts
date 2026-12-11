@@ -231,3 +231,53 @@ test("computeSignedDuv returns ~0 on Planckian locus, positive for +Green fluore
   );
   assert.ok(magentaDuv < -0.004, `Expected negative Duv for magenta cast, got ${magentaDuv}`);
 });
+
+test("dim low-light portraits recover verified skin pixels, preserve undertone, and lift display CIELAB skin clarity", () => {
+  const scene = syntheticPortrait();
+  const daylightReport = analyze(scene);
+
+  // Simulate dim warm indoor lighting (~20% linear exposure of 3400K room)
+  const warmScene = relight(scene, 3400);
+  const dimWarm = new Uint8ClampedArray(warmScene.length);
+  for (let i = 0; i < warmScene.length; i += 4) {
+    for (let c = 0; c < 3; c++) {
+      const lin = srgbChannelToLinear(warmScene[i + c]) * 0.2;
+      dimWarm[i + c] = Math.round(linearChannelToSrgb(lin));
+    }
+    dimWarm[i + 3] = 255;
+  }
+
+  const dimReport = analyze(dimWarm);
+  assert.equal(dimReport.whiteBalance.lightingCondition, "dim");
+  assert.equal(dimReport.skinEvidence.usedRegionFallback, false);
+  assert.ok(
+    dimReport.whiteBalance.estimatedCctK !== null && dimReport.whiteBalance.estimatedCctK < 4300,
+    `Expected dim warm room CCT < 4300K, got ${dimReport.whiteBalance.estimatedCctK}`
+  );
+
+  // Display portrait (correctedRgba) should visibly lift dim face luminance against white zine UI
+  const centerIdx = (Math.floor(H / 2) * W + Math.floor(W / 2)) * 4;
+  const rawCenterY =
+    0.2126729 * dimWarm[centerIdx] +
+    0.7151522 * dimWarm[centerIdx + 1] +
+    0.072175 * dimWarm[centerIdx + 2];
+  const displayCenterY =
+    0.2126729 * dimReport.correctedRgba[centerIdx] +
+    0.7151522 * dimReport.correctedRgba[centerIdx + 1] +
+    0.072175 * dimReport.correctedRgba[centerIdx + 2];
+  assert.ok(
+    displayCenterY > rawCenterY + 24,
+    `Expected low-light display lift > +24 luma, raw=${rawCenterY.toFixed(1)}, display=${displayCenterY.toFixed(1)}`
+  );
+
+  // Measured skin hue angle stays locked to daylight undertone (even though raw a*/b* magnitude
+  // physically scales by Y^(1/3) at 0.20x exposure before display relighting)
+  const dimHue = (Math.atan2(dimReport.skinMetrics.b_star, dimReport.skinMetrics.a_star) * 180) / Math.PI;
+  const dayHue =
+    (Math.atan2(daylightReport.skinMetrics.b_star, daylightReport.skinMetrics.a_star) * 180) / Math.PI;
+  assert.ok(
+    Math.abs(dimHue - dayHue) < 6.0,
+    `Expected dim-light skin hue angle near daylight (${dayHue.toFixed(1)}°), got ${dimHue.toFixed(1)}°`
+  );
+});
+

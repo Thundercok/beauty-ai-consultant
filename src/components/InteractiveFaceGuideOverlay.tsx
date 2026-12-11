@@ -313,11 +313,11 @@ export const InteractiveFaceGuideOverlay: React.FC<InteractiveFaceGuideOverlayPr
               aria-label={`Bật chỉ dẫn ${zone.shortLabel} trên mặt`}
               onClick={() => onTapPin(id)}
               style={{ left: `${pos.leftPct}%`, top: `${pos.topPct}%` }}
-              className="pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white rounded-full"
+              className="pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D2E]"
             >
-              <span className="block w-3.5 h-3.5 rounded-full bg-white/95 ring-2 ring-zinc-900/45 shadow-[0_2px_8px_rgba(0,0,0,0.45)] transition-transform duration-200 ease-out group-hover:scale-125" />
+              <span className="block w-3.5 h-3.5 border-2 border-white bg-[#0D0D0D] group-hover:bg-[#E11D2E] shadow-[2px_2px_0_#0D0D0D] transition-all duration-150 ease-out group-hover:scale-115" />
               <span
-                className={`pointer-events-none absolute top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded-md bg-zinc-950/65 backdrop-blur-sm text-[10px] font-semibold tracking-tight text-white whitespace-nowrap shadow-xs ${
+                className={`pointer-events-none absolute top-1/2 -translate-y-1/2 px-2 py-0.5 border-2 border-white bg-[#0D0D0D]/95 font-mono text-[10px] font-bold uppercase tracking-[0.04em] text-white whitespace-nowrap shadow-[2px_2px_0_#0D0D0D] ${
                   labelOnLeft ? "right-8" : "left-8"
                 }`}
               >

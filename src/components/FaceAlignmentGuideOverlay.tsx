@@ -9,17 +9,16 @@ export const FaceAlignmentGuideOverlay: React.FC<FaceAlignmentGuideOverlayProps>
   alignment,
 }) => {
   const isAligned = alignment.status === "aligned";
-  const strokeColor = isAligned ? "#34D399" : "rgba(255, 255, 255, 0.9)";
-  const accentStroke = isAligned ? "#6EE7B7" : "rgba(253, 186, 116, 0.92)";
+  const ovalStroke = isAligned ? "rgba(255, 255, 255, 0.96)" : "rgba(255, 255, 255, 0.58)";
 
   return (
     <div
       data-testid="face-alignment-guide"
       data-alignment-status={alignment.status}
-      className="pointer-events-none absolute inset-0 flex flex-col justify-between"
+      className="pointer-events-none absolute inset-0 flex flex-col justify-end"
       aria-hidden="true"
     >
-      {/* Precision SVG viewfinder mask + face detection oval + eye line + chin anchor */}
+      {/* Clean optical viewfinder mask & delicate oval framing guide (zero robot reticles) */}
       <svg
         viewBox="0 0 360 480"
         preserveAspectRatio="xMidYMid slice"
@@ -28,113 +27,49 @@ export const FaceAlignmentGuideOverlay: React.FC<FaceAlignmentGuideOverlayProps>
         <defs>
           <mask id="face-guide-cutout-mask">
             <rect width="360" height="480" fill="white" />
-            <ellipse cx="180" cy="221" rx="97" ry="145" fill="black" />
+            <ellipse cx="180" cy="222" rx="96" ry="142" fill="black" />
           </mask>
         </defs>
 
-        {/* Subtle darkened surround outside the detection oval */}
+        {/* Subtle darkened vignette outside the portrait oval */}
         <rect
           width="360"
           height="480"
-          fill="rgba(9, 9, 11, 0.44)"
+          fill="rgba(13, 13, 13, 0.36)"
           mask="url(#face-guide-cutout-mask)"
         />
 
-        {/* Detection box corner registration brackets */}
-        <g
-          stroke={isAligned ? "#34D399" : "rgba(255,255,255,0.68)"}
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          fill="none"
-        >
-          {/* Top-left */}
-          <path d="M 68 92 L 68 68 L 92 68" />
-          {/* Top-right */}
-          <path d="M 268 68 L 292 68 L 292 92" />
-          {/* Bottom-left */}
-          <path d="M 68 352 L 68 376 L 92 376" />
-          {/* Bottom-right */}
-          <path d="M 268 376 L 292 376 L 292 352" />
-        </g>
-
-        {/* Main face oval guide */}
+        {/* Delicate viewfinder oval */}
         <ellipse
           cx="180"
-          cy="221"
-          rx="97"
-          ry="145"
+          cy="222"
+          rx="96"
+          ry="142"
           fill="none"
-          stroke={strokeColor}
-          strokeWidth={isAligned ? "2.6" : "2"}
-          strokeDasharray={isAligned ? undefined : "8 6"}
+          stroke={ovalStroke}
+          strokeWidth={isAligned ? "2" : "1.4"}
+          strokeDasharray={isAligned ? undefined : "6 6"}
         />
 
-        {/* Horizontal eye-level alignment line + eye reticle targets */}
-        <line
-          x1="92"
-          y1="194"
-          x2="268"
-          y2="194"
-          stroke={accentStroke}
-          strokeWidth="1.4"
-          strokeDasharray="4 4"
-        />
-        <g stroke={accentStroke} strokeWidth="1.6" fill="none">
-          {/* Left eye alignment bracket */}
-          <ellipse cx="144" cy="194" rx="16" ry="7.5" opacity="0.88" />
-          <circle cx="144" cy="194" r="2" fill={accentStroke} />
-          {/* Right eye alignment bracket */}
-          <ellipse cx="216" cy="194" rx="16" ry="7.5" opacity="0.88" />
-          <circle cx="216" cy="194" r="2" fill={accentStroke} />
+        {/* Subtle eye-level horizon tick marks at left/right edges of oval (unobtrusive) */}
+        <g stroke="rgba(255, 255, 255, 0.45)" strokeWidth="1.1" strokeLinecap="round">
+          <line x1="76" y1="196" x2="90" y2="196" />
+          <line x1="270" y1="196" x2="284" y2="196" />
+          <line x1="180" y1="358" x2="180" y2="370" />
         </g>
-
-        {/* Vertical nose-centerline subtle tick */}
-        <line
-          x1="180"
-          y1="184"
-          x2="180"
-          y2="252"
-          stroke="rgba(255, 255, 255, 0.32)"
-          strokeWidth="1"
-          strokeDasharray="3 4"
-        />
-
-        {/* Chin anchor curve at the bottom of the oval */}
-        <path
-          d="M 152 358 Q 180 374 208 358"
-          fill="none"
-          stroke={accentStroke}
-          strokeWidth="2.8"
-          strokeLinecap="round"
-        />
       </svg>
 
-      {/* Crisp floating Vietnamese guide tags aligned to Eyes and Chin */}
-      <div className="relative flex-1 w-full">
-        <div className="absolute left-1/2 -translate-x-1/2 top-[34%] -translate-y-full">
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-black/55 backdrop-blur-xs border border-white/15 text-[10px] font-medium text-white/95 whitespace-nowrap">
-            Đặt ngang tầm mắt
-          </span>
-        </div>
-
-        <div className="absolute left-1/2 -translate-x-1/2 top-[79%]">
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-black/55 backdrop-blur-xs border border-white/15 text-[10px] font-medium text-white/95 whitespace-nowrap">
-            Đặt cằm tại đây
-          </span>
-        </div>
-      </div>
-
-      {/* Bottom real-time alignment instruction chip */}
-      <div className="relative px-4 pb-3 flex justify-center">
+      {/* Calm, unboxed-feeling frosted alignment prompt at bottom */}
+      <div className="relative z-10 px-4 pb-3.5 flex justify-center">
         <div
-          className={`inline-flex flex-col items-center text-center px-3.5 py-1.5 rounded-2xl backdrop-blur-md border transition-colors ${
+          className={`max-w-[300px] px-3.5 py-2 backdrop-blur-md border text-center transition-colors duration-200 ${
             isAligned
-              ? "bg-emerald-950/75 border-emerald-400/45 text-emerald-100"
-              : "bg-black/60 border-white/15 text-white"
+              ? "bg-[#0D0D0D]/80 border-white/60 text-white"
+              : "bg-[#0D0D0D]/70 border-white/20 text-white/95"
           }`}
         >
-          <span className="text-xs font-semibold leading-tight">{alignment.labelVi}</span>
-          <span className="text-[11px] text-white/80 leading-snug mt-0.5">{alignment.hintVi}</span>
+          <div className="text-xs font-semibold leading-tight">{alignment.labelVi}</div>
+          <div className="text-[11px] text-white/75 leading-snug mt-0.5">{alignment.hintVi}</div>
         </div>
       </div>
     </div>

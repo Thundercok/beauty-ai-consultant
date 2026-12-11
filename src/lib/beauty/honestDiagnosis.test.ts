@@ -128,6 +128,13 @@ test("buildFaceSpotlightMap produces valid anatomical spotlight regions for ever
     assert.ok(Number.isFinite(region.pin.x) && Number.isFinite(region.pin.y));
   }
 
+  // hair_frame must flank the left & right side hair curtains (never circle the forehead center)
+  const hair = map.regions.hair_frame;
+  const nose = map.regions.nose;
+  assert.equal(hair.ellipses.length, 2);
+  assert.ok(hair.ellipses[0].cx < nose.ellipses[0].cx, "Left hair contour should sit left of face center");
+  assert.ok(hair.ellipses[1].cx > nose.ellipses[0].cx, "Right hair contour should sit right of face center");
+
   const { computeSmartFaceViewport } = await import("./faceSpotlight");
   const vp = computeSmartFaceViewport({
     imgW: 640,
