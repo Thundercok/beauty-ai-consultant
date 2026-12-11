@@ -355,18 +355,18 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
   const displayedItems = enrichedAndFiltered.slice(0, visibleCount);
 
   return (
-    <div data-testid="catalog-matcher-view" className="space-y-4 sm:space-y-5 pb-6 md:pb-2">
+    <div data-testid="catalog-matcher-view" className="space-y-4 sm:space-y-5 pb-6 md:pb-2 pr-1.5">
       {/* Guest Browse Prompt Banner */}
       {!hasPortraitProfile && (
         <div
           data-testid="catalog-guest-banner"
-          className="bg-[#F3EEE6] border border-[#E6DFD3] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          className="bg-white border-2 border-[#0D0D0D] zine-shadow-md p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
         >
           <div className="space-y-0.5">
-            <div className="text-xs font-semibold text-[#1F1B18]">
+            <div className="font-mono text-xs font-bold uppercase tracking-[0.04em] text-[#0D0D0D]">
               {eligibility.bannerTitleVi ?? `Đang xem toàn bộ ${products.length} sản phẩm`}
             </div>
-            <p className="text-xs text-[#746A61]">
+            <p className="text-xs text-[#52524E]">
               {eligibility.bannerMessageVi ??
                 "Lọc theo tầm giá, chất son hoặc thử nhanh ngay — đo tông da để ưu tiên những màu tôn da bạn nhất."}
             </p>
@@ -375,7 +375,7 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
             <button
               type="button"
               onClick={onRequestAnalysis}
-              className="min-h-[38px] px-4 py-1.5 rounded-full bg-[#A64B3E] hover:bg-[#8D3D32] text-white text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+              className="min-h-[38px] px-4 py-1.5 border-2 border-[#0D0D0D] bg-[#0D0D0D] hover:bg-[#E11D2E] text-white text-xs font-bold zine-shadow-red zine-press whitespace-nowrap shrink-0 transition-colors cursor-pointer"
             >
               Đo tông da
             </button>
@@ -386,20 +386,20 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
       {/* Header + Search + Single Filter Toggle */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
         <div>
-          <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#A64B3E]">
+          <div className="font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-[#E11D2E]">
             Kho mỹ phẩm chọn lọc
           </div>
-          <h2 className="font-display text-2xl sm:text-[28px] font-semibold text-[#1F1B18] leading-tight">
+          <h2 className="font-display text-2xl sm:text-[28px] font-bold text-[#0D0D0D] leading-tight">
             {hasPortraitProfile ? "Mỹ phẩm hợp tông da bạn" : "Tất cả sản phẩm"}
           </h2>
-          <p className="text-xs sm:text-sm text-[#746A61] mt-0.5">
+          <p className="text-xs sm:text-sm text-[#52524E] mt-0.5">
             Chạm &ldquo;Thử nhanh&rdquo; trên bất kỳ thỏi son, phấn má hay phấn mắt nào để xem trực tiếp trên mặt.
           </p>
         </div>
 
         <div className="flex items-center gap-2 w-full md:w-auto shrink-0">
           <div className="relative flex-1 md:w-64">
-            <Search className="w-4 h-4 text-[#746A61] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-[#52524E] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
               value={query}
@@ -409,7 +409,7 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
               }}
               placeholder="Tìm Romand, Fwee, Laka, son lì..."
               aria-label="Tìm tên son, hãng hoặc mã màu"
-              className="w-full min-h-[42px] pl-10 pr-3 py-2 text-sm md:text-xs bg-white border border-[#D7CEC0] rounded-full text-[#1F1B18] placeholder:text-[#9A8F84] focus:outline-none focus:border-[#A64B3E]"
+              className="w-full min-h-[40px] pl-9 pr-3 py-1.5 text-sm md:text-xs bg-white border-2 border-[#0D0D0D] zine-shadow-sm text-[#0D0D0D] placeholder:text-[#8A8882] focus:outline-none focus:border-[#E11D2E]"
             />
           </div>
 
@@ -418,10 +418,10 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
             data-testid="catalog-filter-toggle"
             aria-expanded={filtersOpen}
             onClick={() => setFiltersOpen((v) => !v)}
-            className={`min-h-[42px] px-4 py-2 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+            className={`min-h-[40px] px-4 py-1.5 border-2 border-[#0D0D0D] text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 zine-press transition-colors cursor-pointer ${
               filtersOpen || activeFilterCount > 0
-                ? "bg-[#1F1B18] text-white border-[#1F1B18]"
-                : "bg-white text-[#1F1B18] border-[#D7CEC0] hover:border-[#1F1B18]"
+                ? "bg-[#0D0D0D] text-white shadow-[3px_3px_0_#E11D2E]"
+                : "bg-white text-[#0D0D0D] hover:bg-[#ECEAE4] zine-shadow-sm"
             }`}
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -431,7 +431,7 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
       </div>
 
       {/* Category Row */}
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 -mx-4 px-4 sm:mx-0 sm:px-0 snap-x">
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1.5 -mx-4 px-4 sm:mx-0 sm:px-0 snap-x">
         {CATEGORY_TABS.map((tab) => {
           const isActive = activeType === tab.id;
           const label =
@@ -446,10 +446,10 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
                 setActiveType(tab.id);
                 setVisibleCount(12);
               }}
-              className={`min-h-[38px] px-4 py-1.5 text-xs font-medium rounded-full whitespace-nowrap shrink-0 snap-start border transition-colors cursor-pointer ${
+              className={`min-h-[36px] px-3.5 py-1.5 text-xs font-bold whitespace-nowrap shrink-0 snap-start border-2 border-[#0D0D0D] transition-colors cursor-pointer ${
                 isActive
-                  ? "bg-[#1F1B18] text-white border-[#1F1B18]"
-                  : "bg-white text-[#746A61] border-[#E6DFD3] hover:border-[#1F1B18] hover:text-[#1F1B18]"
+                  ? "bg-[#0D0D0D] text-white shadow-[3px_3px_0_#E11D2E]"
+                  : "bg-white text-[#0D0D0D] hover:bg-[#ECEAE4] zine-shadow-sm"
               }`}
             >
               {label}
@@ -462,16 +462,18 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
       {filtersOpen && (
         <div
           data-testid="budget-filter-bar"
-          className="bg-white border border-[#E6DFD3] rounded-2xl p-4 sm:p-5 space-y-4"
+          className="bg-white border-2 border-[#0D0D0D] zine-shadow-md p-4 sm:p-5 space-y-4"
         >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#1F1B18]">Tùy chọn lọc</span>
+          <div className="flex items-center justify-between gap-2 pb-2.5 border-b-2 border-[#0D0D0D]">
+            <span className="font-mono text-xs font-bold uppercase tracking-[0.06em] text-[#0D0D0D]">
+              Tùy chọn lọc
+            </span>
             <div className="flex items-center gap-3">
               {activeFilterCount > 0 && (
                 <button
                   type="button"
                   onClick={resetSecondaryFilters}
-                  className="text-xs font-semibold text-[#A64B3E] hover:text-[#8D3D32] cursor-pointer"
+                  className="text-xs font-bold text-[#E11D2E] hover:underline cursor-pointer"
                 >
                   Đặt lại
                 </button>
@@ -480,16 +482,18 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
                 type="button"
                 onClick={() => setFiltersOpen(false)}
                 aria-label="Đóng bộ lọc"
-                className="p-1 text-[#746A61] hover:text-[#1F1B18] cursor-pointer"
+                className="w-7 h-7 border-2 border-[#0D0D0D] bg-white hover:bg-[#0D0D0D] hover:text-white flex items-center justify-center text-[#0D0D0D] transition-colors cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="space-y-1.5">
-              <div className="text-[11px] font-medium text-[#746A61]">Tầm giá</div>
+              <div className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#52524E]">
+                Tầm giá
+              </div>
               <div className="flex flex-wrap gap-1.5">
                 {BUDGET_OPTIONS.map((opt) => (
                   <button
@@ -501,10 +505,10 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
                       setBudgetTier(opt.id);
                       setVisibleCount(12);
                     }}
-                    className={`min-h-[34px] px-3 py-1 text-xs font-medium rounded-full whitespace-nowrap border transition-colors cursor-pointer ${
+                    className={`min-h-[34px] px-3 py-1 text-xs font-bold whitespace-nowrap border-2 border-[#0D0D0D] transition-colors cursor-pointer ${
                       budgetTier === opt.id
-                        ? "bg-[#1F1B18] text-white border-[#1F1B18]"
-                        : "bg-[#FAF7F2] text-[#4D453E] border-[#E6DFD3] hover:border-[#1F1B18]"
+                        ? "bg-[#0D0D0D] text-white"
+                        : "bg-[#F5F4F0] text-[#0D0D0D] hover:bg-[#ECEAE4]"
                     }`}
                   >
                     {opt.label}
@@ -514,7 +518,9 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
             </div>
 
             <div className="space-y-1.5" data-testid="texture-filter-group">
-              <div className="text-[11px] font-medium text-[#746A61]">Chất sản phẩm</div>
+              <div className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#52524E]">
+                Chất sản phẩm
+              </div>
               <div className="flex flex-wrap gap-1.5">
                 {TEXTURE_FILTER_OPTIONS.map((opt) => (
                   <button
@@ -526,10 +532,10 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
                       setSelectedTexture(opt.id);
                       setVisibleCount(12);
                     }}
-                    className={`min-h-[34px] px-3 py-1 text-xs font-medium rounded-full whitespace-nowrap border transition-colors cursor-pointer ${
+                    className={`min-h-[34px] px-3 py-1 text-xs font-bold whitespace-nowrap border-2 border-[#0D0D0D] transition-colors cursor-pointer ${
                       selectedTexture === opt.id
-                        ? "bg-[#1F1B18] text-white border-[#1F1B18]"
-                        : "bg-[#FAF7F2] text-[#4D453E] border-[#E6DFD3] hover:border-[#1F1B18]"
+                        ? "bg-[#0D0D0D] text-white"
+                        : "bg-[#F5F4F0] text-[#0D0D0D] hover:bg-[#ECEAE4]"
                     }`}
                   >
                     {opt.label}
@@ -539,7 +545,9 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
             </div>
 
             <div className="space-y-1.5">
-              <div className="text-[11px] font-medium text-[#746A61]">Tông màu</div>
+              <div className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#52524E]">
+                Tông màu
+              </div>
               <div className="flex flex-wrap gap-1.5">
                 {UNDERTONE_FILTER_OPTIONS.map((opt) => (
                   <button
@@ -551,10 +559,10 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
                       setSelectedUndertone(opt.id);
                       setVisibleCount(12);
                     }}
-                    className={`min-h-[34px] px-3 py-1 text-xs font-medium rounded-full whitespace-nowrap border transition-colors cursor-pointer ${
+                    className={`min-h-[34px] px-3 py-1 text-xs font-bold whitespace-nowrap border-2 border-[#0D0D0D] transition-colors cursor-pointer ${
                       selectedUndertone === opt.id
-                        ? "bg-[#1F1B18] text-white border-[#1F1B18]"
-                        : "bg-[#FAF7F2] text-[#4D453E] border-[#E6DFD3] hover:border-[#1F1B18]"
+                        ? "bg-[#0D0D0D] text-white"
+                        : "bg-[#F5F4F0] text-[#0D0D0D] hover:bg-[#ECEAE4]"
                     }`}
                   >
                     {opt.label}
@@ -567,7 +575,7 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
               <div className="space-y-1">
                 <label
                   htmlFor="catalog-brand-filter"
-                  className="block text-[11px] font-medium text-[#746A61]"
+                  className="block font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#52524E]"
                 >
                   Thương hiệu
                 </label>
@@ -579,7 +587,7 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
                     setSelectedBrand(e.target.value);
                     setVisibleCount(12);
                   }}
-                  className="w-full min-h-[36px] px-3 py-1 text-xs bg-[#FAF7F2] border border-[#D7CEC0] rounded-full text-[#1F1B18] focus:outline-none focus:border-[#A64B3E]"
+                  className="w-full min-h-[36px] px-3 py-1 text-xs font-semibold bg-[#F5F4F0] border-2 border-[#0D0D0D] text-[#0D0D0D] focus:outline-none focus:border-[#E11D2E]"
                 >
                   <option value="all">Tất cả ({availableBrands.length} hãng)</option>
                   {availableBrands.map((brand) => (
@@ -598,10 +606,10 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
                     setOnlyBareFace((v) => !v);
                     setVisibleCount(12);
                   }}
-                  className={`min-h-[32px] px-3 py-1 text-[11px] font-medium rounded-full whitespace-nowrap border transition-colors cursor-pointer ${
+                  className={`min-h-[32px] px-3 py-1 text-[11px] font-bold whitespace-nowrap border-2 border-[#0D0D0D] transition-colors cursor-pointer ${
                     onlyBareFace
-                      ? "bg-[#A64B3E] text-white border-[#A64B3E]"
-                      : "bg-[#FAF7F2] text-[#4D453E] border-[#E6DFD3]"
+                      ? "bg-[#E11D2E] text-white"
+                      : "bg-[#F5F4F0] text-[#0D0D0D] hover:bg-[#ECEAE4]"
                   }`}
                 >
                   Hợp mặt mộc
@@ -614,10 +622,10 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
                     setOnlyTeethBright((v) => !v);
                     setVisibleCount(12);
                   }}
-                  className={`min-h-[32px] px-3 py-1 text-[11px] font-medium rounded-full whitespace-nowrap border transition-colors cursor-pointer ${
+                  className={`min-h-[32px] px-3 py-1 text-[11px] font-bold whitespace-nowrap border-2 border-[#0D0D0D] transition-colors cursor-pointer ${
                     onlyTeethBright
-                      ? "bg-[#A64B3E] text-white border-[#A64B3E]"
-                      : "bg-[#FAF7F2] text-[#4D453E] border-[#E6DFD3]"
+                      ? "bg-[#E11D2E] text-white"
+                      : "bg-[#F5F4F0] text-[#0D0D0D] hover:bg-[#ECEAE4]"
                   }`}
                 >
                   Sáng răng
@@ -629,10 +637,10 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
       )}
 
       {/* Result Count & Reference Disclaimer */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[11px] text-[#746A61]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 font-mono text-[11px] text-[#52524E]">
         <span>
           Hiển thị{" "}
-          <strong className="font-semibold text-[#1F1B18]">{enrichedAndFiltered.length}</strong> sản
+          <strong className="font-bold text-[#0D0D0D]">{enrichedAndFiltered.length}</strong> sản
           phẩm
         </span>
         <span data-testid="price-estimate-disclaimer">
@@ -669,7 +677,7 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
                 data-popular={item.isPopular ? "true" : "false"}
                 data-texture={item.textureCategory ?? ""}
                 data-finish={item.finish ?? ""}
-                className="bg-white border border-[#E6DFD3] hover:border-[#A64B3E] rounded-2xl overflow-hidden flex flex-col justify-between transition-colors"
+                className="bg-white border-2 border-[#0D0D0D] zine-shadow-md flex flex-col justify-between transition-transform hover:-translate-y-0.5"
               >
                 <div>
                   <div className="relative">
@@ -681,20 +689,20 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
                     >
                       {hasPortraitProfile && isLip && item.renderedHex ? (
                         <>
-                          <div className="grid grid-cols-2 h-20 sm:h-24">
+                          <div className="grid grid-cols-2 h-20 sm:h-24 divide-x-2 divide-[#0D0D0D]">
                             <div style={{ backgroundColor: item.hex }} />
                             <div style={{ backgroundColor: item.renderedHex }} />
                           </div>
-                          <div className="grid grid-cols-2 px-2.5 py-1 bg-[#FAF7F2] border-b border-[#EFE9DF] text-[10px] text-[#746A61]">
+                          <div className="grid grid-cols-2 px-2.5 py-1 bg-[#F5F4F0] border-y-2 border-[#0D0D0D] font-mono text-[9px] uppercase text-[#52524E]">
                             <span className="truncate">Màu thỏi</span>
-                            <span className="text-right font-medium text-[#1F1B18] truncate">
+                            <span className="text-right font-bold text-[#0D0D0D] truncate">
                               Lên môi bạn
                             </span>
                           </div>
                         </>
                       ) : (
                         <div
-                          className="h-20 sm:h-24 border-b border-[#EFE9DF]"
+                          className="h-20 sm:h-24 border-b-2 border-[#0D0D0D]"
                           style={{ backgroundColor: item.hex }}
                         />
                       )}
@@ -704,11 +712,11 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
                       type="button"
                       onClick={() => onToggleSave(item.id)}
                       aria-label={isSaved ? `Bỏ lưu ${item.name}` : `Lưu ${item.name}`}
-                      className="absolute top-2 right-2 w-8 h-8 rounded-full bg-white/92 hover:bg-white flex items-center justify-center shadow-xs transition-colors cursor-pointer"
+                      className="absolute top-2 right-2 w-8 h-8 border-2 border-[#0D0D0D] bg-white hover:bg-[#FFF1F2] flex items-center justify-center shadow-[2px_2px_0_#0D0D0D] transition-colors cursor-pointer"
                     >
                       <Heart
                         className={`w-4 h-4 ${
-                          isSaved ? "fill-[#A64B3E] text-[#A64B3E]" : "text-[#746A61]"
+                          isSaved ? "fill-[#E11D2E] text-[#E11D2E]" : "text-[#0D0D0D]"
                         }`}
                       />
                     </button>
@@ -718,38 +726,38 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
                   <button
                     type="button"
                     onClick={() => onInspectProduct(item)}
-                    className="w-full text-left p-3.5 space-y-1 cursor-pointer"
+                    className="w-full text-left p-3 sm:p-3.5 space-y-1 cursor-pointer"
                   >
-                    <div className="text-[11px] text-[#746A61] truncate">
-                      {item.brand} · {typeLabel}
+                    <div className="font-mono text-[10px] uppercase text-[#52524E] truncate">
+                      {item.brand} / {typeLabel}
                     </div>
-                    <h3 className="text-xs sm:text-sm font-semibold text-[#1F1B18] leading-snug line-clamp-2">
+                    <h3 className="text-xs sm:text-sm font-bold text-[#0D0D0D] leading-snug line-clamp-2">
                       {item.name}
                     </h3>
-                    <div className="text-xs text-[#4D453E] truncate">{item.shade}</div>
+                    <div className="text-xs text-[#3F3F3B] truncate">{item.shade}</div>
 
                     <div className="pt-1 flex flex-wrap items-baseline justify-between gap-x-1.5 gap-y-0.5 text-[11px]">
                       {validDelta !== null ? (
                         <span
                           title={`Độ gần màu CIEDE2000 ΔE₀₀ = ${validDelta.toFixed(2)}`}
-                          className="font-semibold text-[#A64B3E] whitespace-nowrap"
+                          className="font-bold text-[#E11D2E] whitespace-nowrap"
                         >
                           {translateMatchTier(item.matchTier)}
                         </span>
                       ) : (
-                        <span className="font-medium text-[#746A61] truncate">
+                        <span className="font-semibold text-[#52524E] truncate">
                           {item.undertone || "Tự nhiên"}
                         </span>
                       )}
-                      <span className="font-semibold text-[#1F1B18] tabular-nums whitespace-nowrap">
+                      <span className="font-bold text-[#0D0D0D] tabular-nums whitespace-nowrap">
                         {price.priceRangeLabel}
                       </span>
                     </div>
 
-                    <div className="text-[11px] leading-snug truncate text-[#746A61]">
+                    <div className="text-[11px] leading-snug truncate text-[#52524E]">
                       <span>{finishLabel}</span>
                       {(traits.bareFaceFriendly || traits.teethBrightening) && (
-                        <span className="font-medium text-[#2E6B4E]">
+                        <span className="font-bold text-[#0D0D0D]">
                           {" · "}
                           {[
                             traits.bareFaceFriendly ? "Hợp mặt mộc" : null,
@@ -764,7 +772,7 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
                 </div>
 
                 {/* Card Actions */}
-                <div className="px-3.5 pb-3.5 pt-1 space-y-1.5">
+                <div className="px-3 sm:px-3.5 pb-3.5 pt-2 border-t-2 border-[#0D0D0D] bg-[#F5F4F0] space-y-1.5">
                   <div className="flex items-center gap-1.5">
                     {canTry ? (
                       <button
@@ -773,7 +781,7 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
                         onClick={() =>
                           onQuickTryOn ? onQuickTryOn(item) : onTryLipstick(item)
                         }
-                        className="flex-1 min-h-[38px] px-2.5 py-1.5 text-xs font-semibold text-white bg-[#1F1B18] hover:bg-[#3A332E] rounded-full inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap cursor-pointer"
+                        className="flex-1 min-h-[36px] px-2.5 py-1.5 text-xs font-bold text-white border-2 border-[#0D0D0D] bg-[#0D0D0D] hover:bg-[#E11D2E] shadow-[3px_3px_0_#E11D2E] zine-press inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap cursor-pointer"
                       >
                         <Sparkles className="w-3.5 h-3.5 shrink-0" />
                         <span>Thử nhanh</span>
@@ -782,7 +790,7 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
                       <button
                         type="button"
                         onClick={() => onInspectProduct(item)}
-                        className="flex-1 min-h-[38px] px-2.5 py-1.5 text-xs font-semibold rounded-full border border-[#D7CEC0] bg-white hover:border-[#1F1B18] text-[#1F1B18] transition-colors whitespace-nowrap cursor-pointer"
+                        className="flex-1 min-h-[36px] px-2.5 py-1.5 text-xs font-bold border-2 border-[#0D0D0D] bg-white hover:bg-[#ECEAE4] text-[#0D0D0D] zine-shadow-sm zine-press transition-colors whitespace-nowrap cursor-pointer"
                       >
                         Chi tiết
                       </button>
@@ -793,7 +801,7 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={`Tìm kiếm ${item.brand} ${item.name} trên Shopee`}
-                      className="min-h-[38px] px-2.5 py-1.5 text-xs font-medium rounded-full border border-[#E6DFD3] bg-[#FAF7F2] hover:border-[#1F1B18] text-[#4D453E] hover:text-[#1F1B18] inline-flex items-center justify-center gap-1 whitespace-nowrap transition-colors"
+                      className="min-h-[36px] px-2.5 py-1.5 text-xs font-bold border-2 border-[#0D0D0D] bg-white hover:bg-[#ECEAE4] text-[#0D0D0D] zine-shadow-sm zine-press inline-flex items-center justify-center gap-1 whitespace-nowrap transition-colors"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
                       <span className="hidden sm:inline">Mua</span>
@@ -805,7 +813,7 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
                       type="button"
                       data-testid={`card-find-dupe-${item.id}`}
                       onClick={() => onFindDupe(item)}
-                      className="w-full min-h-[30px] text-[11px] font-semibold text-[#A64B3E] hover:text-[#8D3D32] inline-flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                      className="w-full min-h-[28px] text-[11px] font-bold text-[#E11D2E] hover:underline inline-flex items-center justify-center gap-1 transition-colors cursor-pointer"
                     >
                       <ArrowLeftRight className="w-3 h-3" />
                       <span>Tìm bản Dupe giá mềm</span>
@@ -817,13 +825,13 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
           })}
         </div>
       ) : (
-        <div className="bg-white border border-[#E6DFD3] rounded-2xl py-12 px-4 text-center space-y-2.5">
-          <div className="text-sm font-semibold text-[#1F1B18]">
+        <div className="bg-white border-2 border-[#0D0D0D] zine-shadow-md py-12 px-4 text-center space-y-2.5">
+          <div className="font-display text-base font-bold text-[#0D0D0D]">
             {activeType === "saved"
               ? "Bạn chưa lưu sản phẩm nào"
               : "Không tìm thấy sản phẩm khớp bộ lọc"}
           </div>
-          <p className="text-xs text-[#746A61] max-w-xs mx-auto">
+          <p className="text-xs text-[#52524E] max-w-xs mx-auto">
             {activeType === "saved"
               ? "Chạm biểu tượng trái tim trên bất kỳ sản phẩm nào để lưu lại so sánh."
               : "Thử nới lỏng tầm giá, thương hiệu hoặc xóa từ khóa để xem thêm gợi ý."}
@@ -835,7 +843,7 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
                 resetSecondaryFilters();
                 setQuery("");
               }}
-              className="mt-1 min-h-[38px] px-5 py-1.5 rounded-full bg-[#1F1B18] text-white text-xs font-semibold cursor-pointer"
+              className="mt-1 min-h-[38px] px-5 py-1.5 border-2 border-[#0D0D0D] bg-[#0D0D0D] hover:bg-[#E11D2E] text-white text-xs font-bold zine-shadow-red zine-press transition-colors cursor-pointer"
             >
               Xóa bộ lọc
             </button>
@@ -848,7 +856,7 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
           <button
             type="button"
             onClick={() => setVisibleCount((c) => c + 12)}
-            className="w-full sm:w-auto min-h-[42px] px-7 py-2 text-xs font-semibold text-[#1F1B18] bg-white border border-[#D7CEC0] hover:border-[#1F1B18] rounded-full transition-colors cursor-pointer"
+            className="w-full sm:w-auto min-h-[42px] px-7 py-2 text-xs font-bold text-[#0D0D0D] bg-white border-2 border-[#0D0D0D] hover:bg-[#0D0D0D] hover:text-white zine-shadow-md zine-press transition-colors cursor-pointer"
           >
             Xem thêm ({enrichedAndFiltered.length - visibleCount} sản phẩm)
           </button>

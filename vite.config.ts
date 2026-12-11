@@ -21,18 +21,30 @@ function copyMediaPipeWasmPlugin(): Plugin {
         process.cwd(),
         "node_modules/@mediapipe/tasks-vision/wasm"
       );
-      if (!fs.existsSync(srcDir)) return;
-      const destDir = path.resolve(process.cwd(), outDir, "mediapipe/wasm");
-      fs.mkdirSync(destDir, { recursive: true });
-      for (const entry of fs.readdirSync(srcDir)) {
-        if (!entry.endsWith(".wasm") && !entry.endsWith(".js")) continue;
-        fs.copyFileSync(path.join(srcDir, entry), path.join(destDir, entry));
+      if (fs.existsSync(srcDir)) {
+        const destDir = path.resolve(process.cwd(), outDir, "mediapipe/wasm");
+        fs.mkdirSync(destDir, { recursive: true });
+        for (const entry of fs.readdirSync(srcDir)) {
+          if (!entry.endsWith(".wasm") && !entry.endsWith(".js")) continue;
+          fs.copyFileSync(path.join(srcDir, entry), path.join(destDir, entry));
+        }
       }
+
+      // Never publish private AI Studio session screenshots/uploads into static dist/
+      const privateUploadsDir = path.resolve(process.cwd(), outDir, "assets/aistudio");
+      if (fs.existsSync(privateUploadsDir)) {
+        fs.rmSync(privateUploadsDir, { recursive: true, force: true });
+      }
+
+      // Disable Jekyll processing on GitHub Pages
+      fs.writeFileSync(path.resolve(process.cwd(), outDir, ".nojekyll"), "");
     },
   };
 }
 
-const basePath = process.env.BASE_PATH || "/";
+const rawBasePath = (process.env.BASE_PATH || "/").trim() || "/";
+const withLeadingSlash = rawBasePath.startsWith("/") ? rawBasePath : `/${rawBasePath}`;
+const basePath = withLeadingSlash.endsWith("/") ? withLeadingSlash : `${withLeadingSlash}/`;
 
 export default defineConfig({
   // GitHub Pages serves the site from /<repo>/; the Pages workflow sets BASE_PATH to match.
@@ -50,8 +62,8 @@ export default defineConfig({
         short_name: "Beauty AI",
         description:
           "Phân tích tông da CIELAB trên trình duyệt, thử màu son Kubelka–Munk và chọn mỹ phẩm hợp da.",
-        theme_color: "#ffffff",
-        background_color: "#ffffff",
+        theme_color: "#F5F4F0",
+        background_color: "#F5F4F0",
         display: "standalone",
         start_url: basePath,
         scope: basePath,

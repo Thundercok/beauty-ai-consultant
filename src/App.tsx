@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowLeftRight, Camera, Heart, ShoppingBag, SlidersHorizontal, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowLeftRight, Camera, Heart, ScanFace, ShoppingBag, SlidersHorizontal } from "lucide-react";
 import selfieCafeWarmUrl from "./assets/images/selfie_cafe_warm_1795755930772.jpg";
 import selfieOfficeCoolUrl from "./assets/images/selfie_office_cool_1795755934169.jpg";
 import selfieTanOutdoorUrl from "./assets/images/selfie_tan_outdoor_1795755933086.jpg";
@@ -15,6 +15,7 @@ import { CatalogMatcher } from "./components/CatalogMatcher";
 import { DevConsoleOverlay } from "./components/DevConsoleOverlay";
 import { DupeFinderView } from "./components/DupeFinderView";
 import { ExpertSettingsDrawer } from "./components/ExpertSettingsDrawer";
+import type { FaceScanPhase } from "./components/FaceScanStage";
 import { GettingStartedEmptyState } from "./components/GettingStartedEmptyState";
 import { OfflineIndicator } from "./components/OfflineIndicator";
 import { PhotoPickerSheet, type DemoPortraitPreset } from "./components/PhotoPickerSheet";
@@ -100,25 +101,28 @@ interface LoadedImageBuffer {
   rgba: Uint8ClampedArray;
   width: number;
   height: number;
+  naturalWidth: number;
+  naturalHeight: number;
+  originalSrc?: string;
   sourceLabel: string;
 }
 
 const DEMO_PORTRAIT_PRESETS: DemoPortraitPreset[] = [
   {
     id: "cafe_warm",
-    label: "Ánh đèn ấm",
+    label: "Đèn ấm",
     subtitle: "Da sáng ấm · Tự nhiên",
     url: selfieCafeWarmUrl,
   },
   {
     id: "office_cool",
-    label: "Đèn văn phòng",
+    label: "Văn phòng",
     subtitle: "Da sáng lạnh · Thanh lịch",
     url: selfieOfficeCoolUrl,
   },
   {
     id: "daylight_tan",
-    label: "Nắng ban công",
+    label: "Ban công",
     subtitle: "Da mật ong · Khỏe khoắn",
     url: selfieTanOutdoorUrl,
   },
@@ -152,11 +156,14 @@ function loadSavedProductIds(): Set<number> {
 function imageElementToBuffer(
   img: HTMLImageElement,
   sourceLabel: string,
-  maxWidth = 420
+  maxWidth = 512,
+  originalSrc?: string
 ): LoadedImageBuffer {
-  const scale = img.naturalWidth > maxWidth ? maxWidth / img.naturalWidth : 1;
-  const width = Math.max(64, Math.round(img.naturalWidth * scale));
-  const height = Math.max(64, Math.round(img.naturalHeight * scale));
+  const naturalWidth = img.naturalWidth || img.width || 64;
+  const naturalHeight = img.naturalHeight || img.height || 64;
+  const scale = naturalWidth > maxWidth ? maxWidth / naturalWidth : 1;
+  const width = Math.max(64, Math.round(naturalWidth * scale));
+  const height = Math.max(64, Math.round(naturalHeight * scale));
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
@@ -172,6 +179,9 @@ function imageElementToBuffer(
     rgba: new Uint8ClampedArray(imgData.data),
     width,
     height,
+    naturalWidth,
+    naturalHeight,
+    originalSrc,
     sourceLabel,
   };
 }
@@ -184,6 +194,9 @@ export default function App() {
   const visitedVerdictTokenRef = useRef<number>(0);
   const completedJourneyTokenRef = useRef<number>(0);
   const progressTimersRef = useRef<number[]>([]);
+  const scanTimersRef = useRef<number[]>([]);
+  const skipScanRequestedRef = useRef(false);
+  const uploadedObjectUrlRef = useRef<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const toastSeqRef = useRef(0);
 
@@ -191,7 +204,9 @@ export default function App() {
   const [catalogError, setCatalogError] = useState<string | null>(null);
 
   const [imageBuffer, setImageBuffer] = useState<LoadedImageBuffer | null>(null);
+  const [pendingPreviewSrc, setPendingPreviewSrc] = useState<string | null>(null);
   const [isDecodingImage, setIsDecodingImage] = useState(false);
+  const [scanPhase, setScanPhase] = useState<FaceScanPhase | null>(null);
   const [imageError, setImageError] = useState<string | null>(null);
   const [faceDetection, setFaceDetection] = useState<FaceDetectionOutcome>("pending");
   const [activeDemoId, setActiveDemoId] = useState<string | null>(null);
@@ -207,7 +222,7 @@ export default function App() {
 
   const [progressValue, setProgressValue] = useState(0);
   const [progressVisible, setProgressVisible] = useState(false);
-  const [processingLabel, setProcessingLabel] = useState("Đang tải ảnh chân dung…");
+  const [processingLabel, setProcessingLabel] = useState("Đang nạp ảnh…");
 
   const [faceBox, setFaceBox] = useState<FaceLandmarksBox>(DEFAULT_FACE_BOX);
   const [showOverlay, setShowOverlay] = useState(false);
@@ -242,6 +257,9 @@ export default function App() {
   const [dupeSourceId, setDupeSourceId] = useState<number | null>(null);
   const [compareBProduct, setCompareBProduct] = useState<MatchedProduct | null>(null);
   const [compareRequestKey, setCompareRequestKey] = useState(0);
+  const [hairTryColorHex, setHairTryColorHex] = useState<string | null>(null);
+  const [hairRequestKey, setHairRequestKey] = useState(0);
+  const [scanStartedAtMs, setScanStartedAtMs] = useState<number | null>(null);
 
   const [quickTryOnProduct, setQuickTryOnProduct] = useState<MatchedProduct | null>(null);
   const [savedIds, setSavedIds] = useState<Set<number>>(() => loadSavedProductIds());
@@ -267,6 +285,18 @@ export default function App() {
     progressTimersRef.current.forEach((id) => window.clearTimeout(id));
     progressTimersRef.current = [];
   }, []);
+
+  const clearScanTimers = useCallback(() => {
+    scanTimersRef.current.forEach((id) => window.clearTimeout(id));
+    scanTimersRef.current = [];
+  }, []);
+
+  const handleSkipScan = useCallback(() => {
+    skipScanRequestedRef.current = true;
+    clearScanTimers();
+    setScanPhase(null);
+    triggerHaptic("soft");
+  }, [clearScanTimers]);
 
   const beginProgress = useCallback(
     (initialStageLabel: string) => {
@@ -300,10 +330,15 @@ export default function App() {
   useEffect(() => {
     return () => {
       clearProgressTimers();
+      clearScanTimers();
+      if (uploadedObjectUrlRef.current) {
+        URL.revokeObjectURL(uploadedObjectUrlRef.current);
+        uploadedObjectUrlRef.current = null;
+      }
       if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
       if (mobilePulseTimerRef.current !== null) window.clearTimeout(mobilePulseTimerRef.current);
     };
-  }, [clearProgressTimers]);
+  }, [clearProgressTimers, clearScanTimers]);
 
   const handleToggleSave = useCallback(
     (id: number) => {
@@ -431,17 +466,22 @@ export default function App() {
   const processLoadedBuffer = useCallback(
     async (buf: LoadedImageBuffer) => {
       const token = ++processTokenRef.current;
+      clearScanTimers();
+      skipScanRequestedRef.current = false;
+      setScanStartedAtMs((prev) => prev ?? performance.now());
       const autoBox = detectInitialFaceBox(buf.rgba, buf.width, buf.height);
       setImageBuffer(buf);
+      setPendingPreviewSrc(null);
       setDetailProduct(null);
       setIsDecodingImage(false);
+      setScanPhase("landmarks");
       setFaceBox(autoBox);
       setNeuralLandmarks(null);
       setEnhancementStats(null);
       setLandmarkStatus("loading");
       setFaceDetection("pending");
       setProgressValue((p) => Math.max(p, 0.45));
-      setProcessingLabel("Đang tinh chỉnh đường nét khuôn mặt…");
+      setProcessingLabel("Đang định vị đường nét khuôn mặt…");
 
       let outcome: FaceDetectionOutcome = "unavailable";
       try {
@@ -452,7 +492,8 @@ export default function App() {
         );
         if (token !== processTokenRef.current) return;
         setEnhancementStats(enhancement);
-        setProcessingLabel("Hoàn tất nhận diện khuôn mặt");
+        setScanPhase("analyzing");
+        setProcessingLabel("Đang phân tích ánh sáng, sắc da và màu tóc…");
         setProgressValue(0.92);
         if (faceCount > 1) {
           outcome = "multiple_faces";
@@ -476,25 +517,41 @@ export default function App() {
         if (token === processTokenRef.current) {
           setFaceDetection(outcome);
           finishProgress();
-          if (outcome === "found") {
-            visitedVerdictTokenRef.current = token;
-            triggerHaptic("step_complete");
-            showToast("Đã phân tích xong ảnh chân dung", "success");
-          } else if (outcome === "multiple_faces") {
-            showToast("Phát hiện nhiều khuôn mặt trong ảnh", "info");
-          } else if (outcome === "not_found") {
-            showToast("Không tìm thấy khuôn mặt rõ ràng", "info");
-          }
+          clearScanTimers();
+          // Reveal result immediately once real MediaPipe + CIELAB pipeline finishes (zero fake delay movie)
+          const tReveal = window.setTimeout(() => {
+            if (token !== processTokenRef.current) return;
+            setScanPhase(null);
+            setScanStartedAtMs(null);
+            if (outcome === "found") {
+              visitedVerdictTokenRef.current = token;
+              triggerHaptic("step_complete");
+              showToast("Phân tích xong — xem kết quả", "success");
+            } else if (outcome === "multiple_faces") {
+              showToast("Có nhiều hơn 1 khuôn mặt trong ảnh", "info");
+            } else if (outcome === "not_found") {
+              showToast("Không thấy rõ khuôn mặt trong ảnh", "info");
+            }
+          }, 40);
+          scanTimersRef.current.push(tReveal);
         }
       }
     },
-    [finishProgress, showToast]
+    [clearScanTimers, finishProgress, showToast]
   );
 
   const handleClearPortrait = useCallback(() => {
     processTokenRef.current += 1;
+    clearScanTimers();
+    skipScanRequestedRef.current = false;
+    if (uploadedObjectUrlRef.current) {
+      URL.revokeObjectURL(uploadedObjectUrlRef.current);
+      uploadedObjectUrlRef.current = null;
+    }
     setImageBuffer(null);
+    setPendingPreviewSrc(null);
     setIsDecodingImage(false);
+    setScanPhase(null);
     setImageError(null);
     setFaceDetection("pending");
     setActiveDemoId(null);
@@ -507,8 +564,8 @@ export default function App() {
     setTryOnEyeshadowId(null);
     setActiveStep("photo");
     finishProgress();
-    showToast("Đã sẵn sàng chọn ảnh mới", "info");
-  }, [finishProgress, showToast]);
+    showToast("Sẵn sàng chọn ảnh khác", "info");
+  }, [clearScanTimers, finishProgress, showToast]);
 
   const handleResetFaceBox = useCallback(() => {
     if (!imageBuffer) {
@@ -523,16 +580,31 @@ export default function App() {
     (preset: DemoPortraitPreset) => {
       setImageError(null);
       setActiveDemoId(preset.id);
+      setPendingPreviewSrc(preset.url);
       setIsDecodingImage(true);
+      setScanStartedAtMs(performance.now());
+      setScanPhase("decoding");
       setLandmarkStatus("loading");
-      beginProgress("Đang mở bảng màu mẫu…");
+      beginProgress("Đang mở ảnh mẫu…");
+      if (!quickTryOnProduct && activeStep === "photo") {
+        setActiveStep("verdict");
+      }
 
       const loadFromUrl = (url: string, label: string, fallbackUrl?: string) => {
         const img = new Image();
         img.crossOrigin = "anonymous";
         img.onload = () => {
           try {
-            const rawBuf = imageElementToBuffer(img, label);
+            if (uploadedObjectUrlRef.current) {
+              URL.revokeObjectURL(uploadedObjectUrlRef.current);
+              uploadedObjectUrlRef.current = null;
+            }
+            const rawBuf = imageElementToBuffer(
+              img,
+              label,
+              512,
+              preset.simulatedCctK === undefined ? url : undefined
+            );
             const buf: LoadedImageBuffer =
               preset.simulatedCctK !== undefined
                 ? {
@@ -551,6 +623,7 @@ export default function App() {
           } catch (err) {
             setImageError(err instanceof Error ? err.message : "Không đọc được ảnh mẫu.");
             setIsDecodingImage(false);
+            setScanPhase(null);
             setLandmarkStatus("fallback");
             finishProgress();
           }
@@ -561,6 +634,7 @@ export default function App() {
           } else {
             setImageError("Không tải được ảnh mẫu.");
             setIsDecodingImage(false);
+            setScanPhase(null);
             setLandmarkStatus("fallback");
             finishProgress();
           }
@@ -790,15 +864,25 @@ export default function App() {
     setImageError(null);
     setActiveDemoId(null);
     setIsDecodingImage(true);
+    setScanStartedAtMs(performance.now());
+    setScanPhase("decoding");
     setLandmarkStatus("loading");
-    beginProgress("Đang đọc ảnh từ thiết bị…");
+    beginProgress("Đang mở ảnh gốc…");
+    if (!quickTryOnProduct) {
+      setActiveStep("verdict");
+    }
 
+    if (uploadedObjectUrlRef.current) {
+      URL.revokeObjectURL(uploadedObjectUrlRef.current);
+      uploadedObjectUrlRef.current = null;
+    }
     const objectUrl = URL.createObjectURL(file);
+    uploadedObjectUrlRef.current = objectUrl;
+    setPendingPreviewSrc(objectUrl);
     const img = new Image();
     img.onload = () => {
-      URL.revokeObjectURL(objectUrl);
       try {
-        const buf = imageElementToBuffer(img, file.name);
+        const buf = imageElementToBuffer(img, file.name, 512, objectUrl);
         setInspectedLipstick(null);
         setTryOnBlushId(null);
         setTryOnEyeshadowId(null);
@@ -808,16 +892,27 @@ export default function App() {
           setActiveStep("verdict");
         }
       } catch (err) {
+        if (uploadedObjectUrlRef.current === objectUrl) {
+          URL.revokeObjectURL(objectUrl);
+          uploadedObjectUrlRef.current = null;
+        }
+        setPendingPreviewSrc(null);
         setImageError(err instanceof Error ? err.message : "Không xử lý được ảnh tải lên.");
         setIsDecodingImage(false);
+        setScanPhase(null);
         setLandmarkStatus("fallback");
         finishProgress();
       }
     };
     img.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
+      if (uploadedObjectUrlRef.current === objectUrl) {
+        URL.revokeObjectURL(objectUrl);
+        uploadedObjectUrlRef.current = null;
+      }
+      setPendingPreviewSrc(null);
       setImageError("Tệp ảnh không hợp lệ (hãy chọn JPG, PNG hoặc WebP).");
       setIsDecodingImage(false);
+      setScanPhase(null);
       setLandmarkStatus("fallback");
       finishProgress();
     };
@@ -827,11 +922,16 @@ export default function App() {
 
   const handleCapturedCameraFrame = useCallback(
     (frame: CapturedCameraFrame) => {
+      if (uploadedObjectUrlRef.current) {
+        URL.revokeObjectURL(uploadedObjectUrlRef.current);
+        uploadedObjectUrlRef.current = null;
+      }
       setImageError(null);
       setActiveDemoId(null);
       setIsDecodingImage(false);
+      setScanStartedAtMs(performance.now());
       setLandmarkStatus("loading");
-      beginProgress("Đang phân tích ảnh selfie…");
+      beginProgress("Đang định vị đường nét khuôn mặt…");
       setInspectedLipstick(null);
       setTryOnBlushId(null);
       setTryOnEyeshadowId(null);
@@ -839,7 +939,11 @@ export default function App() {
       if (!quickTryOnProduct) {
         setActiveStep("verdict");
       }
-      void processLoadedBuffer(frame);
+      void processLoadedBuffer({
+        ...frame,
+        naturalWidth: frame.width,
+        naturalHeight: frame.height,
+      });
     },
     [beginProgress, processLoadedBuffer, quickTryOnProduct]
   );
@@ -1167,7 +1271,7 @@ export default function App() {
     icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
   }> = [
     { id: "photo", num: "01", label: "Ảnh", mobileLabel: "Ảnh", icon: Camera },
-    { id: "verdict", num: "02", label: "Kết quả", mobileLabel: "Kết quả", icon: Sparkles },
+    { id: "verdict", num: "02", label: "Kết quả", mobileLabel: "Kết quả", icon: ScanFace },
     { id: "studio", num: "03", label: "Thử & Mua", mobileLabel: "Thử & Mua", icon: ShoppingBag },
   ];
 
@@ -1184,18 +1288,19 @@ export default function App() {
   }, [report]);
 
   const lazyTabFallback = (
-    <div className="py-16 text-center text-xs text-[#746A61]" role="status">
-      Đang tải studio…
+    <div className="py-16 text-center text-xs font-mono text-[#52524E]" role="status">
+      Đang mở studio…
     </div>
   );
 
-  const isLockedSingleScreen = activeStep === "verdict" && Boolean(report) && !isProcessingPortrait;
+  const isLockedSingleScreen =
+    activeStep === "verdict" && (Boolean(report) || isProcessingPortrait || scanPhase !== null);
 
   return (
     <div
       className={`${
         isLockedSingleScreen ? "h-[100dvh] overflow-hidden" : "min-h-[100dvh] overflow-x-clip"
-      } flex flex-col bg-[#FAF7F2] text-[#1F1B18]`}
+      } flex flex-col bg-[#F5F4F0] text-[#0D0D0D]`}
     >
       <TopProgressBar
         progress={progressValue}
@@ -1224,22 +1329,22 @@ export default function App() {
         className="hidden"
       />
 
-      {/* 3-Zone Editorial Top Bar Contract (48px mobile / 56px desktop) */}
-      <header className="sticky top-0 z-30 bg-[#FAF7F2]/94 backdrop-blur-md border-b border-[#E6DFD3]">
+      {/* 3-Zone Editorial Print Top Bar (48px mobile / 56px desktop) */}
+      <header className="sticky top-0 z-30 bg-[#F5F4F0] border-b border-[#0D0D0D]">
         <div className="max-w-[1220px] mx-auto px-3.5 sm:px-6 h-[48px] md:h-[56px] flex items-center justify-between gap-4">
-          {/* Zone 1: Editorial Serif Wordmark */}
+          {/* Zone 1: Clean Single-Element Editorial Wordmark */}
           <button
             type="button"
             onClick={() => switchStep(report ? "verdict" : "photo")}
-            className="font-display text-[19px] sm:text-[21px] font-semibold tracking-[-0.02em] text-[#1F1B18] whitespace-nowrap shrink-0 cursor-pointer"
+            className="font-display text-[20px] sm:text-[22px] font-bold tracking-[-0.03em] text-[#0D0D0D] whitespace-nowrap shrink-0 cursor-pointer"
           >
             Beauty AI
           </button>
 
-          {/* Zone 2: Clean Guided 3-Step Editorial Rail */}
+          {/* Zone 2: Sharp Ink-Ruled 3-Step Editorial Rail */}
           <nav
             aria-label="Hành trình 3 bước"
-            className="hidden md:flex items-center gap-8 text-[13px] h-full"
+            className="hidden md:flex items-center gap-7 text-[12px] h-full"
           >
             {guidedNavSteps.map((step) => {
               const isActive =
@@ -1253,33 +1358,35 @@ export default function App() {
                   onClick={() => switchStep(step.id)}
                   className={`h-full inline-flex items-center gap-2 border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     isActive
-                      ? "border-[#A64B3E] text-[#1F1B18] font-semibold"
-                      : "border-transparent text-[#746A61] hover:text-[#1F1B18] font-medium"
+                      ? "border-[#E11D2E] text-[#0D0D0D] font-semibold"
+                      : "border-transparent text-[#52524E] hover:text-[#0D0D0D] font-medium"
                   }`}
                 >
                   <span
-                    className={`text-[11px] tabular-nums ${
-                      isActive ? "text-[#A64B3E] font-semibold" : "text-[#A3988C]"
+                    className={`font-mono text-[11px] tabular-nums ${
+                      isActive ? "text-[#E11D2E] font-semibold" : "text-[#8A8882]"
                     }`}
                   >
                     {step.num}
                   </span>
-                  <span>{step.label}</span>
+                  <span className="uppercase tracking-[0.06em]">{step.label}</span>
                 </button>
               );
             })}
           </nav>
 
-          {/* Zone 3: Single Calm Saved Drawer Action */}
+          {/* Zone 3: Flat Saved Drawer Button */}
           <button
             type="button"
             data-testid="open-saved-drawer-btn"
             onClick={() => setSavedDrawerOpen(true)}
-            className="inline-flex items-center justify-center gap-1.5 min-h-[34px] px-3 py-1 rounded-full border border-[#E6DFD3] bg-white hover:border-[#1F1B18] text-xs font-semibold text-[#1F1B18] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[32px] px-3 py-1 border border-[#0D0D0D]/35 hover:border-[#0D0D0D] bg-white hover:bg-[#0D0D0D] hover:text-white text-xs font-semibold text-[#0D0D0D] transition-colors whitespace-nowrap shrink-0 cursor-pointer group"
           >
             <Heart
               className={`w-3.5 h-3.5 ${
-                savedTotalCount > 0 ? "fill-[#A64B3E] text-[#A64B3E]" : "text-[#746A61]"
+                savedTotalCount > 0
+                  ? "fill-[#E11D2E] text-[#E11D2E]"
+                  : "text-[#0D0D0D] group-hover:text-white"
               }`}
             />
             <span>Đã lưu{savedTotalCount > 0 ? ` (${savedTotalCount})` : ""}</span>
@@ -1287,17 +1394,17 @@ export default function App() {
         </div>
       </header>
 
-      {/* Main Guided Content (Zero-Scroll Viewport Budget) */}
+      {/* Main Guided Content */}
       <main
         key={activeStep}
         className={`flex-1 min-h-0 max-w-[1220px] w-full mx-auto px-3 sm:px-6 ${
           isLockedSingleScreen
-            ? "pt-2 pb-[62px] md:py-3 flex flex-col overflow-hidden"
-            : "pt-3 pb-[66px] md:py-4 flex flex-col justify-start md:justify-center"
+            ? "pt-2 pb-[64px] md:py-3.5 flex flex-col overflow-hidden"
+            : "pt-3.5 pb-[76px] md:py-5 flex flex-col justify-start md:justify-center"
         } animate-view-enter`}
       >
         {(imageError || catalogError) && (
-          <div className="mb-5 bg-[#FCEEEB] border border-[#E7BEB6] text-[#8D3D32] px-4 py-3 rounded-2xl text-xs">
+          <div className="mb-3 bg-[#FFF1F2] border border-[#E11D2E] text-[#0D0D0D] px-3.5 py-2.5 text-xs font-medium">
             {imageError || catalogError}
           </div>
         )}
@@ -1307,8 +1414,8 @@ export default function App() {
             role={analysisValidity.status === "reject" ? "alert" : "status"}
             className={
               analysisValidity.status === "reject"
-                ? "mb-5 bg-[#FCEEEB] border border-[#E7BEB6] text-[#8D3D32] px-4 py-3 rounded-2xl text-xs"
-                : "mb-5 bg-[#FBF4E4] border border-[#E8D5A8] text-[#7A5618] px-4 py-3 rounded-2xl text-xs"
+                ? "mb-3 bg-[#FFF1F2] border border-[#E11D2E] text-[#0D0D0D] px-3.5 py-2.5 text-xs font-medium"
+                : "mb-3 bg-[#FEFCE8] border border-[#0D0D0D]/30 text-[#0D0D0D] px-3.5 py-2.5 text-xs font-medium"
             }
           >
             {analysisValidity.message}
@@ -1336,9 +1443,9 @@ export default function App() {
           />
         )}
 
-        {/* STEP 2 · VERDICT & PERSONAL STYLE GUIDE */}
+        {/* STEP 2 · VERDICT & LIVE OPTICAL SCAN */}
         {activeStep === "verdict" &&
-          (!report && !isProcessingPortrait ? (
+          (!report && !isProcessingPortrait && scanPhase === null ? (
             <GettingStartedEmptyState
               tab="verdict"
               demoPresets={DEMO_PORTRAIT_PRESETS}
@@ -1357,6 +1464,11 @@ export default function App() {
           ) : (
             <ToneHomeView
               report={report}
+              previewImage={imageBuffer}
+              pendingPreviewSrc={pendingPreviewSrc}
+              scanPhase={scanPhase}
+              scanStartedAtMs={scanStartedAtMs}
+              onSkipScan={handleSkipScan}
               isProcessing={isProcessingPortrait}
               processingLabel={processingLabel}
               skinSwatchHex={skinSwatchHex}
@@ -1373,6 +1485,12 @@ export default function App() {
               onInspectProduct={setDetailProduct}
               onOpenPhotoPicker={() => setPhotoSheetOpen(true)}
               onTryLipstick={handleOpenProductInStudio}
+              onTryHairstyle={(colorHex) => {
+                setHairTryColorHex(colorHex ?? null);
+                setHairRequestKey((k) => k + 1);
+                setStudioMode("mirror");
+                switchStep("studio");
+              }}
               onQuickTryOn={setQuickTryOnProduct}
               onApplyHarmonyPalette={handleApplyHarmonyPalette}
               onOpenDupes={handleFindDupeForProduct}
@@ -1384,16 +1502,16 @@ export default function App() {
         {/* STEP 3 · FULL-FACE TRY-ON, AFFORDABLE DUPE FINDER & EDITORIAL CATALOG */}
         {activeStep === "studio" && (
           <div className="space-y-3 w-full">
-            {/* Compact 3-Mode Sub-Switcher inside Step 3 */}
-            <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#E6DFD3]">
+            {/* Clean 3-Mode Sub-Switcher inside Step 3 */}
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#0D0D0D]/20">
               <div
                 role="tablist"
                 aria-label="Không gian thử và chọn mỹ phẩm"
-                className="grid grid-cols-3 sm:inline-flex items-center gap-1 p-1 bg-[#F3EEE6] rounded-full w-full sm:w-auto"
+                className="grid grid-cols-3 sm:inline-flex items-stretch border border-[#0D0D0D]/30 bg-white w-full sm:w-auto divide-x divide-[#0D0D0D]/20"
               >
                 {(
                   [
-                    { id: "mirror" as const, label: "Thử đồ", icon: Sparkles },
+                    { id: "mirror" as const, label: "Thử đồ", icon: ScanFace },
                     { id: "dupes" as const, label: "Tìm dupe", icon: ArrowLeftRight },
                     { id: "catalog" as const, label: "Kho màu", icon: ShoppingBag },
                   ] as const
@@ -1408,13 +1526,17 @@ export default function App() {
                       data-testid={`studio-subtab-${mode.id}`}
                       aria-selected={active}
                       onClick={() => setStudioMode(mode.id)}
-                      className={`min-h-[34px] px-3 sm:px-4 py-1 rounded-full text-xs font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
+                      className={`min-h-[36px] px-3 sm:px-4 py-1 text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
                         active
-                          ? "bg-white text-[#1F1B18] font-semibold shadow-2xs"
-                          : "text-[#746A61] hover:text-[#1F1B18]"
+                          ? "bg-[#0D0D0D] text-white font-bold"
+                          : "bg-white text-[#52524E] hover:bg-[#ECEAE4] hover:text-[#0D0D0D] font-semibold"
                       }`}
                     >
-                      <Icon className="hidden sm:inline-block w-3.5 h-3.5 text-[#A64B3E]" />
+                      <Icon
+                        className={`hidden sm:inline-block w-3.5 h-3.5 ${
+                          active ? "text-[#E11D2E]" : "text-[#52524E]"
+                        }`}
+                      />
                       <span>{mode.label}</span>
                     </button>
                   );
@@ -1425,9 +1547,9 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setPhotoSheetOpen(true)}
-                  className="hidden sm:inline-flex min-h-[34px] px-3.5 py-1 rounded-full border border-[#D7CEC0] bg-white hover:border-[#1F1B18] text-xs font-semibold text-[#1F1B18] items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="hidden sm:inline-flex min-h-[36px] px-3.5 py-1 border-2 border-[#0D0D0D] bg-white hover:bg-[#0D0D0D] hover:text-white text-xs font-bold text-[#0D0D0D] zine-shadow-sm zine-press items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                 >
-                  <Camera className="w-3.5 h-3.5 text-[#A64B3E]" />
+                  <Camera className="w-3.5 h-3.5 text-[#E11D2E]" />
                   <span>Thêm ảnh</span>
                 </button>
               )}
@@ -1466,6 +1588,8 @@ export default function App() {
                     onSelectEyeshadowId={setTryOnEyeshadowId}
                     initialCompareBProduct={compareBProduct}
                     compareRequestKey={compareRequestKey}
+                    initialHairColorHex={hairTryColorHex}
+                    hairRequestKey={hairRequestKey}
                     savedIds={savedIds}
                     onToggleSave={handleToggleSave}
                     onOpenDupes={handleFindDupeForProduct}
@@ -1519,7 +1643,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => switchStep("verdict")}
-              className="min-h-[38px] px-4 py-1.5 rounded-full border border-[#E6DFD3] bg-white hover:border-[#1F1B18] text-xs font-semibold text-[#1F1B18] inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[38px] px-4 py-1.5 border-2 border-[#0D0D0D] bg-white hover:bg-[#0D0D0D] hover:text-white text-xs font-bold text-[#0D0D0D] zine-shadow-sm zine-press inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Quay lại Kết quả</span>
@@ -1569,15 +1693,15 @@ export default function App() {
         )}
       </main>
 
-      {/* Slim Quiet Desktop Footer */}
-      <footer className="hidden md:block border-t border-[#E6DFD3]/70 bg-[#FAF7F2]">
-        <div className="max-w-[1220px] mx-auto px-6 py-2 flex items-center justify-between text-[11px] text-[#746A61]">
-          <span>Beauty AI · Riêng tư 100% trên thiết bị</span>
+      {/* Slim Ink-Ruled Desktop Footer */}
+      <footer className="hidden md:block border-t border-[#0D0D0D]/20 bg-[#F5F4F0]">
+        <div className="max-w-[1220px] mx-auto px-6 py-2 flex items-center justify-between text-[11px] font-mono text-[#52524E]">
+          <span>BEAUTY AI · XỬ LÝ 100% TRÊN MÁY</span>
           <button
             type="button"
             data-testid="open-expert-settings-from-footer"
             onClick={() => setExpertSettingsOpen(true)}
-            className="inline-flex items-center gap-1.5 hover:text-[#1F1B18] cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-[#0D0D0D] hover:text-[#C81D2E] font-medium cursor-pointer transition-colors"
           >
             <SlidersHorizontal className="w-3 h-3" />
             <span>Cài đặt chuyên gia</span>
@@ -1585,11 +1709,11 @@ export default function App() {
         </div>
       </footer>
 
-      {/* Mobile Fixed 3-Step Thumb Bar (56px, <=15% sticky budget with 52px header) */}
+      {/* Mobile Fixed 3-Step Thumb Bar (56px, <=15% sticky budget with 48px header) */}
       <nav
         data-testid="mobile-bottom-nav"
         aria-label="Điều hướng 3 bước trên di động"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-14 pb-safe bg-[#FAF7F2]/96 backdrop-blur-md border-t border-[#E6DFD3] grid grid-cols-3 items-center"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-14 pb-safe bg-[#F5F4F0] border-t border-[#0D0D0D] grid grid-cols-3 items-center divide-x divide-[#0D0D0D]/15"
       >
         {guidedNavSteps.map(({ id, mobileLabel, icon: Icon }) => {
           const isActive =
@@ -1602,21 +1726,23 @@ export default function App() {
               data-testid={`mobile-step-${id}`}
               onClick={() => handleMobileStepPress(id)}
               aria-current={isActive ? "page" : undefined}
-              className={`relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium whitespace-nowrap select-none touch-manipulation transition-all duration-150 active:scale-95 cursor-pointer ${
-                isActive ? "text-[#1F1B18] font-semibold" : "text-[#746A61] hover:text-[#1F1B18]"
+              className={`relative min-h-[44px] h-full flex flex-col items-center justify-center gap-0.5 text-[11px] whitespace-nowrap select-none touch-manipulation transition-colors cursor-pointer ${
+                isActive
+                  ? "bg-white text-[#0D0D0D] font-semibold"
+                  : "text-[#52524E] hover:text-[#0D0D0D] font-medium"
               }`}
             >
               <span
                 aria-hidden="true"
-                className={`absolute top-0 left-1/2 -translate-x-1/2 h-[2px] bg-[#A64B3E] transition-all duration-200 ease-out ${
-                  isActive ? "w-8 opacity-100" : "w-0 opacity-0"
+                className={`absolute top-0 left-0 right-0 h-[2px] bg-[#E11D2E] transition-opacity duration-150 ${
+                  isActive ? "opacity-100" : "opacity-0"
                 }`}
               />
               <Icon
-                className={`w-[19px] h-[19px] transition-transform duration-150 ease-out ${
+                className={`w-[18px] h-[18px] transition-transform duration-150 ease-out ${
                   isPulsing ? "scale-110" : "scale-100"
-                } ${isActive ? "text-[#A64B3E]" : ""}`}
-                strokeWidth={isActive ? 2.1 : 1.65}
+                } ${isActive ? "text-[#E11D2E]" : ""}`}
+                strokeWidth={isActive ? 2 : 1.65}
               />
               <span>{mobileLabel}</span>
             </button>

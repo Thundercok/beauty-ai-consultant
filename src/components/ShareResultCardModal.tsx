@@ -148,49 +148,51 @@ export const ShareResultCardModal: React.FC<ShareResultCardModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Tạo thẻ kết quả để chia sẻ"
-      className="fixed inset-0 z-50 bg-[#1F1B18]/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-50 bg-[#0D0D0D]/65 flex items-end sm:items-center justify-center p-0 sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-[#FAF7F2] w-full sm:max-w-[820px] max-h-[94dvh] rounded-t-3xl sm:rounded-3xl border border-[#E6DFD3] shadow-2xl overflow-hidden flex flex-col">
+      <div className="bg-[#F5F4F0] w-full sm:max-w-[820px] max-h-[94dvh] border-2 border-[#0D0D0D] zine-shadow-lg overflow-hidden flex flex-col animate-view-enter">
         {/* Header */}
-        <div className="px-5 py-4 bg-white border-b border-[#E6DFD3] flex items-center justify-between gap-3 shrink-0">
+        <div className="px-5 py-4 bg-white border-b-2 border-[#0D0D0D] flex items-center justify-between gap-3 shrink-0">
           <div>
-            <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#A64B3E]">
-              Thẻ bảng màu tạp chí
+            <div className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#E11D2E]">
+              POSTER BẢNG MÀU / ZINE
             </div>
-            <h2 className="font-display text-lg sm:text-xl font-semibold text-[#1F1B18]">
-              Chia sẻ kết quả với bạn bè
+            <h2 className="font-display text-lg sm:text-xl font-bold text-[#0D0D0D]">
+              Xuất thẻ kết quả
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Đóng thẻ chia sẻ"
-            className="w-10 h-10 rounded-full hover:bg-[#F3EEE6] flex items-center justify-center text-[#1F1B18] cursor-pointer"
+            className="w-9 h-9 border-2 border-[#0D0D0D] hover:bg-[#0D0D0D] hover:text-white flex items-center justify-center text-[#0D0D0D] zine-shadow-sm transition-colors cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-5 grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
           {/* Live High-Res Canvas Preview */}
-          <div className="md:col-span-6 flex items-center justify-center bg-[#F3EEE6] rounded-2xl border border-[#E6DFD3] p-4">
+          <div className="md:col-span-6 flex items-center justify-center bg-[#ECEAE4] border-2 border-[#0D0D0D] zine-shadow-md p-4">
             <canvas
               ref={canvasRef}
               data-testid="share-card-canvas"
-              className="w-auto max-w-full max-h-[46vh] md:max-h-[56vh] rounded-xl shadow-md border border-[#E6DFD3]"
+              className="w-auto max-w-full max-h-[46vh] md:max-h-[56vh] border-2 border-[#0D0D0D] shadow-[6px_6px_0_#0D0D0D]"
             />
           </div>
 
           {/* Controls */}
           <div className="md:col-span-6 space-y-4">
-            <div className="bg-white rounded-2xl border border-[#E6DFD3] p-4 space-y-4">
+            <div className="bg-white border-2 border-[#0D0D0D] zine-shadow-md p-4 space-y-4">
               <div className="space-y-2">
-                <div className="text-xs font-semibold text-[#1F1B18]">Khổ ảnh chia sẻ</div>
-                <div className="grid grid-cols-2 gap-1.5 p-1 bg-[#F3EEE6] rounded-xl">
+                <div className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[#0D0D0D]">
+                  01 / Khổ ảnh
+                </div>
+                <div className="grid grid-cols-2 border-2 border-[#0D0D0D] divide-x-2 divide-[#0D0D0D] bg-white">
                   {(["story_9_16", "post_4_5"] as const).map((id) => {
                     const active = aspect === id;
                     return (
@@ -200,10 +202,10 @@ export const ShareResultCardModal: React.FC<ShareResultCardModalProps> = ({
                         data-testid={`share-aspect-${id}`}
                         aria-pressed={active}
                         onClick={() => setAspect(id)}
-                        className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                        className={`min-h-[40px] px-3 py-1.5 text-xs transition-colors cursor-pointer ${
                           active
-                            ? "bg-white text-[#1F1B18] font-semibold shadow-2xs"
-                            : "text-[#746A61] hover:text-[#1F1B18]"
+                            ? "bg-[#0D0D0D] text-white font-bold"
+                            : "bg-white text-[#52524E] hover:text-[#0D0D0D] font-medium"
                         }`}
                       >
                         {SHARE_CARD_DIMENSIONS[id].labelVi}
@@ -213,47 +215,49 @@ export const ShareResultCardModal: React.FC<ShareResultCardModalProps> = ({
                 </div>
               </div>
 
-              <div className="space-y-2 pt-2 border-t border-[#EFE9DF]">
-                <div className="text-xs font-semibold text-[#1F1B18]">Quyền riêng tư</div>
-                <div className="grid grid-cols-2 gap-1.5 p-1 bg-[#F3EEE6] rounded-xl">
+              <div className="space-y-2 pt-3 border-t-2 border-[#0D0D0D]">
+                <div className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[#0D0D0D]">
+                  02 / Ảnh mặt
+                </div>
+                <div className="grid grid-cols-2 border-2 border-[#0D0D0D] divide-x-2 divide-[#0D0D0D] bg-white">
                   <button
                     type="button"
                     data-testid="share-mode-with-portrait"
                     aria-pressed={includePortrait}
                     onClick={() => setIncludePortrait(true)}
-                    className={`min-h-[40px] px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                    className={`min-h-[40px] px-2.5 py-1.5 text-xs transition-colors cursor-pointer ${
                       includePortrait
-                        ? "bg-white text-[#1F1B18] font-semibold shadow-2xs"
-                        : "text-[#746A61] hover:text-[#1F1B18]"
+                        ? "bg-[#0D0D0D] text-white font-bold"
+                        : "bg-white text-[#52524E] hover:text-[#0D0D0D] font-medium"
                     }`}
                   >
-                    Kèm ảnh chân dung
+                    Kèm ảnh mặt
                   </button>
                   <button
                     type="button"
                     data-testid="share-mode-palette-only"
                     aria-pressed={!includePortrait}
                     onClick={() => setIncludePortrait(false)}
-                    className={`min-h-[40px] px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                    className={`min-h-[40px] px-2.5 py-1.5 text-xs transition-colors cursor-pointer ${
                       !includePortrait
-                        ? "bg-white text-[#1F1B18] font-semibold shadow-2xs"
-                        : "text-[#746A61] hover:text-[#1F1B18]"
+                        ? "bg-[#0D0D0D] text-white font-bold"
+                        : "bg-white text-[#52524E] hover:text-[#0D0D0D] font-medium"
                     }`}
                   >
                     Chỉ bảng màu
                   </button>
                 </div>
-                <p className="text-[11px] text-[#746A61] leading-relaxed">
-                  Chọn &ldquo;Chỉ bảng màu&rdquo; nếu bạn muốn gửi bạn bè hoặc thợ làm tóc mà không lộ khuôn mặt.
+                <p className="text-[11px] text-[#52524E] leading-relaxed">
+                  Chọn &ldquo;Chỉ bảng màu&rdquo; nếu muốn gửi thợ tóc hoặc bạn bè mà không hiện mặt.
                 </p>
               </div>
 
               {includePortrait && activeVirtualMakeup && (
-                <div className="pt-2 border-t border-[#EFE9DF] flex items-center justify-between gap-3">
+                <div className="pt-3 border-t-2 border-[#0D0D0D]/15 flex items-center justify-between gap-3">
                   <div>
-                    <div className="text-xs font-semibold text-[#1F1B18]">Kèm lớp makeup đang thử</div>
+                    <div className="text-xs font-bold text-[#0D0D0D]">Kèm lớp makeup đang thử</div>
                     {activeLookNote && (
-                      <div className="text-[11px] text-[#746A61] truncate max-w-[220px]">
+                      <div className="text-[11px] text-[#52524E] truncate max-w-[220px]">
                         {activeLookNote}
                       </div>
                     )}
@@ -263,12 +267,12 @@ export const ShareResultCardModal: React.FC<ShareResultCardModalProps> = ({
                     role="switch"
                     aria-checked={includeMakeup}
                     onClick={() => setIncludeMakeup((v) => !v)}
-                    className={`w-11 h-6 rounded-full transition-colors p-0.5 cursor-pointer shrink-0 ${
-                      includeMakeup ? "bg-[#A64B3E]" : "bg-[#D9D0C3]"
+                    className={`w-11 h-6 border-2 border-[#0D0D0D] transition-colors p-0.5 cursor-pointer shrink-0 ${
+                      includeMakeup ? "bg-[#E11D2E]" : "bg-[#ECEAE4]"
                     }`}
                   >
                     <span
-                      className={`block w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${
+                      className={`block w-4 h-4 bg-white border border-[#0D0D0D] transition-transform ${
                         includeMakeup ? "translate-x-5" : "translate-x-0"
                       }`}
                     />
@@ -276,13 +280,13 @@ export const ShareResultCardModal: React.FC<ShareResultCardModalProps> = ({
                 </div>
               )}
               {roastTeaser && fixTeaser && (
-                <div className="pt-2 border-t border-[#EFE9DF] flex items-center justify-between gap-3">
+                <div className="pt-3 border-t-2 border-[#0D0D0D]/15 flex items-center justify-between gap-3">
                   <div>
-                    <div className="text-xs font-semibold text-[#1F1B18]">
-                      Thêm ghi chú ngắn lên thẻ
+                    <div className="text-xs font-bold text-[#0D0D0D]">
+                      In ghi chú nói thẳng lên poster
                     </div>
-                    <div className="text-[11px] text-[#746A61]">
-                      Hiển thị tóm tắt lưu ý và gợi ý điều chỉnh trên ảnh kết quả.
+                    <div className="text-[11px] text-[#52524E]">
+                      Hiện tóm tắt điểm cần sửa → cách chỉnh trên thẻ.
                     </div>
                   </div>
                   <button
@@ -291,12 +295,12 @@ export const ShareResultCardModal: React.FC<ShareResultCardModalProps> = ({
                     data-testid="share-toggle-roast-recap"
                     aria-checked={includeRoastRecap}
                     onClick={() => setIncludeRoastRecap((v) => !v)}
-                    className={`w-11 h-6 rounded-full transition-colors p-0.5 cursor-pointer shrink-0 ${
-                      includeRoastRecap ? "bg-[#A64B3E]" : "bg-[#D9D0C3]"
+                    className={`w-11 h-6 border-2 border-[#0D0D0D] transition-colors p-0.5 cursor-pointer shrink-0 ${
+                      includeRoastRecap ? "bg-[#E11D2E]" : "bg-[#ECEAE4]"
                     }`}
                   >
                     <span
-                      className={`block w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${
+                      className={`block w-4 h-4 bg-white border border-[#0D0D0D] transition-transform ${
                         includeRoastRecap ? "translate-x-5" : "translate-x-0"
                       }`}
                     />
@@ -306,18 +310,18 @@ export const ShareResultCardModal: React.FC<ShareResultCardModalProps> = ({
             </div>
 
             {statusMessage && (
-              <div className="px-3.5 py-2.5 rounded-xl bg-white border border-[#E6DFD3] text-xs font-medium text-[#1F1B18] flex items-center gap-2">
-                <Check className="w-4 h-4 text-[#A64B3E] shrink-0" />
+              <div className="px-3.5 py-2.5 bg-white border-2 border-[#0D0D0D] zine-shadow-sm text-xs font-bold text-[#0D0D0D] flex items-center gap-2">
+                <Check className="w-4 h-4 text-[#E11D2E] shrink-0" />
                 <span>{statusMessage}</span>
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
                 type="button"
                 data-testid="share-card-download-btn"
                 onClick={() => void handleAction("download")}
-                className="min-h-[44px] px-4 py-2.5 rounded-full bg-[#A64B3E] hover:bg-[#8D3D32] text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="min-h-[44px] px-4 py-2.5 border-2 border-[#0D0D0D] bg-[#0D0D0D] hover:bg-[#E11D2E] text-white text-xs sm:text-sm font-bold zine-shadow-red zine-press inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 <Download className="w-4 h-4" />
                 <span>Tải ảnh PNG</span>
@@ -327,9 +331,9 @@ export const ShareResultCardModal: React.FC<ShareResultCardModalProps> = ({
                 type="button"
                 data-testid="share-card-native-share-btn"
                 onClick={() => void handleAction(supportsNativeShare ? "share" : "download")}
-                className="min-h-[44px] px-4 py-2.5 rounded-full border border-[#D7CEC0] bg-white hover:border-[#1F1B18] text-[#1F1B18] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="min-h-[44px] px-4 py-2.5 border-2 border-[#0D0D0D] bg-white hover:bg-[#ECEAE4] text-[#0D0D0D] text-xs sm:text-sm font-bold zine-shadow-md zine-press inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
-                <Share2 className="w-4 h-4" />
+                <Share2 className="w-4 h-4 text-[#E11D2E]" />
                 <span>{supportsNativeShare ? "Chia sẻ ngay" : "Lưu gửi bạn bè"}</span>
               </button>
             </div>

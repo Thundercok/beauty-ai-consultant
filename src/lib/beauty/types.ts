@@ -264,11 +264,58 @@ export interface PipelineDeterminismMetadata {
   randomDraws: number;
 }
 
+export interface ForeheadHairlineBoundary {
+  /** Left-to-right [x, y] points along the detected skin-to-hair boundary. */
+  hairlineCurve: Array<[number, number]>;
+  /** Left-to-right [x, y] safe upper boundary of verified forehead skin (strictly >= hairline y). */
+  foreheadTopCurve: Array<[number, number]>;
+  /** Closed polygon covering verified forehead skin between brow arch and foreheadTopCurve. */
+  foreheadPolygon: Array<[number, number]>;
+  /** Closed polygon strictly above hairlineCurve covering crown hair (disjoint from foreheadPolygon). */
+  crownHairPolygon: Array<[number, number]>;
+  /** Median Y coordinate of the detected hairline boundary in image pixels. */
+  hairlineY: number;
+  /** Median Y coordinate of the safe upper forehead boundary in image pixels. */
+  foreheadTopY: number;
+  /** Median Y coordinate of the eyebrow arch in image pixels. */
+  browArchY: number;
+  /** Vertical clearance between verified forehead skin and detected hairline (>= 1px). */
+  separationMarginPx: number;
+  /** True when dark/non-skin hair pixels were detected intruding below the nominal upper forehead rim (e.g. bangs). */
+  hasForeheadBangs: boolean;
+  /** Fraction [0..1] of upper columns where a distinct skin-to-hair edge was observed. */
+  boundaryConfidence: number;
+}
+
+export type HairColorFamily =
+  | "natural_black"
+  | "dark_espresso"
+  | "chocolate_brown"
+  | "warm_chestnut"
+  | "cool_ash_brown"
+  | "copper_orange"
+  | "blonde_bleached"
+  | "burgundy_red";
+
+export interface HairMetrics {
+  family: HairColorFamily;
+  labelVi: string;
+  hex: string;
+  rgb: [number, number, number];
+  lab: [number, number, number];
+  warmth: "warm" | "cool" | "neutral";
+  /** 85th-percentile CIELAB lightness of real hair pixels under the photo's actual lighting. */
+  highlightL?: number;
+  sampleCount: number;
+  detected: boolean;
+}
+
 export interface ConsultationReport {
   whiteBalance: WhiteBalanceDiagnostics;
   faceShape: FaceShapeResult;
   skinMetrics: SkinMetrics;
   lipMetrics: LipMetrics;
+  hairMetrics?: HairMetrics;
   chromophores: ChromophoreSummary;
   season: SeasonClassification;
   blendedTargets: {
@@ -299,9 +346,12 @@ export interface ConsultationReport {
   landmarkCount: number;
   skinEvidence: SkinEvidence;
   determinism?: PipelineDeterminismMetadata;
+  foreheadHairline?: ForeheadHairlineBoundary;
   neuralLandmarks: Array<[number, number, number]> | null;
   skinMask: Uint8Array;
   faceHullMask: Uint8Array;
+  foreheadMask?: Uint8Array;
+  hairMask?: Uint8Array;
   correctedRgba: Uint8ClampedArray;
   originalRgba: Uint8ClampedArray;
   width: number;

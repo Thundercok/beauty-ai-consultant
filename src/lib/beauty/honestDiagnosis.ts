@@ -1,3 +1,7 @@
+import {
+  assessHairColorHarmony,
+  detectHairColorFromReport,
+} from "./hairColorAnalysis";
 import { getPersonalStyleGuide } from "./personalStyleGuide";
 import { resolvePlainSeasonGuide } from "./vnBeautyGuide";
 import { SHAPE_VI_LABELS } from "./viLabels";
@@ -108,11 +112,11 @@ function resolveColorTrap(report: ConsultationReport): AvoidColorPreset {
   if (undertone === "Warm (Golden)") {
     if (season === "Soft Autumn" || season === "Deep Autumn") {
       return {
-        calloutLeadVi: "Màu son hồng sen & tím lạnh",
-        calloutHighlightVi: "làm da bị xỉn rõ.",
-        roastTitleVi: "Hồng cánh sen và tím lạnh không hợp da",
-        whyItHurtsVi: "Nền da có sắc ấm sâu nên màu pha xanh tím làm da xám lại và răng kém sáng.",
-        detectedCueVi: "Nền da ấm trầm · dễ lệch với sắc tím lạnh",
+        calloutLeadVi: "Son hồng sen & tím lạnh",
+        calloutHighlightVi: "kéo da xám xịt ngay.",
+        roastTitleVi: "Hồng sen và tím lạnh dìm da thấy rõ",
+        whyItHurtsVi: "Da nền ấm sâu mà đánh màu pha xanh tím là mặt xám lại, răng cũng xỉn theo.",
+        detectedCueVi: "Nền da ấm trầm · kỵ sắc tím lạnh",
         avoidSwatches: [
           { name: "Hồng sen", hex: "#E04F9E", crossedOut: true },
           { name: "Tím lạnh", hex: "#7E3A7A", crossedOut: true },
@@ -122,12 +126,12 @@ function resolveColorTrap(report: ConsultationReport): AvoidColorPreset {
     }
     return {
       calloutLeadVi: "Son hồng pha lạnh",
-      calloutHighlightVi: isSallowRisk ? "làm da ngả vàng." : "lệch với nền da ấm.",
+      calloutHighlightVi: isSallowRisk ? "làm da bệt vàng ngay." : "chọi thẳng nền da ấm.",
       roastTitleVi: isSallowRisk
-        ? "Son hồng pha lạnh dễ làm da ngả vàng"
-        : "Hồng phấn lạnh hơi lệch với nền da ấm",
-      whyItHurtsVi: "Nền da thiên ấm gặp sắc hồng tím lạnh sẽ khiến tổng thể mặt trông kém tươi.",
-      detectedCueVi: isSallowRisk ? "Da ánh vàng ấm rõ" : "Da thiên ấm tự nhiên",
+        ? "Son hồng lạnh kéo da ngả vàng ngay"
+        : "Hồng phấn lạnh chọi thẳng nền da ấm",
+      whyItHurtsVi: "Nền da ấm gặp hồng tím lạnh là nhìn mặt mệt liền, đánh kỹ vẫn thấy lệch.",
+      detectedCueVi: isSallowRisk ? "Da ánh vàng ấm rõ" : "Da thiên ấm rõ",
       avoidSwatches: [
         { name: "Hồng lạnh", hex: "#D966A3", crossedOut: true },
         { name: "Hồng baby", hex: "#F2B6CF", crossedOut: true },
@@ -139,10 +143,10 @@ function resolveColorTrap(report: ConsultationReport): AvoidColorPreset {
   if (undertone === "Cool (Pink/Blue)") {
     return {
       calloutLeadVi: "Tông cam cháy & nâu cam",
-      calloutHighlightVi: "làm mặt bị tối đi.",
-      roastTitleVi: "Cam cháy và nâu cam hơi lệch tông da",
-      whyItHurtsVi: "Da tông lạnh đánh màu nhiều sắc vàng cam dễ tạo cảm giác nặng mặt và lệch cổ.",
-      detectedCueVi: "Nền da tông lạnh · kỵ sắc vàng cam đậm",
+      calloutHighlightVi: "làm mặt tối sầm lại.",
+      roastTitleVi: "Cam cháy và nâu cam kéo mặt tối hẳn",
+      whyItHurtsVi: "Da tông lạnh đánh nhiều sắc vàng cam nhìn nặng mặt và lệch tông cổ rõ rệt.",
+      detectedCueVi: "Nền da lạnh · kỵ vàng cam đậm",
       avoidSwatches: [
         { name: "Cam cháy", hex: "#C85A28", crossedOut: true },
         { name: "Nâu cam", hex: "#A85632", crossedOut: true },
@@ -152,11 +156,11 @@ function resolveColorTrap(report: ConsultationReport): AvoidColorPreset {
   }
 
   return {
-    calloutLeadVi: "Màu nude quá nhạt",
-    calloutHighlightVi: "làm mặt thiếu sức sống.",
-    roastTitleVi: "Nude quá nhạt dễ làm mặt thiếu sức sống",
-    whyItHurtsVi: "Da trung tính hợp màu có độ đậm vừa phải, tránh quá bợt hoặc quá chói.",
-    detectedCueVi: "Da trung tính · hợp màu vừa độ",
+    calloutLeadVi: "Son nude quá bợt",
+    calloutHighlightVi: "làm mặt trôi sạch nét.",
+    roastTitleVi: "Nude quá nhạt làm mặt nhợt hẳn đi",
+    whyItHurtsVi: "Da trung tính cần màu có độ đậm rõ; đánh nude bợt hay neon chói đều dìm mặt.",
+    detectedCueVi: "Da trung tính · kỵ bợt hoặc chói",
     avoidSwatches: [
       { name: "Nude bợt", hex: "#D6B29E", crossedOut: true },
       { name: "Hồng neon", hex: "#F03E8E", crossedOut: true },
@@ -184,15 +188,15 @@ function buildFaceShapeCheekCandidate(
         spotLabelVi: "Thái dương",
         spotlightZone: "cheek_jaw",
         guideZone: "cheek_jaw",
-        detectedCueVi: `${shapeLabel} · trán rộng hơn phần cằm`,
+        detectedCueVi: `${shapeLabel} · trán rộng hơn cằm`,
         calloutLeadVi: "Hai bên thái dương",
-        calloutHighlightVi: "hơi rộng so với cằm.",
+        calloutHighlightVi: "rộng hơn cằm thấy rõ.",
         severityScore: 76,
-        roastTitleVi: "Phần trán và thái dương rộng hơn cằm",
-        whyItHurtsVi: "Đánh má quá cao lên thái dương sẽ làm phần trên mặt trông rộng thêm.",
+        roastTitleVi: "Trán và thái dương rộng hơn cằm rõ",
+        whyItHurtsVi: "Đánh má cao lên thái dương chỉ làm phần đầu càng bè ra so với cằm.",
         avoidSwatches: [],
-        fixTitleVi: `Tán má giữa bầu má và phớt ${contourTone} ở thái dương`,
-        howToFixVi: "Giữ phấn má mềm ngang giữa má rồi chấm sáng nhẹ đầu cằm để cân tỉ lệ.",
+        fixTitleVi: `Tán má giữa bầu má + phớt ${contourTone} thái dương`,
+        howToFixVi: "Đặt má ngang giữa bầu má rồi chấm sáng nhẹ đầu cằm để cân lại trục mặt.",
         fixSwatches: [{ name: "Má cân tỉ lệ", hex: report.blendedTargets.blush }],
         fixAction: {
           type: "open_face_map",
@@ -210,15 +214,15 @@ function buildFaceShapeCheekCandidate(
         spotLabelVi: "Gò má",
         spotlightZone: "cheek_jaw",
         guideZone: "cheek_jaw",
-        detectedCueVi: `${shapeLabel} · trục dọc khuôn mặt dài`,
-        calloutLeadVi: "Đánh má xéo cao",
-        calloutHighlightVi: "sẽ làm mặt dài thêm.",
+        detectedCueVi: `${shapeLabel} · trục dọc mặt dài`,
+        calloutLeadVi: "Tán má xéo cao",
+        calloutHighlightVi: "kéo mặt dài thêm nữa.",
         severityScore: 76,
-        roastTitleVi: "Mặt dáng dài không nên tán má xéo quá cao",
-        whyItHurtsVi: "Đường má kéo dọc lên thái dương khiến chiều dài gương mặt lộ rõ hơn.",
+        roastTitleVi: "Mặt dáng dài mà tán má xéo là càng dài",
+        whyItHurtsVi: "Kéo đường má lên thái dương chỉ nhấn mạnh thêm chiều dài gương mặt.",
         avoidSwatches: [],
-        fixTitleVi: "Tán má ngang nhẹ qua giữa gò má",
-        howToFixVi: `Kết hợp phớt thật mỏng ${contourTone} ở chân tóc giữa trán và đầu cằm.`,
+        fixTitleVi: "Tán má ngang qua giữa gò má",
+        howToFixVi: `Phớt thật mỏng ${contourTone} sát chân tóc giữa trán và đầu cằm để cắt trục dọc.`,
         fixSwatches: [{ name: "Má tán ngang", hex: report.blendedTargets.blush }],
         fixAction: {
           type: "open_face_map",
@@ -240,14 +244,14 @@ function buildFaceShapeCheekCandidate(
       spotlightZone: "cheek_jaw",
       guideZone: "cheek_jaw",
       detectedCueVi: `${shapeLabel} · góc hàm dưới rõ nét`,
-      calloutLeadVi: "Phần góc hàm dưới",
-      calloutHighlightVi: "hơi vuông khi nhìn thẳng.",
+      calloutLeadVi: "Góc hàm dưới",
+      calloutHighlightVi: "vuông rõ khi nhìn thẳng.",
       severityScore: fullnessItem.severity === "notable" ? 86 : 75,
-      roastTitleVi: "Đường góc hàm khá rõ nên cần tán má nâng nhẹ",
-      whyItHurtsVi: "Đặt má thấp ngang cánh mũi sẽ dồn sự chú ý xuống phần xương hàm vuông.",
+      roastTitleVi: "Góc hàm vuông, đặt má thấp là nặng mặt",
+      whyItHurtsVi: "Đánh má ngang cánh mũi dồn hết trọng tâm xuống phần xương hàm vuông.",
       avoidSwatches: [],
-      fixTitleVi: `Tán má xéo hướng thái dương + phớt ${contourTone} góc hàm`,
-      howToFixVi: "Dùng cọ bông làm mềm nhẹ hai góc hàm dưới thay vì đánh khối hõm má.",
+      fixTitleVi: `Tán má xéo hướng thái dương + bo ${contourTone} góc hàm`,
+      howToFixVi: "Dùng cọ bông làm mềm hai góc hàm dưới, bỏ qua bước đánh khối hõm má.",
       fixSwatches: [{ name: "Má nâng mặt", hex: report.blendedTargets.blush }],
       fixAction: {
         type: "open_face_map",
@@ -266,14 +270,14 @@ function buildFaceShapeCheekCandidate(
     spotlightZone: "cheek_jaw",
     guideZone: "cheek_jaw",
     detectedCueVi: `${shapeLabel} · ${fullnessItem.detectedLabel.toLowerCase()}`,
-    calloutLeadVi: "Vùng má dưới và viền hàm",
-    calloutHighlightVi: "dễ tròn nếu đánh má thấp.",
+    calloutLeadVi: "Má dưới & viền hàm",
+    calloutHighlightVi: "tròn hẳn nếu đặt má thấp.",
     severityScore: fullnessItem.severity === "notable" ? 85 : 72,
-    roastTitleVi: "Đánh má quá thấp dễ làm mặt trông đầy hơn",
-    whyItHurtsVi: "Vùng má đầy gặp phấn má tròn ngang cánh mũi sẽ kéo trọng tâm mặt xuống dưới.",
+    roastTitleVi: "Đặt má thấp kéo mặt tròn và chảy xuống",
+    whyItHurtsVi: "Má đầy mà dặm phấn tròn ngang mũi sẽ kéo trọng tâm mặt nặng xuống dưới.",
     avoidSwatches: [],
-    fixTitleVi: `Tán má xéo lên thái dương + gọn hàm bằng ${contourTone}`,
-    howToFixVi: "Quét má lì mỏng hướng lên trên, phớt khối dọc rìa dưới xương hàm vào cằm.",
+    fixTitleVi: `Quét má xéo lên thái dương + gọn hàm bằng ${contourTone}`,
+    howToFixVi: "Quét má lì mỏng hướng chéo lên, phớt khối dọc rìa dưới xương hàm vào cằm.",
     fixSwatches: [{ name: "Má nâng mặt", hex: report.blendedTargets.blush }],
     fixAction: {
       type: "open_face_map",
@@ -304,17 +308,17 @@ function buildCandidates(
       spotLabelVi: "Viền môi",
       spotlightZone: "lips",
       guideZone: "lips",
-      detectedCueVi: "Viền môi ngoài đậm hơn lòng môi",
-      calloutLeadVi: "Viền môi của bạn",
-      calloutHighlightVi: "đậm hơn phần lòng môi.",
+      detectedCueVi: "Viền môi ngoài sậm hơn lòng môi",
+      calloutLeadVi: "Viền môi ngoài",
+      calloutHighlightVi: "sậm hơn lòng môi rõ.",
       severityScore: 89,
-      roastTitleVi: "Viền môi sậm nên son tint lỏng khó đều màu",
-      whyItHurtsVi: "Son bóng hoặc tint quá trong chỉ bám lòng môi, để lộ đường viền ngoài xỉn màu.",
+      roastTitleVi: "Viền môi sậm, đánh tint lỏng là loang ngay",
+      whyItHurtsVi: "Son tint trong chỉ bám lòng môi, để trơ đường viền ngoài xỉn màu rất rõ.",
       avoidSwatches: [
         { name: "Tint quá trong", hex: "#E88A96", crossedOut: true },
         { name: "Bóng không màu", hex: "#F3D3D8", crossedOut: true },
       ],
-      fixTitleVi: "Làm mờ viền môi trước khi tô son kem lì",
+      fixTitleVi: "Xóa viền môi trước khi lên son kem lì",
       howToFixVi: "Dặm mỏng cushion thừa quanh viền rồi tán son có độ che phủ từ lòng ra ngoài.",
       fixSwatches: [{ name: "Màu phủ chuẩn", hex: report.blendedTargets.lip }],
       fixAction: {
@@ -375,25 +379,25 @@ function buildCandidates(
       spotlightZone: "eyes",
       guideZone: "eyes",
       detectedCueVi: eyesItem.detectedLabel,
-      calloutLeadVi: isDownturned ? "Đuôi mắt của bạn" : "Nếp mí mắt này",
+      calloutLeadVi: isDownturned ? "Đuôi mắt ngoài" : "Nếp mí mắt này",
       calloutHighlightVi: isDownturned
         ? "hơi rủ xuống ở góc ngoài."
         : isTightFold
-          ? "dễ bị nuốt khi mở mắt."
-          : "dễ nặng nếu đánh nhũ dày.",
+          ? "bị nuốt mất khi mở mắt."
+          : "sưng nặng nếu đánh nhũ dày.",
       severityScore: eyesItem.severity === "notable" ? 88 : 75,
       roastTitleVi: isDownturned
-        ? "Đuôi mắt hơi xuôi, kẻ mắt rủ sẽ làm mắt buồn"
-        : "Mắt mí lót đánh nhũ hạt to dễ bị nặng mí",
+        ? "Đuôi mắt xuôi, kẻ mắt rủ là nhìn buồn ngay"
+        : "Mí lót đánh nhũ to là nặng mí thấy rõ",
       whyItHurtsVi: isDownturned
-        ? "Kéo eyeliner đi xuống theo nếp đuôi mắt sẽ làm ánh nhìn thiếu độ mở và hơi mệt."
-        : "Eyeliner đen dày và phấn nhũ hạt to sẽ che mất phần nếp mí mảnh khi mở mắt thẳng.",
+        ? "Kéo eyeliner đi xuống theo nếp đuôi mắt sẽ làm ánh nhìn cụp và mệt."
+        : "Eyeliner đen dày và nhũ hạt to nuốt sạch nếp mí mảnh khi mở mắt thẳng.",
       avoidSwatches: [],
       fixTitleVi: isDownturned
-        ? `Kẻ đuôi chếch nhẹ + tán ${eyeBaseTone} ở 1/3 ngoài`
+        ? `Kẻ đuôi chếch lên + tán ${eyeBaseTone} ở 1/3 ngoài`
         : `Tán lì ${eyeBaseTone} cao hơn mí 2mm + kẻ mí trong`,
       howToFixVi: isDownturned
-        ? "Kẻ chỉ từ 1/3 đuôi mắt hơi hướng lên, bấm mi cong gốc để nâng ánh nhìn tự nhiên."
+        ? "Chỉ kẻ từ 1/3 đuôi mắt hướng nhẹ lên, bấm mi cong gốc để nâng ánh nhìn."
         : "Mở mắt thẳng khi tán phấn lì để giữ màu thấy rõ, kẻ chì nâu mảnh sát chân mi.",
       fixSwatches: [{ name: "Mắt lì tiệp da", hex: report.blendedTargets.eyeshadow }],
       fixAction: {
@@ -417,17 +421,17 @@ function buildCandidates(
       guideZone: "nose",
       detectedCueVi: noseItem.detectedLabel,
       calloutLeadVi: isWideAlar ? "Cánh mũi & đầu mũi" : "Phần sống mũi",
-      calloutHighlightVi: isWideAlar ? "hơi tròn khi nhìn thẳng." : "hơi phẳng dưới ánh sáng đều.",
+      calloutHighlightVi: isWideAlar ? "bè tròn khi nhìn thẳng." : "phẳng hẳn dưới đèn đều.",
       severityScore: noseItem.severity === "notable" ? 86 : 73,
       roastTitleVi: isWideAlar
-        ? "Cánh mũi hơi tròn, sống mũi cần tạo khối gọn"
-        : "Sống mũi hơi thấp nên dễ phẳng khi chụp thẳng",
+        ? "Cánh mũi tròn bè, cần thu gọn đầu mũi"
+        : "Sống mũi thấp, chụp thẳng dễ bị phẳng",
       whyItHurtsVi: isWideAlar
-        ? "Tỉ lệ cánh mũi hơi rộng so với mặt nên không thu gọn đầu mũi sẽ dễ lộ bề ngang."
-        : "Đánh nền đều một sắc độ khiến vùng trung tâm khuôn mặt thiếu chiều sâu.",
+        ? "Cánh mũi rộng so với khung mặt nên bỏ qua bước thu gọn là lộ bề ngang ngay."
+        : "Nền phẳng một sắc độ làm giữa mặt thiếu khối, chụp trực diện bị bẹt.",
       avoidSwatches: [],
       fixTitleVi: `Khối chữ C ${contourTone} ở hốc mắt + chữ V đầu mũi`,
-      howToFixVi: "Chấm bắt sáng tách 2 điểm ở giữa sống mũi và chóp mũi, không kẻ vạch thẳng.",
+      howToFixVi: "Chấm bắt sáng tách 2 điểm ở giữa sống mũi và chóp mũi, cấm kẻ vạch thẳng.",
       fixSwatches: [],
       fixAction: {
         type: "open_face_map",
@@ -482,16 +486,16 @@ function buildCandidates(
       spotlightZone: "undereye",
       guideZone: "eyes",
       detectedCueVi: undereyeItem.detectedLabel,
-      calloutLeadVi: "Vùng dưới mắt bạn",
-      calloutHighlightVi: isNotable ? "tối hơn hẳn vùng gò má." : "hơi tối nhẹ ở rãnh lệ.",
+      calloutLeadVi: "Rãnh dưới mắt",
+      calloutHighlightVi: isNotable ? "tối hơn gò má rõ rệt." : "sậm nhẹ ngay rãnh lệ.",
       severityScore: isNotable ? 87 : 76,
-      roastTitleVi: "Vùng dưới mắt hơi tối nên mặt dễ trông mệt",
-      whyItHurtsVi: "Đắp che khuyết điểm quá sáng trực tiếp lên rãnh mắt tối thường bị ánh xám.",
+      roastTitleVi: "Dưới mắt tối kéo cả gương mặt trông mệt",
+      whyItHurtsVi: "Đắp che khuyết điểm quá sáng thẳng lên rãnh tối chỉ làm vùng mắt xám ngoét.",
       avoidSwatches: [],
       fixTitleVi: isNotable
         ? "Triệt sắc cam đào mỏng trước khi che khuyết điểm"
-        : "Chấm sáng tông đào nhẹ đúng phần rãnh lệ",
-      howToFixVi: "Tán gọn vào rãnh tối (cách mi dưới ~3mm) rồi khóa phấn mỏng để không đọng nếp.",
+        : "Chấm tông đào nhẹ đúng rãnh lệ",
+      howToFixVi: "Tán gọn vào rãnh tối (cách mi dưới ~3mm) rồi khóa phấn mỏng kẻo đọng nếp.",
       fixSwatches: [{ name: "Triệt sắc đào", hex: "#E59F7E" }],
       fixAction: {
         type: "open_face_map",
@@ -514,29 +518,29 @@ function buildCandidates(
       spotlightZone: "skin_cheek",
       guideZone: "cheek_jaw",
       detectedCueVi: blemishItem.detectedLabel,
-      calloutLeadVi: isRedDominant ? "Vùng da hai bên má" : "Bề mặt nền da",
+      calloutLeadVi: isRedDominant ? "Vùng da hai má" : "Bề mặt nền da",
       calloutHighlightVi: isRedDominant
-        ? "có sắc ửng đỏ cục bộ."
+        ? "ửng đỏ cục bộ rõ."
         : isOilyShine
-          ? "hơi bóng dầu vùng chữ T."
-          : "chưa thật đều màu ở vài điểm.",
+          ? "bóng dầu vùng chữ T."
+          : "lệch sắc ở vài điểm.",
       severityScore: blemishItem.severity === "notable" ? 85 : 74,
       roastTitleVi: isRedDominant
-        ? "Da có vùng ửng đỏ nên tránh đánh má quá đậm"
-        : "Bề mặt da cần che cục bộ thay vì phủ nền dày",
+        ? "Má có sắc ửng đỏ, đánh má gắt là loang ngay"
+        : "Che đúng điểm, phủ nền dày cả mặt chỉ cộm",
       whyItHurtsVi: isRedDominant
-        ? "Phấn má quá gắt hoặc nền dày chồng lên vùng ửng đỏ sẽ khiến lớp trang điểm kém mịn."
-        : "Đánh nền dày toàn mặt dễ bị cộm và xuống tông nhanh ở vùng mũi – trán.",
+        ? "Chồng má hồng đậm lên vùng đỏ sẵn làm bề mặt da kém sạch và sần."
+        : "Đánh nền dày toàn mặt vừa cộm vừa xuống tông rất nhanh ở mũi – trán.",
       avoidSwatches: [],
       fixTitleVi: isRedDominant
         ? "Triệt sắc xanh lá đúng điểm đỏ + chọn má tông dịu"
         : texture === "dry"
-          ? "Dưỡng ẩm kỹ rồi dặm nền lỏng mỏng, che đúng điểm thâm"
-          : "Dặm cushion bán lì mỏng + phủ phấn kiềm dầu chữ T",
+          ? "Dưỡng ẩm kỹ, dặm nền lỏng mỏng đúng chỗ cần che"
+          : "Dặm cushion bán lì mỏng + kiềm dầu chữ T",
       howToFixVi:
         texture === "dry"
-          ? "Dặm mút ẩm nhẹ từng điểm thay vì phủ nhiều lớp phấn lì dễ gây mốc nền."
-          : "Che cục bộ bằng cọ đầu nhỏ rồi khóa phấn bột mịn riêng ở vùng mũi và trán.",
+          ? "Dặm mút ẩm nhẹ từng điểm, bỏ kiểu phủ nhiều lớp phấn lì gây mốc nền."
+          : "Che cục bộ bằng cọ đầu nhỏ rồi khóa phấn bột mịn riêng ở mũi và trán.",
       fixSwatches: [{ name: "Má tông dịu", hex: report.blendedTargets.blush }],
       fixAction: {
         type: "open_face_map",
@@ -556,36 +560,36 @@ function buildCandidates(
     lightingCond === "dim" ||
     (cct !== null && (cct < 4700 || cct > 7200))
   ) {
-    let roastTitleVi = "Ánh đèn trong ảnh đang làm lệch sắc da thật";
-    let whyItHurtsVi = "Ánh sáng lệch màu dễ khiến bạn chọn nhầm tông nền và màu son.";
+    let roastTitleVi = "Ánh đèn trong ảnh làm sai lệch sắc da thật";
+    let whyItHurtsVi = "Tin màu da dưới ánh đèn lệch là chọn nhầm tông nền và son ngay.";
     let calloutLeadVi = "Ánh đèn trong ảnh";
-    let calloutHighlightVi = "đang làm lệch màu da thật.";
-    let detectedCueVi = "Ánh sáng phòng làm lệch cân bằng trắng";
+    let calloutHighlightVi: string = "làm lệch màu da thật.";
+    let detectedCueVi = "Đèn phòng kéo lệch cân bằng trắng";
 
     if (lightingCond === "warm_indoor" || (cct !== null && cct < 4700)) {
-      roastTitleVi = "Đèn vàng làm da trong ảnh trông tối hơn thực tế";
-      whyItHurtsVi = "Trang điểm dưới đèn vàng khi ra ngoài trời dễ bị lệch tông với cổ.";
+      roastTitleVi = "Đèn vàng dìm da tối hơn thực tế";
+      whyItHurtsVi = "Makeup dưới đèn vàng ra nắng rất dễ trắng bệch và lệch cổ.";
       calloutLeadVi = "Ánh đèn vàng này";
-      calloutHighlightVi = "làm da tối hơn thực tế.";
-      detectedCueVi = "Ánh sáng vàng trong nhà · da bị ám ấm";
+      calloutHighlightVi = "dìm da tối hơn thật.";
+      detectedCueVi = "Đèn vàng trong nhà · da bị ám ấm";
     } else if (lightingCond === "cool_fluorescent" || (cct !== null && cct > 7200)) {
-      roastTitleVi = "Đèn trắng lạnh làm mặt trông hơi nhợt";
-      whyItHurtsVi = "Ánh sáng quá lạnh làm giảm độ hồng hào tự nhiên và lộ rõ quầng mắt.";
+      roastTitleVi = "Đèn trắng lạnh rút hết sắc hồng trên mặt";
+      whyItHurtsVi = "Ánh sáng lạnh quá gắt làm mặt nhợt và lộ rõ quầng mắt hơn bình thường.";
       calloutLeadVi = "Đèn trắng lạnh này";
-      calloutHighlightVi = "làm mặt trông hơi nhợt.";
-      detectedCueVi = "Đèn huỳnh quang lạnh · giảm sắc hồng da";
+      calloutHighlightVi = "làm mặt nhợt hẳn đi.";
+      detectedCueVi = "Đèn huỳnh quang lạnh · giảm sắc hồng";
     } else if (lightingCond === "side_lit") {
-      roastTitleVi = "Ánh sáng chiếu lệch một bên tạo bóng trên má";
-      whyItHurtsVi = "Một bên mặt bị tối khiến ảnh khó phản ánh đúng sắc da đều nhau.";
+      roastTitleVi = "Ánh sáng hắt lệch đổ bóng tối một bên má";
+      whyItHurtsVi = "Một bên mặt chìm bóng làm khó đo đúng độ đều màu da hai bên.";
       calloutLeadVi = "Nguồn sáng chiếu lệch";
-      calloutHighlightVi = "tạo bóng tối một bên má.";
+      calloutHighlightVi = "đổ bóng một bên má.";
       detectedCueVi = "Ánh sáng hắt lệch một bên mặt";
     } else if (lightingCond === "dim") {
-      roastTitleVi = "Ảnh hơi thiếu sáng nên khó nhìn rõ sắc da thật";
-      whyItHurtsVi = "Chụp gần cửa sổ có ánh sáng tự nhiên sẽ cho màu da chính xác hơn.";
+      roastTitleVi = "Ảnh thiếu sáng làm chìm sắc da thật";
+      whyItHurtsVi = "Đứng sát cửa sổ ban ngày sẽ đo chuẩn tông da hơn hẳn chụp trong góc tối.";
       calloutLeadVi = "Ảnh đang thiếu sáng";
       calloutHighlightVi = "làm chìm sắc da thật.";
-      detectedCueVi = "Môi trường thiếu sáng · độ tương phản thấp";
+      detectedCueVi = "Thiếu sáng · tương phản da thấp";
     }
 
     candidates.push({
@@ -645,7 +649,9 @@ function buildCandidates(
     });
   }
 
-  // 5. HAIR / OUTFIT / JEWELRY DOMAIN
+  // 5. HAIR / OUTFIT / JEWELRY DOMAIN — grounded in the user's ACTUAL measured hair color
+  const detectedHair = detectHairColorFromReport(report);
+  const hairHarmony = assessHairColorHarmony(detectedHair, report.season);
   const hairAvoid = styleGuide.hair.avoid[0];
   const outfitAvoid = styleGuide.outfit.avoid[0];
   const jewelryAvoid = styleGuide.jewelry.avoidMetal;
@@ -653,38 +659,101 @@ function buildCandidates(
   const bestOutfit = styleGuide.outfit.best[0];
   const bestMetal = styleGuide.jewelry.primaryMetal;
 
-  candidates.push({
-    id: "style_hair_outfit_clash",
-    rank: 0,
-    domain: "style",
-    domainLabelVi: DOMAIN_LABELS_VI.style,
-    spotLabelVi: "Tóc & đồ",
-    spotlightZone: "hair_frame",
-    guideZone: "hair",
-    detectedCueVi: `Nhóm ${plainGuide.shortTag} · nhạy với màu sát mặt`,
-    calloutLeadVi: `Tóc ${hairAvoid.name.toLowerCase()} & áo ${outfitAvoid.name.toLowerCase()}`,
-    calloutHighlightVi: "làm da kém tươi hơn.",
-    severityScore: 81,
-    roastTitleVi: `Nên tránh tóc ${hairAvoid.name.toLowerCase()} và áo ${outfitAvoid.name.toLowerCase()}`,
-    whyItHurtsVi: "Những màu này đặt sát khuôn mặt dễ hắt sắc làm da trông tối đi.",
-    avoidSwatches: [
-      { name: hairAvoid.name, hex: hairAvoid.hex, crossedOut: true },
-      { name: outfitAvoid.name, hex: outfitAvoid.hex, crossedOut: true },
-      { name: jewelryAvoid.name, hex: jewelryAvoid.hex, crossedOut: true },
-    ],
-    fixTitleVi: `Hợp tóc ${bestHair.name.toLowerCase()} và áo ${bestOutfit.name.toLowerCase()}`,
-    howToFixVi: `Kết hợp cùng trang sức ${bestMetal.name.toLowerCase()} giúp tổng thể hài hòa hơn.`,
-    fixSwatches: [
-      { name: bestHair.name, hex: bestHair.hex },
-      { name: bestOutfit.name, hex: bestOutfit.hex },
-      { name: bestMetal.name, hex: bestMetal.hex },
-    ],
-    fixAction: {
-      type: "open_style_tab",
-      labelVi: "Xem tóc & đồ",
-      styleTab: "hair",
-    },
-  });
+  const isActualHairClashing = detectedHair.detected && hairHarmony.status === "clashing";
+  const detectedHairLower = detectedHair.labelVi.toLowerCase();
+  const hairAvoidLower = hairAvoid.name.toLowerCase();
+  const outfitAvoidLower = outfitAvoid.name.toLowerCase();
+  const bestHairLower = bestHair.name.toLowerCase();
+  const bestOutfitLower = bestOutfit.name.toLowerCase();
+  const bestMetalLower = bestMetal.name.toLowerCase();
+
+  const clampStr = (s: string, max: number) => (s.length <= max ? s : `${s.slice(0, max - 1).trim()}…`);
+
+  if (isActualHairClashing) {
+    candidates.push({
+      id: "style_hair_outfit_clash",
+      rank: 0,
+      domain: "style",
+      domainLabelVi: DOMAIN_LABELS_VI.style,
+      spotLabelVi: "Tóc & đồ",
+      spotlightZone: "hair_frame",
+      guideZone: "hair",
+      detectedCueVi: `Tóc hiện tại: ${detectedHair.labelVi} · lệch tông da`,
+      calloutLeadVi: `Tóc ${detectedHairLower} hiện tại`,
+      calloutHighlightVi: "đang kéo xỉn nền da.",
+      severityScore: 84,
+      roastTitleVi: clampStr(`Tóc ${detectedHairLower} đang dìm tông da thật`, 66),
+      whyItHurtsVi: clampStr(
+        `Tóc ${detectedHairLower} sát mặt đang chọi tông da; đi cùng áo ${outfitAvoidLower} càng xỉn.`,
+        98
+      ),
+      avoidSwatches: [
+        { name: `Tóc ${detectedHairLower}`, hex: detectedHair.hex, crossedOut: true },
+        { name: outfitAvoid.name, hex: outfitAvoid.hex, crossedOut: true },
+        { name: jewelryAvoid.name, hex: jewelryAvoid.hex, crossedOut: true },
+      ],
+      fixTitleVi: clampStr(`Hạ sang ${bestHairLower} + áo ${bestOutfitLower}`, 66),
+      howToFixVi: clampStr(
+        `Chuyển tóc về ${bestHairLower} và phối trang sức ${bestMetalLower} giúp da sáng rõ.`,
+        102
+      ),
+      fixSwatches: [
+        { name: bestHair.name, hex: bestHair.hex },
+        { name: bestOutfit.name, hex: bestOutfit.hex },
+        { name: bestMetal.name, hex: bestMetal.hex },
+      ],
+      fixAction: {
+        type: "open_style_tab",
+        labelVi: "Thử màu tóc",
+        styleTab: "hair",
+      },
+    });
+  } else {
+    const hairStatusCue = detectedHair.detected
+      ? `Tóc hiện tại: ${detectedHair.labelVi} · hợp giữ tông này`
+      : `Nhóm ${plainGuide.shortTag} · chọn màu sát mặt chuẩn tông`;
+
+    candidates.push({
+      id: "style_hair_outfit_clash",
+      rank: 0,
+      domain: "style",
+      domainLabelVi: DOMAIN_LABELS_VI.style,
+      spotLabelVi: "Tóc & đồ",
+      spotlightZone: "hair_frame",
+      guideZone: "hair",
+      detectedCueVi: hairStatusCue,
+      calloutLeadVi: `Đừng nhuộm ${hairAvoidLower}`,
+      calloutHighlightVi: `& tránh áo ${outfitAvoidLower}.`,
+      severityScore: 81,
+      roastTitleVi: clampStr(`Tránh nhuộm ${hairAvoidLower} và mặc ${outfitAvoidLower}`, 66),
+      whyItHurtsVi: clampStr(
+        detectedHair.detected
+          ? `Tóc ${detectedHairLower} hiện tại ổn; nhưng nhuộm ${hairAvoidLower} hay mặc ${outfitAvoidLower} sẽ dìm da.`
+          : `Màu nhuộm ${hairAvoidLower} hoặc áo ${outfitAvoidLower} sát mặt rất dễ hắt bóng làm da xỉn.`,
+        98
+      ),
+      avoidSwatches: [
+        { name: `Nhuộm ${hairAvoidLower}`, hex: hairAvoid.hex, crossedOut: true },
+        { name: `Áo ${outfitAvoidLower}`, hex: outfitAvoid.hex, crossedOut: true },
+        { name: jewelryAvoid.name, hex: jewelryAvoid.hex, crossedOut: true },
+      ],
+      fixTitleVi: clampStr(`Giữ tối hoặc nâng ${bestHairLower} + áo ${bestOutfitLower}`, 66),
+      howToFixVi: clampStr(
+        `Phối cùng trang sức ${bestMetalLower} giúp khung mặt sáng gọn mà không cần tẩy tóc.`,
+        102
+      ),
+      fixSwatches: [
+        { name: bestHair.name, hex: bestHair.hex },
+        { name: bestOutfit.name, hex: bestOutfit.hex },
+        { name: bestMetal.name, hex: bestMetal.hex },
+      ],
+      fixAction: {
+        type: "open_style_tab",
+        labelVi: "Xem tóc & đồ",
+        styleTab: "hair",
+      },
+    });
+  }
 
   return candidates;
 }
@@ -750,21 +819,21 @@ export function buildHonestDiagnosis(
   }
 
   const lead = topIssues[0];
-  let headlineVi = "Vài điểm cần lưu ý với tông da của bạn";
+  let headlineVi = "3 điểm đang dìm tông da của bạn";
   if (lead?.id === "feature_dark_lip_border") {
-    headlineVi = "Lưu ý khi chọn son và phối màu";
+    headlineVi = "Viền môi & màu son đang kéo lệch tông";
   } else if (lead?.domain === "skin_light") {
-    headlineVi = "Ánh sáng và nền da cần chú ý";
+    headlineVi = "Ánh sáng & bề mặt da đang kéo mặt tối";
   } else if (lead?.domain === "feature") {
-    headlineVi = "Vài điểm cần cân lại khi trang điểm";
+    headlineVi = "3 chỗ cần chỉnh lại trên gương mặt";
   }
 
-  const fixHeadlineVi = `Gợi ý theo nhóm ${plainGuide.shortTag.toLowerCase()}`;
+  const fixHeadlineVi = `Đổi thẳng sang nhóm ${plainGuide.shortTag.toLowerCase()}`;
 
-  const shareTeaserVi = lead ? `Lưu ý: ${lead.roastTitleVi}` : "Lưu ý: tránh màu lệch tông da";
+  const shareTeaserVi = lead ? `Điểm dìm: ${lead.roastTitleVi}` : "Điểm dìm: màu lệch tông da";
   const shareFixTeaserVi = lead
-    ? `Gợi ý: ${lead.fixTitleVi}`
-    : `Ưu tiên nhóm ${plainGuide.shortTag.toLowerCase()}`;
+    ? `Sửa ngay: ${lead.fixTitleVi}`
+    : `Đổi sang nhóm ${plainGuide.shortTag.toLowerCase()}`;
 
   return {
     headlineVi,

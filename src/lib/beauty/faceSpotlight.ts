@@ -1,5 +1,5 @@
 import type { FaceGuideZoneId, Point2D } from "./faceGuideMap";
-import type { FaceLandmarksBox, FaceShapeName } from "./types";
+import type { FaceLandmarksBox, FaceShapeName, ForeheadHairlineBoundary } from "./types";
 
 export type SpotlightZoneId =
   | "eyes"
@@ -32,6 +32,8 @@ export interface FaceSpotlightMap {
   width: number;
   height: number;
   hasNeuralLandmarks: boolean;
+  /** Optional separated hairline curve in pixel space for clean hair-arch editorial annotations. */
+  hairlineCurve?: Array<[number, number]>;
   regions: Record<SpotlightZoneId, SpotlightRegionGeometry>;
 }
 
@@ -90,8 +92,8 @@ export function computeSmartFaceViewport(params: {
     faceW = Math.max(24, dist(leftCheek, rightCheek));
     faceH = Math.max(30, dist(forehead, chin));
     faceCx = (leftCheek.x + rightCheek.x) / 2;
-    // Slight upward nudge (4% of faceH) preserves hair crown while keeping lips & chin safely framed
-    faceCy = (forehead.y + chin.y) / 2 - faceH * 0.04;
+    // Upward nudge (6% of faceH) preserves forehead & hairline crown while keeping lips & chin safely framed
+    faceCy = (forehead.y + chin.y) / 2 - faceH * 0.06;
   } else {
     faceCx = box.centerX * imgW;
     faceCy = box.centerY * imgH;
@@ -101,8 +103,8 @@ export function computeSmartFaceViewport(params: {
 
   // Minimum scale fills container edge-to-edge (no bars)
   const coverScale = Math.max(frameW / imgW, frameH / imgH);
-  // Gentle smart framing when face is small in a wide webcam room, never cropping forehead/chin
-  const fitFaceScale = Math.min(frameH / (faceH * 1.48), frameW / (faceW * 1.75));
+  // Gentle smart framing when face is small in a wide webcam room, never cropping forehead/hairline or chin
+  const fitFaceScale = Math.min(frameH / (faceH * 1.64), frameW / (faceW * 1.75));
   const scale = clamp(fitFaceScale, coverScale, coverScale * 1.65);
 
   const renderedW = imgW * scale;
@@ -134,8 +136,9 @@ export function buildFaceSpotlightMap(params: {
   neuralLandmarks: Array<[number, number, number]> | null;
   box: FaceLandmarksBox;
   faceShape: FaceShapeName;
+  foreheadHairline?: ForeheadHairlineBoundary | null;
 }): FaceSpotlightMap {
-  const { width, height, neuralLandmarks: lm, box, faceShape } = params;
+  const { width, height, neuralLandmarks: lm, box, faceShape, foreheadHairline = null } = params;
   const hasNeural = Boolean(lm && lm.length >= 468);
 
   let faceW: number;
@@ -414,21 +417,51 @@ export function buildFaceSpotlightMap(params: {
     },
   };
 
-  // 7. Hairline & face-framing zone
+  // 7. Hair & face-framing zone: hugs the actual hair curtain right outside the temple-to-cheek
+  // silhouette (strictly clear of bare forehead skin, and never drifting out into background walls)
+  const hairRx = faceW * 0.062;
+  const hairRy = faceH * 0.21;
+  const foreheadLeftX = foreheadHairline?.foreheadTopCurve[0]?.[0] ?? leftTemple.x;
+  const foreheadRightX =
+    foreheadHairline?.foreheadTopCurve[foreheadHairline.foreheadTopCurve.length - 1]?.[0] ??
+    rightTemple.x;
+  const leftHairCx = clamp(
+    Math.min(leftCheekOuter.x - faceW * 0.032, foreheadLeftX - hairRx * 0.65),
+    hairRx,
+    width - hairRx
+  );
+  const rightHairCx = clamp(
+    Math.max(rightCheekOuter.x + faceW * 0.032, foreheadRightX + hairRx * 0.65),
+    hairRx,
+    width - hairRx
+  );
+  const hairlineAnchorY = foreheadHairline
+    ? Math.min(foreheadHairline.hairlineY, leftTemple.y)
+    : leftTemple.y;
+  const leftHairCy = clamp(hairlineAnchorY * 0.42 + leftJaw.y * 0.58, height * 0.16, height * 0.8);
+  const rightHairCy = clamp(hairlineAnchorY * 0.42 + rightJaw.y * 0.58, height * 0.16, height * 0.8);
   const hairFrameRegion: SpotlightRegionGeometry = {
     zone: "hair_frame",
     guideZone: "hair",
     ellipses: [
       {
-        cx,
-        cy: Math.max(height * 0.12, foreheadTop.y - faceH * 0.02),
-        rx: faceW * 0.56,
-        ry: faceH * 0.17,
+        cx: leftHairCx,
+        cy: leftHairCy,
+        rx: hairRx,
+        ry: hairRy,
+        rotateDeg: 6,
+      },
+      {
+        cx: rightHairCx,
+        cy: rightHairCy,
+        rx: hairRx,
+        ry: hairRy,
+        rotateDeg: -6,
       },
     ],
     pin: {
-      x: mid(foreheadTop, leftTemple).x,
-      y: Math.max(height * 0.12, foreheadTop.y),
+      x: leftHairCx,
+      y: leftHairCy - hairRy * 0.45,
     },
   };
 
@@ -436,6 +469,7 @@ export function buildFaceSpotlightMap(params: {
     width,
     height,
     hasNeuralLandmarks: hasNeural,
+    hairlineCurve: foreheadHairline?.hairlineCurve,
     regions: {
       eyes: eyesRegion,
       undereye: undereyeRegion,

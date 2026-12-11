@@ -13,12 +13,15 @@ import {
   projectToPlanckianLocus,
 } from "./colorConstancy";
 import { buildSkinMetrics, classifyFaceShapeFromRatios, classifySeason, resolveGlowupProfile } from "./faceAnalysis";
+import { analyzeNaturalHairColor } from "./hairColorAnalysis";
 import {
   type LinearRgb,
   clippedChannels,
   estimateSkinChannelRatios,
   reconstructClippedPixel,
 } from "./highlightRecovery";
+
+export { analyzeNaturalHairColor };
 import {
   FEATURE_POLYGONS,
   INNER_LIP_INDICES,
@@ -26,7 +29,9 @@ import {
   SKIN_LANDMARKS,
   canonicalizeLandmarks,
   computeConvexHull,
+  estimateFallbackForeheadHairline,
   fillPolygonMask,
+  separateForeheadFromHairline,
 } from "./neuralLandmarks";
 import { ciede2000, blendTargetColorsLab } from "./productMatcher";
 import {
@@ -39,6 +44,7 @@ import {
 import type {
   ConsultationReport,
   FaceLandmarksBox,
+  ForeheadHairlineBoundary,
   OccasionType,
   PipelineDeterminismMetadata,
   RelightingExperimentReport,
@@ -235,16 +241,161 @@ function drawCircleMask(mask: Uint8Array, width: number, height: number, cx: num
   }
 }
 
+/**
+ * Piecewise-linear interpolation of the hairline Y coordinate for a given column `x`.
+ * Returns `null` when `x` lies outside the forehead horizontal span.
+ */
+export function interpolateHairlineYAtX(
+  hairlineCurve: Array<[number, number]>,
+  x: number
+): number | null {
+  if (hairlineCurve.length === 0) return null;
+  const sorted =
+    hairlineCurve.length > 1 && hairlineCurve[0][0] > hairlineCurve[hairlineCurve.length - 1][0]
+      ? [...hairlineCurve].sort((a, b) => a[0] - b[0])
+      : hairlineCurve;
+  const firstX = sorted[0][0];
+  const lastX = sorted[sorted.length - 1][0];
+  if (x < firstX || x > lastX) return null;
+  if (sorted.length === 1) return sorted[0][1];
+
+  for (let i = 0; i < sorted.length - 1; i++) {
+    const [x0, y0] = sorted[i];
+    const [x1, y1] = sorted[i + 1];
+    if (x >= x0 && x <= x1) {
+      const span = x1 - x0;
+      if (span <= 1e-6) return Math.min(y0, y1);
+      const t = (x - x0) / span;
+      return y0 + (y1 - y0) * t;
+    }
+  }
+  return sorted[sorted.length - 1][1];
+}
+
+function isLikelyForeheadSkinPixel(
+  r: number,
+  g: number,
+  b: number,
+  refLab: [number, number, number] | null
+): boolean {
+  if (!refLab) return false;
+  const [l, a, bVal] = rgbToLab([r, g, b]);
+  const dL = l - refLab[0];
+  const dA = a - refLab[1];
+  const dB = bVal - refLab[2];
+  const deltaE = Math.hypot(dL, dA, dB);
+  const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+  const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+  const yccSkin = r > 80 && g > 50 && r > g && cr >= 132 && cr <= 173 && cb >= 78 && cb <= 128;
+  return yccSkin && dL > -11.5 && deltaE < 16.5;
+}
+
+/**
+ * Enforces strict coordinate-level separation between the forehead skin plane and hair mask:
+ * 1. Within the forehead horizontal span, every pixel at or below the interpolated hairline Y
+ *    (including the separation margin buffer down to the brow arch) is strictly forbidden from `hairMask`.
+ * 2. Above the hairline, bare forehead-skin-colored pixels extending past a rough curve cannot be labeled hair.
+ * 3. Guarantees strict mutual exclusion (`foreheadMask[i] && hairMask[i]` is always false) and
+ *    consistent `faceHullMask` / `featureExclusionMask` alignment across both neural and fallback paths.
+ */
+export function enforceForeheadHairlineSeparation(params: {
+  width: number;
+  height: number;
+  rgba: Uint8ClampedArray;
+  foreheadHairline: ForeheadHairlineBoundary;
+  faceHullMask: Uint8Array;
+  featureExclusionMask: Uint8Array;
+  foreheadMask: Uint8Array;
+  hairMask: Uint8Array;
+}): void {
+  const {
+    width,
+    height,
+    rgba,
+    foreheadHairline,
+    faceHullMask,
+    featureExclusionMask,
+    foreheadMask,
+    hairMask,
+  } = params;
+  const n = width * height;
+
+  // Estimate verified forehead skin reference Lab from interior foreheadMask pixels
+  const lVals: number[] = [];
+  const aVals: number[] = [];
+  const bVals: number[] = [];
+  for (let i = 0; i < n; i += 2) {
+    if (!foreheadMask[i] || featureExclusionMask[i]) continue;
+    const o = i * 4;
+    if (rgba[o + 3] === 0) continue;
+    const [l, a, bVal] = rgbToLab([rgba[o], rgba[o + 1], rgba[o + 2]]);
+    lVals.push(l);
+    aVals.push(a);
+    bVals.push(bVal);
+  }
+  const foreheadRefLab: [number, number, number] | null =
+    lVals.length >= 12 ? [median(lVals), median(aVals), median(bVals)] : null;
+
+  const curve = foreheadHairline.hairlineCurve;
+  if (curve.length >= 2) {
+    const sortedCurve = [...curve].sort((a, b) => a[0] - b[0]);
+    const xMin = Math.max(0, Math.floor(sortedCurve[0][0]));
+    const xMax = Math.min(width - 1, Math.ceil(sortedCurve[sortedCurve.length - 1][0]));
+    const browLimitY = Math.min(height - 1, Math.ceil(foreheadHairline.browArchY));
+
+    for (let x = xMin; x <= xMax; x++) {
+      const localHairlineY = interpolateHairlineYAtX(sortedCurve, x);
+      if (localHairlineY === null) continue;
+      const splitY = Math.max(0, Math.min(height - 1, Math.floor(localHairlineY)));
+
+      // Strictly forbid any hair assignment on or below the hairline coordinate down to brow arch
+      for (let y = splitY; y <= browLimitY; y++) {
+        hairMask[y * width + x] = 0;
+      }
+
+      // Guard pixels immediately above the nominal hairline so bare high-forehead skin is never labeled hair
+      if (foreheadRefLab) {
+        const crownCheckTop = Math.max(0, splitY - Math.max(6, Math.round(height * 0.08)));
+        for (let y = splitY - 1; y >= crownCheckTop; y--) {
+          const idx = y * width + x;
+          if (!hairMask[idx]) continue;
+          const o = idx * 4;
+          if (isLikelyForeheadSkinPixel(rgba[o], rgba[o + 1], rgba[o + 2], foreheadRefLab)) {
+            hairMask[idx] = 0;
+            if (!featureExclusionMask[idx]) {
+              foreheadMask[idx] = 1;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  for (let i = 0; i < n; i++) {
+    if (foreheadMask[i]) {
+      hairMask[i] = 0;
+      if (!featureExclusionMask[i]) {
+        faceHullMask[i] = 1;
+      }
+    } else if (hairMask[i]) {
+      featureExclusionMask[i] = 1;
+    }
+  }
+}
+
 function buildNeuralMasks(
   width: number,
   height: number,
-  landmarks: Array<[number, number, number]>
+  landmarks: Array<[number, number, number]>,
+  rgba: Uint8ClampedArray
 ) {
   const n = width * height;
   const faceHullMask = new Uint8Array(n);
   const featureExclusionMask = new Uint8Array(n);
   const innerLipMask = new Uint8Array(n);
   const outerLipMask = new Uint8Array(n);
+  const foreheadMask = new Uint8Array(n);
+  const hairMask = new Uint8Array(n);
 
   const hullPts: Array<[number, number]> = SKIN_LANDMARKS.map((idx) => [
     Math.min(width - 1, Math.max(0, landmarks[idx][0])),
@@ -262,6 +413,87 @@ function buildNeuralMasks(
     fillPolygonMask(featureExclusionMask, width, height, polyHull, 1);
   }
 
+  // Strictly separate forehead skin below the hairline from crown/bangs hair above the hairline
+  const foreheadHairline = separateForeheadFromHairline(rgba, width, height, landmarks);
+  fillPolygonMask(foreheadMask, width, height, foreheadHairline.foreheadPolygon, 1);
+  fillPolygonMask(hairMask, width, height, foreheadHairline.crownHairPolygon, 1);
+
+  // Also include dark side-hair framing curtains flanking temples & cheeks (strictly outside faceHullMask & forehead span)
+  const leftCheekX = Math.min(landmarks[234][0], landmarks[54][0]);
+  const rightCheekX = Math.max(landmarks[454][0], landmarks[284][0]);
+  const curveXs = foreheadHairline.hairlineCurve.map((p) => p[0]);
+  const leftForeheadX = curveXs.length > 0 ? Math.min(...curveXs) : landmarks[54][0];
+  const rightForeheadX = curveXs.length > 0 ? Math.max(...curveXs) : landmarks[284][0];
+  const faceW = Math.max(20, rightCheekX - leftCheekX);
+  const sideBandW = Math.max(10, Math.round(faceW * 0.34));
+  const sideTopY = Math.max(0, Math.floor(foreheadHairline.hairlineY - faceW * 0.16));
+  const sideBotY = Math.min(height - 1, Math.ceil(landmarks[152][1] + faceW * 0.25));
+
+  // Estimate crown hair median brightness so side-hair continuity rejects bright room walls/lamps
+  let crownLumaSum = 0;
+  let crownCount = 0;
+  for (let i = 0; i < n; i += 2) {
+    if (!hairMask[i] || foreheadMask[i] || faceHullMask[i]) continue;
+    const o = i * 4;
+    const luma = 0.299 * rgba[o] + 0.587 * rgba[o + 1] + 0.114 * rgba[o + 2];
+    if (luma < 155) {
+      crownLumaSum += luma;
+      crownCount++;
+    }
+  }
+  const hairLumaCeil = crownCount >= 16 ? Math.min(138, crownLumaSum / crownCount + 46) : 96;
+
+  for (let y = sideTopY; y <= sideBotY; y++) {
+    const row = y * width;
+    const inUpperTempleZone = y <= foreheadHairline.browArchY;
+    const lx0 = Math.max(0, Math.floor(leftCheekX - sideBandW));
+    const lx1 = Math.min(
+      width - 1,
+      inUpperTempleZone
+        ? Math.floor(leftForeheadX) - 1
+        : Math.ceil(leftCheekX + faceW * 0.04)
+    );
+    const rx0 = Math.max(
+      0,
+      inUpperTempleZone
+        ? Math.ceil(rightForeheadX) + 1
+        : Math.floor(rightCheekX - faceW * 0.04)
+    );
+    const rx1 = Math.min(width - 1, Math.ceil(rightCheekX + sideBandW));
+
+    const scanSideSpan = (xStart: number, xEnd: number) => {
+      if (xEnd < xStart) return;
+      for (let x = xStart; x <= xEnd; x++) {
+        const idx = row + x;
+        if (faceHullMask[idx] || foreheadMask[idx]) continue;
+        const o = idx * 4;
+        const r = rgba[o];
+        const g = rgba[o + 1];
+        const b = rgba[o + 2];
+        const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+        if (luma > hairLumaCeil) continue;
+        // Reject warm facial/neck/temple skin pixels
+        const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+        const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+        if (r > 90 && r > g + 10 && cr >= 133 && cr <= 173 && cb >= 78 && cb <= 128) continue;
+        hairMask[idx] = 1;
+      }
+    };
+    scanSideSpan(lx0, lx1);
+    scanSideSpan(rx0, rx1);
+  }
+
+  enforceForeheadHairlineSeparation({
+    width,
+    height,
+    rgba,
+    foreheadHairline,
+    faceHullMask,
+    featureExclusionMask,
+    foreheadMask,
+    hairMask,
+  });
+
   const radius = Math.max(2, Math.floor(Math.min(width, height) * 0.015));
   for (const idx of INNER_LIP_INDICES) {
     drawCircleMask(innerLipMask, width, height, landmarks[idx][0], landmarks[idx][1], radius);
@@ -276,15 +508,31 @@ function buildNeuralMasks(
   const r2 = dist(172, 397) / (dist(234, 454) + 1e-6);
   const r3 = dist(54, 284) / (dist(172, 397) + 1e-6);
 
-  return { faceHullMask, featureExclusionMask, innerLipMask, outerLipMask, ratios: { r1, r2, r3 } };
+  return {
+    faceHullMask,
+    featureExclusionMask,
+    innerLipMask,
+    outerLipMask,
+    foreheadMask,
+    hairMask,
+    foreheadHairline,
+    ratios: { r1, r2, r3 },
+  };
 }
 
-function buildFallbackBoxMasks(width: number, height: number, box: FaceLandmarksBox) {
+function buildFallbackBoxMasks(
+  width: number,
+  height: number,
+  box: FaceLandmarksBox,
+  rgba: Uint8ClampedArray
+) {
   const n = width * height;
   const faceHullMask = new Uint8Array(n);
   const featureExclusionMask = new Uint8Array(n);
   const innerLipMask = new Uint8Array(n);
   const outerLipMask = new Uint8Array(n);
+  const foreheadMask = new Uint8Array(n);
+  const hairMask = new Uint8Array(n);
 
   const cx = box.centerX * width;
   const cy = box.centerY * height;
@@ -336,12 +584,30 @@ function buildFallbackBoxMasks(width: number, height: number, box: FaceLandmarks
     }
   }
 
+  const foreheadHairline = estimateFallbackForeheadHairline(rgba, width, height, box);
+  fillPolygonMask(foreheadMask, width, height, foreheadHairline.foreheadPolygon, 1);
+  fillPolygonMask(hairMask, width, height, foreheadHairline.crownHairPolygon, 1);
+
+  enforceForeheadHairlineSeparation({
+    width,
+    height,
+    rgba,
+    foreheadHairline,
+    faceHullMask,
+    featureExclusionMask,
+    foreheadMask,
+    hairMask,
+  });
+
   const r1 = (box.faceHeight * height) / Math.max(1, box.faceWidth * width);
   return {
     faceHullMask,
     featureExclusionMask,
     innerLipMask,
     outerLipMask,
+    foreheadMask,
+    hairMask,
+    foreheadHairline,
     ratios: { r1, r2: box.jawRatio, r3: box.foreheadRatio },
   };
 }
@@ -406,11 +672,12 @@ function sampleSkinFromImage(
   sourceRgba: Uint8ClampedArray = rgba,
   /** Linear-RGB matrix that turned sourceRgba into rgba; null when no correction was applied */
   correctionRgb: number[][] | null = null,
-  /** Optional directional lighting asymmetry info for side-lit shadow rejection */
+  /** Optional directional lighting asymmetry & mean face luma info for shadow/dim-light handling */
   sideLighting?: {
     asymmetry: number;
     brighterSide: "left" | "right" | "even";
     faceCenterX: number;
+    meanLuma?: number;
   }
 ) {
   const n = width * height;
@@ -423,9 +690,16 @@ function sampleSkinFromImage(
   let hemIndexSum = 0;
   let skinCount = 0;
 
+  // In genuine dim indoor light (meanLuma < 0.11), true skin drops into HSV v ∈ [32, 54]
+  // while keeping strict skin hue. Relaxing only the dark value floor prevents false region fallback.
+  const isDimLighting =
+    sideLighting?.meanLuma !== undefined && sideLighting.meanLuma < 0.11;
+  const minSkinValue = isDimLighting ? 32 : 55;
+  const minSkinSat = isDimLighting ? 18 : 20;
+
   const acceptIfSkin = (i: number, r: number, g: number, b: number): boolean => {
     const [h, s, v] = rgbToHsvOpenCv(r, g, b);
-    if (!((h <= 25 || h >= 170) && s >= 20 && s <= 220 && v >= 55)) return false;
+    if (!((h <= 25 || h >= 170) && s >= minSkinSat && s <= 220 && v >= minSkinValue)) return false;
     skinMask[i] = 1;
     const [lStar, aStar, bStar] = rgbToLab([r, g, b]);
     lVals.push(lStar);
@@ -509,20 +783,26 @@ function sampleSkinFromImage(
     }
   }
 
-  // Reject specular glare (L*>88), deep shadow (L*<20), and localized acne redness spikes
-  // (a* > median(a) + 9) when measuring true baseline skin undertone, while keeping skinMask intact.
+  // Reject specular glare (L*>88), deep shadow (L*<20 normal / L*<13 dim), and localized acne redness
+  // spikes (a* > median(a) + 9) when measuring true baseline skin undertone, keeping skinMask intact.
   let cleanL = lVals;
   let cleanA = aVals;
   let cleanB = bVals;
   let cleanX = xCoords;
   if (lVals.length >= 120) {
     const medA = median(aVals);
+    const minLGate = isDimLighting ? 13 : 20;
+    let dimNoiseFloor = minLGate;
+    if (isDimLighting) {
+      const sortedL = [...lVals].sort((a, b) => a - b);
+      dimNoiseFloor = Math.max(minLGate, sortedL[Math.floor(sortedL.length * 0.2)]);
+    }
     const fL: number[] = [];
     const fA: number[] = [];
     const fB: number[] = [];
     const fX: number[] = [];
     for (let i = 0; i < lVals.length; i++) {
-      if (lVals[i] >= 20 && lVals[i] <= 88 && aVals[i] <= medA + 9.0) {
+      if (lVals[i] >= dimNoiseFloor && lVals[i] <= 88 && aVals[i] <= medA + 9.0) {
         fL.push(lVals[i]);
         fA.push(aVals[i]);
         fB.push(bVals[i]);
@@ -618,10 +898,19 @@ export function runPortraitAnalysisPipeline(
       : null;
   const hasNeural = canonicalNeural !== null;
   const masks = hasNeural
-    ? buildNeuralMasks(width, height, canonicalNeural)
-    : buildFallbackBoxMasks(width, height, box);
+    ? buildNeuralMasks(width, height, canonicalNeural, originalRgba)
+    : buildFallbackBoxMasks(width, height, box, originalRgba);
 
-  const { faceHullMask, featureExclusionMask, innerLipMask, outerLipMask, ratios } = masks;
+  const {
+    faceHullMask,
+    featureExclusionMask,
+    innerLipMask,
+    outerLipMask,
+    foreheadMask,
+    hairMask,
+    foreheadHairline,
+    ratios,
+  } = masks;
 
   let wbDiagnostics: WhiteBalanceDiagnostics;
   // Two corrected images with different jobs:
@@ -875,11 +1164,22 @@ export function runPortraitAnalysisPipeline(
       skinSamplingPrng.getDrawCount(),
   };
 
+  const hairMetrics = analyzeNaturalHairColor({
+    rgba: correctedRgba,
+    width,
+    height,
+    hairMask,
+    foreheadMask,
+    skinMask: skinSample.skinMask,
+    faceHullMask,
+  });
+
   return {
     whiteBalance: wbDiagnostics,
     faceShape,
     skinMetrics,
     lipMetrics,
+    hairMetrics,
     chromophores,
     season,
     blendedTargets,
@@ -893,9 +1193,12 @@ export function runPortraitAnalysisPipeline(
       usedRegionFallback: skinSample.usedRegionFallback,
     },
     determinism,
+    foreheadHairline,
     neuralLandmarks: canonicalNeural,
     skinMask: skinSample.skinMask,
     faceHullMask,
+    foreheadMask,
+    hairMask,
     correctedRgba,
     originalRgba,
     width,

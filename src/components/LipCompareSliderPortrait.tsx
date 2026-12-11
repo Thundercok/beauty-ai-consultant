@@ -216,20 +216,20 @@ export const LipCompareSliderPortrait: React.FC<LipCompareSliderPortraitProps> =
     visible: boolean,
     refCb: (el: HTMLElement | null) => void
   ) => {
-    const baseClasses = `absolute top-3.5 ${positionClass} z-20 max-w-[44%] min-h-[32px] px-2.5 py-1 rounded-[3px] backdrop-blur-md border text-left inline-flex items-center gap-2 transition-all duration-150 ${
+    const baseClasses = `absolute top-3 ${positionClass} z-20 max-w-[44%] min-h-[32px] px-2.5 py-1 border-2 text-left inline-flex items-center gap-2 transition-all duration-150 ${
       side.isSelected
-        ? "bg-white/95 text-[#111111] border-white shadow-[0_4px_14px_rgba(0,0,0,0.22)]"
-        : "bg-[#111111]/78 text-white border-white/15"
+        ? "bg-white text-[#0D0D0D] border-[#0D0D0D] shadow-[3px_3px_0_#E11D2E]"
+        : "bg-[#0D0D0D]/90 text-white border-white/80 shadow-[2px_2px_0_#0D0D0D]"
     }`;
 
     const content = (
       <>
         <span
-          className="w-3 h-3 rounded-full ring-1 ring-black/15 shrink-0"
+          className="w-3 h-3 border border-black/40 shrink-0"
           style={{ backgroundColor: side.swatchHex }}
           aria-hidden="true"
         />
-        <span className="text-[11px] font-semibold truncate">
+        <span className="font-mono text-[11px] font-bold truncate">
           {side.label ? `${side.prefix} · ${side.label}` : side.prefix}
         </span>
       </>
@@ -261,7 +261,7 @@ export const LipCompareSliderPortrait: React.FC<LipCompareSliderPortraitProps> =
   };
 
   return (
-    <div className="w-full bg-[#F5F5F5] sm:py-4 md:p-0 md:bg-[#111111] border border-[#E5E5E5] overflow-hidden">
+    <div className="w-full bg-[#0D0D0D] border-2 border-[#0D0D0D] zine-shadow overflow-hidden">
       <div
         ref={containerRef}
         data-testid={testId}
@@ -272,7 +272,7 @@ export const LipCompareSliderPortrait: React.FC<LipCompareSliderPortraitProps> =
         onPointerUp={commitDragEnd}
         onPointerCancel={commitDragEnd}
         onDoubleClick={handleDoubleClick}
-        className="relative aspect-[4/5] w-full max-w-[460px] mx-auto md:max-w-none overflow-hidden bg-[#111111] sm:border sm:border-[#E5E5E5] md:border-0 select-none touch-pan-y cursor-ew-resize"
+        className="relative aspect-[4/5] w-full max-w-[460px] mx-auto md:max-w-none overflow-hidden bg-[#0D0D0D] select-none touch-pan-y cursor-ew-resize"
       >
       {/* Right Base Layer */}
       <div className="absolute inset-0">
@@ -284,7 +284,7 @@ export const LipCompareSliderPortrait: React.FC<LipCompareSliderPortraitProps> =
           virtualMakeup={rightSide.makeup}
           zoomToLips={zoomToLips}
           fit="cover"
-          containerClassName="h-full w-full bg-zinc-950"
+          containerClassName="h-full w-full bg-[#0D0D0D]"
         />
       </div>
 
@@ -302,19 +302,19 @@ export const LipCompareSliderPortrait: React.FC<LipCompareSliderPortraitProps> =
           virtualMakeup={leftSide.makeup}
           zoomToLips={zoomToLips}
           fit="cover"
-          containerClassName="h-full w-full bg-zinc-950"
+          containerClassName="h-full w-full bg-[#0D0D0D]"
         />
       </div>
 
       {/* Top Corner Labels */}
-      {renderCornerTag(leftSide, "left-3.5", showBeforeBadge, (el) => {
+      {renderCornerTag(leftSide, "left-3", showBeforeBadge, (el) => {
         leftBadgeRef.current = el;
       })}
-      {renderCornerTag(rightSide, "right-3.5", showAfterBadge, (el) => {
+      {renderCornerTag(rightSide, "right-3", showAfterBadge, (el) => {
         rightBadgeRef.current = el;
       })}
 
-      {/* Hairline Vertical Split Divider & Sculpted Drag Handle */}
+      {/* Sharp Vertical Split Divider & Print-Zine Drag Handle */}
       <div
         ref={dividerRef}
         role="slider"
@@ -329,18 +329,18 @@ export const LipCompareSliderPortrait: React.FC<LipCompareSliderPortraitProps> =
         className={`absolute top-0 bottom-0 z-20 -translate-x-1/2 w-11 flex items-center justify-center focus:outline-none group ${motionTimingClass}`}
       >
         <div
-          className={`w-[1.5px] h-full transition-colors ${
+          className={`w-[2px] h-full transition-colors ${
             isDragging
-              ? "bg-white shadow-[0_0_12px_rgba(0,0,0,0.7)]"
-              : "bg-white/90 shadow-[0_0_8px_rgba(0,0,0,0.45)]"
+              ? "bg-[#E11D2E] shadow-[0_0_8px_rgba(0,0,0,0.8)]"
+              : "bg-white shadow-[0_0_6px_rgba(0,0,0,0.6)]"
           }`}
         />
 
         <div
-          className={`absolute top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/95 backdrop-blur-md text-zinc-900 border border-black/10 flex items-center justify-center transition-transform duration-150 ${
+          className={`absolute top-1/2 -translate-y-1/2 w-9 h-9 bg-white text-[#0D0D0D] border-2 border-[#0D0D0D] flex items-center justify-center transition-transform duration-150 ${
             isDragging
-              ? "scale-110 shadow-[0_8px_24px_rgba(0,0,0,0.38)] ring-4 ring-white/30"
-              : "shadow-[0_4px_16px_rgba(0,0,0,0.28)] group-hover:scale-105 group-focus-visible:ring-4 group-focus-visible:ring-rose-500/35"
+              ? "scale-110 shadow-[4px_4px_0_#E11D2E]"
+              : "shadow-[3px_3px_0_#0D0D0D] group-hover:scale-105 group-focus-visible:shadow-[3px_3px_0_#E11D2E]"
           }`}
         >
           <MoveHorizontal className="w-4 h-4 stroke-[2.2]" />
@@ -348,12 +348,12 @@ export const LipCompareSliderPortrait: React.FC<LipCompareSliderPortraitProps> =
       </div>
 
       {/* Measured Bottom Scrim */}
-      <div className="absolute inset-x-0 bottom-0 z-10 pt-14 pb-3.5 px-4 bg-gradient-to-t from-black/80 via-black/35 to-transparent pointer-events-none flex items-end justify-between gap-2 text-[11px] text-white/90">
-        <span className="truncate font-medium">{leftSide.footerCaption}</span>
-        <span className="hidden sm:inline text-white/70 shrink-0 text-[10px] tracking-wide">
+      <div className="absolute inset-x-0 bottom-0 z-10 pt-14 pb-3.5 px-4 bg-gradient-to-t from-[#0D0D0D]/85 via-[#0D0D0D]/40 to-transparent pointer-events-none flex items-end justify-between gap-2 text-[11px] text-white">
+        <span className="truncate font-bold">{leftSide.footerCaption}</span>
+        <span className="hidden sm:inline font-mono text-white/75 shrink-0 text-[10px] uppercase tracking-[0.06em]">
           {hintText}
         </span>
-        <span className="truncate text-right font-medium">{rightSide.footerCaption}</span>
+        <span className="truncate text-right font-bold">{rightSide.footerCaption}</span>
       </div>
       </div>
     </div>

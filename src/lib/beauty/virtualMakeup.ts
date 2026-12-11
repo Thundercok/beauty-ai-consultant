@@ -2,7 +2,17 @@ import { hexToRgb, linearChannelToSrgb, srgbChannelToLinear } from "./bradfordCa
 import type { SideBias } from "./facialSymmetry";
 import { kubelkaMunkLipBlend } from "./kubelkaMunk";
 import { fillPolygonMask } from "./neuralLandmarks";
-import type { FaceLandmarksBox, FaceShapeName } from "./types";
+import {
+  applyVirtualHairstyleToRgba,
+  hasActiveVirtualHairstyle,
+  type VirtualHairstyleOptions,
+} from "./virtualHairstyle";
+import type {
+  FaceLandmarksBox,
+  FaceShapeName,
+  ForeheadHairlineBoundary,
+  HairMetrics,
+} from "./types";
 
 /**
  * Canonical MediaPipe 468/478 outer lip contour (ordered perimeter).
@@ -74,6 +84,13 @@ export interface VirtualMakeupOptions {
   eyeshadowHex?: string;
   eyeshadowIntensity?: number;
   droopingEyeSide?: SideBias;
+  /** Virtual hairstyle cut & hair-color try-on */
+  hairstyle?: VirtualHairstyleOptions;
+  hairMask?: Uint8Array;
+  foreheadMask?: Uint8Array;
+  faceHullMask?: Uint8Array;
+  foreheadHairline?: ForeheadHairlineBoundary | null;
+  hairMetrics?: HairMetrics | null;
   faceShape?: FaceShapeName;
   precomputedLipMask?: CachedLipMask;
 }
@@ -85,7 +102,8 @@ export function hasActiveVirtualMakeup(options?: VirtualMakeupOptions): boolean 
       options.blushEnabled ||
       options.browEnabled ||
       options.contourEnabled ||
-      options.eyeshadowEnabled
+      options.eyeshadowEnabled ||
+      hasActiveVirtualHairstyle(options.hairstyle)
   );
 }
 
@@ -897,6 +915,20 @@ export function applyVirtualMakeupToRgba(
         }
       }
     }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 6. Virtual Hairstyle Cut & Hair-Color Try-On (strictly forehead/eye-safe)
+  // ---------------------------------------------------------------------------
+  if (options.hairstyle && hasActiveVirtualHairstyle(options.hairstyle)) {
+    return applyVirtualHairstyleToRgba(out, width, height, landmarks, box, options.hairstyle, {
+      hairMask: options.hairMask,
+      foreheadMask: options.foreheadMask,
+      skinMask: skinMask ?? undefined,
+      faceHullMask: options.faceHullMask,
+      foreheadHairline: options.foreheadHairline ?? null,
+      hairMetrics: options.hairMetrics ?? null,
+    });
   }
 
   return out;

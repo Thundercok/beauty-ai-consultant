@@ -68,13 +68,20 @@ jobs:
       - name: Build static production bundle
         run: bun run build
         env:
-          BASE_PATH: /${{ github.event.repository.name }}/
+          BASE_PATH: ${{ github.event.repository.name == format('{0}.github.io', github.repository_owner) && '/' || format('/{0}/', github.event.repository.name) }}
 
       - name: Verify production bundle & SPA fallback
+        env:
+          EXPECTED_BASE_PATH: ${{ github.event.repository.name == format('{0}.github.io', github.repository_owner) && '/' || format('/{0}/', github.event.repository.name) }}
         run: |
           cp dist/index.html dist/404.html
+          touch dist/.nojekyll
+          rm -rf dist/assets/aistudio
           test -s dist/index.html
           test -s dist/404.html
+          test -f dist/.nojekyll
+          test ! -d dist/assets/aistudio
+          grep -Fq "${EXPECTED_BASE_PATH}assets/" dist/index.html
           test -s dist/manifest.webmanifest
           test -s dist/sw.js
           test -s dist/mediapipe/face_landmarker.task

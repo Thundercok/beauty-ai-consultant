@@ -26,22 +26,15 @@ export const TopProgressBar: React.FC<TopProgressBarProps> = ({
       aria-hidden={!visible}
       data-testid="top-progress-bar"
       data-visible={visible ? "true" : "false"}
-      className={`fixed top-0 left-0 right-0 z-50 h-[3px] pointer-events-none transition-opacity duration-300 ease-out ${
+      className={`fixed top-0 left-0 right-0 z-50 h-[2px] pointer-events-none transition-opacity duration-300 ease-out ${
         visible ? "opacity-100" : "opacity-0"
       }`}
     >
-      <div className="w-full h-full bg-[#E6DFD3]/70 overflow-hidden">
+      <div className="w-full h-full bg-[#E5E3DC] overflow-hidden">
         <div
-          className="relative h-full w-full origin-left bg-gradient-to-r from-[#C87D6E] via-[#A64B3E] to-[#1F1B18] transition-transform duration-300 ease-out will-change-transform"
+          className="h-full w-full origin-left bg-[#0D0D0D] transition-transform duration-200 ease-out will-change-transform"
           style={{ transform: `scaleX(${clamped})` }}
-        >
-          {visible && clamped > 0 && clamped < 1 && (
-            <span
-              aria-hidden="true"
-              className="absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/55 to-transparent animate-progress-sheen"
-            />
-          )}
-        </div>
+        />
       </div>
     </div>
   );

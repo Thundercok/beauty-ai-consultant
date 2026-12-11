@@ -23,11 +23,19 @@ import {
   type TryOnMode,
 } from "../lib/beauty/lipCompareState";
 import { ciede2000 } from "../lib/beauty/productMatcher";
+import { getPersonalStyleGuide } from "../lib/beauty/personalStyleGuide";
 import {
   FULL_FACE_LOOK_PRESETS,
   type FullFaceLookPreset,
   type FullFacePresetId,
 } from "../lib/beauty/quickTryOn";
+import {
+  HAIRSTYLE_PRESETS,
+  hasActiveVirtualHairstyle,
+  recommendHairstyleForFaceShape,
+  type HairstyleId,
+  type VirtualHairstyleOptions,
+} from "../lib/beauty/virtualHairstyle";
 import {
   deltaEToMatchPercent,
   type VirtualMakeupOptions,
@@ -43,7 +51,7 @@ import { HonestMakeupVerdictCard } from "./HonestMakeupVerdictCard";
 import { LipCompareSliderPortrait, type SliderSideSpec } from "./LipCompareSliderPortrait";
 import { PortraitCanvas } from "./PortraitCanvas";
 
-type MakeupLayerTab = "lip" | "blush" | "eyeshadow";
+type MakeupLayerTab = "lip" | "blush" | "eyeshadow" | "hair";
 
 interface LipTryOnViewProps {
   report: ConsultationReport;
@@ -66,6 +74,8 @@ interface LipTryOnViewProps {
   initialMode?: TryOnMode;
   initialCompareBProduct?: MatchedProduct | null;
   compareRequestKey?: number;
+  initialHairColorHex?: string | null;
+  hairRequestKey?: number;
   savedIds: Set<number>;
   onToggleSave: (id: number) => void;
   onOpenDupes?: (product: MatchedProduct | null) => void;
@@ -106,6 +116,12 @@ const BUDGET_FILTERS: Array<{ id: PriceTierId; label: string }> = [
   { id: "luxury_350k_plus", label: "Trên 350k" },
 ];
 
+const HAIR_STRENGTH_PRESETS: Array<{ id: string; label: string; value: number }> = [
+  { id: "soft", label: "Nhẹ", value: 0.42 },
+  { id: "balanced", label: "Vừa", value: 0.64 },
+  { id: "bold", label: "Rõ màu", value: 0.84 },
+];
+
 export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
   report,
   faceBox,
@@ -127,6 +143,8 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
   initialMode = "single",
   initialCompareBProduct = null,
   compareRequestKey = 0,
+  initialHairColorHex = null,
+  hairRequestKey = 0,
   savedIds,
   onToggleSave,
   onOpenDupes,
@@ -201,6 +219,19 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
   const [holdingBare, setHoldingBare] = useState(false);
   const [zoomToLips, setZoomToLips] = useState(false);
 
+  // Virtual Hairstyle & Hair-Color state
+  const recommendedHairstyle = useMemo(
+    () => recommendHairstyleForFaceShape(report.faceShape.primary),
+    [report.faceShape.primary]
+  );
+  const seasonHairGuide = useMemo(
+    () => getPersonalStyleGuide(report.season.season).hair,
+    [report.season.season]
+  );
+  const [hairstyleId, setHairstyleId] = useState<HairstyleId>("original");
+  const [hairColorHex, setHairColorHex] = useState<string | null>(initialHairColorHex);
+  const [hairColorStrength, setHairColorStrength] = useState<number>(0.64);
+
   // Sync external Original-vs-Dupe compare requests from DupeFinderView
   useEffect(() => {
     if (compareRequestKey > 0 && initialCompareBProduct) {
@@ -212,6 +243,20 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
       setCompareBare(false);
     }
   }, [compareRequestKey, initialCompareBProduct]);
+
+  // Sync external "Thử tóc" request from Verdict -> Style Guide
+  useEffect(() => {
+    if (hairRequestKey > 0) {
+      setTryOnMode("single");
+      setActiveLayer("hair");
+      setCompareBare(false);
+      setZoomToLips(false);
+      setHairstyleId((prev) => (prev === "original" ? recommendedHairstyle : prev));
+      if (initialHairColorHex !== undefined) {
+        setHairColorHex(initialHairColorHex);
+      }
+    }
+  }, [hairRequestKey, initialHairColorHex, recommendedHairstyle]);
 
   const productB = useMemo(() => {
     if (explicitCompareB && explicitCompareB.id === secondShadeId) {
@@ -327,6 +372,23 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
     ]
   );
 
+  const activeHairstyleOption: VirtualHairstyleOptions = useMemo(
+    () => ({
+      enabled: true,
+      styleId: hairstyleId,
+      colorHex: hairColorHex,
+      colorStrength: hairColorStrength,
+    }),
+    [hairstyleId, hairColorHex, hairColorStrength]
+  );
+
+  const isHairActive = hasActiveVirtualHairstyle(activeHairstyleOption);
+  const activeHairPreset =
+    HAIRSTYLE_PRESETS.find((h) => h.id === hairstyleId) ?? HAIRSTYLE_PRESETS[0];
+  const activeHairColorObj = seasonHairGuide.best.find(
+    (s) => s.hex.toLowerCase() === (hairColorHex ?? "").toLowerCase()
+  );
+
   const virtualMakeupBare: VirtualMakeupOptions = useMemo(
     () => ({
       lipEnabled: false,
@@ -339,6 +401,7 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
       eyeshadowEnabled: false,
       eyeshadowHex: effectiveEyeshadowHex,
       eyeshadowIntensity: 0,
+      hairstyle: { enabled: false, styleId: "original", colorHex: null },
       faceShape: report.faceShape.primary,
     }),
     [report.lipMetrics.lipBaseHex, effectiveBlushHex, effectiveEyeshadowHex, report.faceShape.primary]
@@ -359,6 +422,9 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
       eyeshadowEnabled: !isBareSingleActive && eyeshadowEnabled,
       eyeshadowHex: effectiveEyeshadowHex,
       eyeshadowIntensity,
+      hairstyle: isBareSingleActive
+        ? { enabled: false, styleId: "original", colorHex: null }
+        : activeHairstyleOption,
       faceShape: report.faceShape.primary,
     }),
     [
@@ -376,6 +442,7 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
       eyeshadowEnabled,
       effectiveEyeshadowHex,
       eyeshadowIntensity,
+      activeHairstyleOption,
       report.faceShape.primary,
     ]
   );
@@ -386,8 +453,9 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
       lipEnabled: isCompareTwo ? true : lipEnabled,
       blushEnabled,
       eyeshadowEnabled,
+      hairstyle: activeHairstyleOption,
     }),
-    [virtualMakeupA, isCompareTwo, lipEnabled, blushEnabled, eyeshadowEnabled]
+    [virtualMakeupA, isCompareTwo, lipEnabled, blushEnabled, eyeshadowEnabled, activeHairstyleOption]
   );
 
   const virtualMakeupB: VirtualMakeupOptions = useMemo(
@@ -405,6 +473,7 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
       eyeshadowEnabled,
       eyeshadowHex: effectiveEyeshadowHex,
       eyeshadowIntensity,
+      hairstyle: activeHairstyleOption,
       faceShape: report.faceShape.primary,
     }),
     [
@@ -420,6 +489,7 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
       eyeshadowEnabled,
       effectiveEyeshadowHex,
       eyeshadowIntensity,
+      activeHairstyleOption,
       report.faceShape.primary,
     ]
   );
@@ -601,6 +671,14 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
     lipEnabled && productA ? `Son ${productA.shade}` : null,
     blushEnabled && activeBlush ? `Má ${activeBlush.shade}` : null,
     eyeshadowEnabled && activeEyeshadow ? `Mắt ${activeEyeshadow.shade}` : null,
+    isHairActive
+      ? [
+          hairstyleId !== "original" ? activeHairPreset.labelVi : null,
+          activeHairColorObj ? activeHairColorObj.name : hairColorHex ? "Nhuộm tóc" : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -651,11 +729,11 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
     : null;
 
   return (
-    <div data-testid="full-face-studio" className="space-y-3">
+    <div data-testid="full-face-studio" className="space-y-3.5 pr-1.5 pb-1.5">
       {/* Compact active compare banner only when comparing 2 shades or before/after */}
       {(isCompareTwo || isBareVsLip) && (
-        <div className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-[#F3EEE6] border border-[#E6DFD3] text-xs">
-          <span className="font-semibold text-[#1F1B18] truncate">
+        <div className="flex items-center justify-between gap-2 px-3.5 py-2 bg-white border-2 border-[#0D0D0D] zine-shadow-sm text-xs">
+          <span className="font-bold text-[#0D0D0D] uppercase tracking-[0.04em] truncate">
             {isCompareTwo ? "So 2 màu son (A ↔ B)" : "So Trước / Sau"}
           </span>
           <div className="flex items-center gap-1.5 shrink-0">
@@ -663,7 +741,7 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
               <button
                 type="button"
                 onClick={handleSwapAB}
-                className="px-2.5 py-1 rounded-full bg-white border border-[#D7CEC0] text-[#1F1B18] font-medium inline-flex items-center gap-1 cursor-pointer"
+                className="px-2.5 py-1 bg-[#F5F4F0] border-2 border-[#0D0D0D] text-[#0D0D0D] font-bold inline-flex items-center gap-1 hover:bg-[#0D0D0D] hover:text-white transition-colors cursor-pointer"
               >
                 <ArrowLeftRight className="w-3 h-3" />
                 <span>Đổi A⇄B</span>
@@ -672,7 +750,7 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
             <button
               type="button"
               onClick={() => handleSwitchMode("single")}
-              className="px-3 py-1 rounded-full bg-[#1F1B18] text-white font-semibold cursor-pointer"
+              className="px-3 py-1 bg-[#0D0D0D] hover:bg-[#E11D2E] border-2 border-[#0D0D0D] text-white font-bold transition-colors cursor-pointer"
             >
               Thử trọn mặt
             </button>
@@ -680,7 +758,7 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 lg:gap-6 items-stretch">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 lg:gap-5 items-stretch">
         {/* Left: Viewport-Fitted Editorial Mirror Canvas (hold to peek bare face) */}
         <div className="md:col-span-5">
           {isCompareTwo && compareLeftSpec && compareRightSpec ? (
@@ -711,7 +789,7 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
             />
           ) : (
             <div
-              className="relative bg-[#1F1B18] rounded-3xl overflow-hidden h-[34dvh] min-h-[205px] max-h-[270px] md:h-[calc(100dvh-160px)] md:max-h-[500px] md:min-h-[360px] w-full border border-[#E6DFD3] select-none"
+              className="relative bg-[#0D0D0D] overflow-hidden h-[34dvh] min-h-[205px] max-h-[270px] md:h-[calc(100dvh-160px)] md:max-h-[500px] md:min-h-[360px] w-full border border-[#0D0D0D] select-none"
               onPointerDown={(e) => {
                 if ((e.target as HTMLElement).closest("button")) return;
                 setHoldingBare(true);
@@ -728,28 +806,28 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
                 virtualMakeup={virtualMakeupA}
                 zoomToLips={zoomToLips}
                 fit="cover"
-                containerClassName="h-full w-full bg-[#1F1B18]"
+                containerClassName="h-full w-full bg-[#0D0D0D]"
               />
 
-              <div className="absolute inset-x-0 bottom-0 pt-8 pb-2.5 px-3.5 bg-gradient-to-t from-[#1F1B18]/82 via-[#1F1B18]/35 to-transparent pointer-events-none">
-                <div className="text-[10px] sm:text-[11px] text-[#F5DCCF] truncate">
-                  {isBareSingleActive ? "Đang xem mặt mộc" : "Giữ lên ảnh để so mặt mộc"}
+              <div className="absolute inset-x-0 bottom-0 pt-8 pb-2.5 px-3.5 bg-gradient-to-t from-[#0D0D0D]/88 via-[#0D0D0D]/40 to-transparent pointer-events-none">
+                <div className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#F5F4F0]/80 truncate">
+                  {isBareSingleActive ? "Mặt mộc" : "Giữ lên ảnh để xem mặt mộc"}
                 </div>
-                <div className="text-xs font-semibold text-white truncate">
-                  {activeLayersLabel || "Chạm một màu bên cạnh để thử"}
+                <div className="text-xs font-bold text-white truncate">
+                  {activeLayersLabel || "Chọn một màu bên cạnh"}
                 </div>
               </div>
             </div>
           )}
         </div>
 
-        {/* Right: Single Zero-Scroll Shade Picker + Core Actions (Tìm dupe · Chia sẻ) */}
+        {/* Right: Single Zero-Scroll Shade & Hairstyle Picker + Core Actions */}
         <div className="md:col-span-7 flex flex-col">
-          <div className="flex-1 bg-white rounded-3xl border border-[#E6DFD3] p-4 sm:p-5 flex flex-col justify-between gap-3.5">
+          <div className="flex-1 bg-white border border-[#0D0D0D] p-4 sm:p-5 flex flex-col justify-between gap-3.5">
             <div className="space-y-3.5">
-              {/* Layer Switcher (Son · Má · Mắt) OR Compare Slot Switcher (A / B) */}
+              {/* Layer Switcher (Son · Má · Mắt · Tóc) OR Compare Slot Switcher (A / B) */}
               {isCompareTwo && productA && productB ? (
-                <div className="grid grid-cols-2 gap-1.5 p-1 bg-[#F3EEE6] rounded-xl">
+                <div className="grid grid-cols-2 border border-[#0D0D0D]/30 divide-x divide-[#0D0D0D]/20 bg-white">
                   {(
                     [
                       { slot: "A" as const, prod: productA, hex: simA.renderedHex },
@@ -763,14 +841,14 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
                         type="button"
                         data-testid={`compare-slot-${slot}`}
                         onClick={() => setActiveSlot(slot)}
-                        className={`min-h-[36px] px-2.5 py-1 rounded-lg text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer min-w-0 ${
+                        className={`min-h-[38px] px-2.5 py-1 text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer min-w-0 ${
                           active
-                            ? "bg-white text-[#1F1B18] font-semibold shadow-2xs"
-                            : "text-[#746A61] hover:text-[#1F1B18]"
+                            ? "bg-[#0D0D0D] text-white font-bold"
+                            : "bg-white text-[#52524E] hover:bg-[#ECEAE4] hover:text-[#0D0D0D] font-semibold"
                         }`}
                       >
                         <span
-                          className="w-3 h-3 rounded-full ring-1 ring-black/15 shrink-0"
+                          className="w-3 h-3 border border-white/50 shrink-0"
                           style={{ backgroundColor: hex }}
                         />
                         <span className="truncate">
@@ -783,23 +861,29 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
               ) : (
                 <div
                   role="tablist"
-                  aria-label="Chọn lớp trang điểm để thử"
-                  className="grid grid-cols-3 gap-1 p-1 bg-[#F3EEE6] rounded-xl"
+                  aria-label="Chọn lớp trang điểm hoặc kiểu tóc để thử"
+                  className="grid grid-cols-4 border border-[#0D0D0D]/30 divide-x divide-[#0D0D0D]/20 bg-white"
                 >
                   {(
                     [
-                      { id: "lip" as const, label: "Son môi", on: lipEnabled, hex: simA.renderedHex },
+                      { id: "lip" as const, label: "Son", on: lipEnabled, hex: simA.renderedHex },
                       {
                         id: "blush" as const,
-                        label: "Má hồng",
+                        label: "Má",
                         on: blushEnabled,
                         hex: effectiveBlushHex,
                       },
                       {
                         id: "eyeshadow" as const,
-                        label: "Phấn mắt",
+                        label: "Mắt",
                         on: eyeshadowEnabled,
                         hex: effectiveEyeshadowHex,
+                      },
+                      {
+                        id: "hair" as const,
+                        label: "Kiểu tóc",
+                        on: isHairActive,
+                        hex: hairColorHex ?? "#26201D",
                       },
                     ] as const
                   ).map((layer) => {
@@ -811,16 +895,21 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
                         role="tab"
                         data-testid={`studio-layer-${layer.id}`}
                         aria-selected={active}
-                        onClick={() => setActiveLayer(layer.id)}
-                        className={`min-h-[34px] px-2 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
+                        onClick={() => {
+                          setActiveLayer(layer.id);
+                          if (layer.id === "hair") setZoomToLips(false);
+                        }}
+                        className={`min-h-[36px] px-1.5 sm:px-2 text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
                           active
-                            ? "bg-white text-[#1F1B18] font-semibold shadow-2xs"
-                            : "text-[#746A61] hover:text-[#1F1B18]"
+                            ? "bg-[#0D0D0D] text-white font-bold"
+                            : "bg-white text-[#52524E] hover:bg-[#ECEAE4] hover:text-[#0D0D0D] font-semibold"
                         }`}
                       >
                         <span
-                          className={`w-2.5 h-2.5 rounded-full shrink-0 transition-opacity ${
-                            layer.on ? "opacity-100 ring-1 ring-black/15" : "opacity-30 bg-[#B6ABA0]"
+                          className={`w-2.5 h-2.5 shrink-0 transition-opacity ${
+                            layer.on
+                              ? "opacity-100 border border-[#0D0D0D]"
+                              : "opacity-30 bg-[#8A8882]"
                           }`}
                           style={layer.on ? { backgroundColor: layer.hex } : undefined}
                         />
@@ -831,72 +920,102 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
                 </div>
               )}
 
-              {/* Compact Focused Product Header */}
-              {focusedProduct && (
-                <div className="flex items-center justify-between gap-2.5 pb-3 border-b border-[#EFE9DF]">
+              {/* Compact Focused Product Header (or Hairstyle Header when on Kiểu tóc tab) */}
+              {!isCompareTwo && activeLayer === "hair" ? (
+                <div className="flex items-center justify-between gap-2.5 pb-3 border-b border-[#0D0D0D]/20">
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 text-[11px] text-[#746A61] truncate">
-                      <span className="font-semibold text-[#1F1B18]">{focusedProduct.brand}</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="tabular-nums">{focusedPrice?.priceRangeLabel}</span>
-                      {(activeLayer === "lip" || isCompareTwo) && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="font-semibold text-[#A64B3E] truncate">
-                            {focusedAudit.verdictTagVi}
-                          </span>
-                        </>
-                      )}
+                    <div className="flex items-center gap-1.5 font-mono text-[11px] text-[#52524E] truncate">
+                      <span className="font-bold text-[#0D0D0D] uppercase">TÓC &amp; MÀU NHUỘM</span>
+                      <span aria-hidden="true">/</span>
+                      <span className="text-[#C81D2E] font-semibold truncate">
+                        {activeHairColorObj ? activeHairColorObj.name : "Màu tóc gốc"}
+                      </span>
                     </div>
-                    <h2 className="font-display text-base sm:text-lg font-semibold text-[#1F1B18] leading-snug truncate">
-                      {focusedProduct.name} — {focusedProduct.shade}
+                    <h2 className="font-display text-base sm:text-lg font-bold text-[#0D0D0D] leading-snug truncate">
+                      {activeHairPreset.labelVi} — {activeHairPreset.shortNoteVi}
                     </h2>
                   </div>
-
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  {isHairActive && (
                     <button
                       type="button"
-                      onClick={() => onToggleSave(focusedProduct.id)}
-                      aria-label={isFocusedSaved ? "Bỏ lưu sản phẩm" : "Lưu sản phẩm"}
-                      className={`w-9 h-9 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
-                        isFocusedSaved
-                          ? "bg-[#F6EAE7] border-[#E3C0B8] text-[#A64B3E]"
-                          : "bg-white border-[#D7CEC0] text-[#746A61] hover:border-[#1F1B18]"
-                      }`}
+                      data-testid="hair-reset-btn"
+                      onClick={() => {
+                        setHairstyleId("original");
+                        setHairColorHex(null);
+                      }}
+                      className="shrink-0 min-h-[32px] px-2.5 border border-[#0D0D0D]/30 hover:border-[#0D0D0D] bg-white font-mono text-[11px] font-semibold text-[#0D0D0D] cursor-pointer"
                     >
-                      <Heart
-                        className={`w-4 h-4 ${
-                          isFocusedSaved ? "fill-[#A64B3E] text-[#A64B3E]" : ""
-                        }`}
-                      />
+                      Về gốc
                     </button>
-
-                    {focusedShopLinks && (
-                      <a
-                        href={focusedShopLinks.shopeeUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="min-h-[36px] px-3.5 rounded-full bg-[#1F1B18] hover:bg-[#3A332E] text-white text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap"
-                      >
-                        <span>Shopee</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
-                    )}
-                  </div>
+                  )}
                 </div>
+              ) : (
+                focusedProduct && (
+                  <div className="flex items-center justify-between gap-2.5 pb-3 border-b border-[#0D0D0D]/20">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 font-mono text-[11px] text-[#52524E] truncate">
+                        <span className="font-bold text-[#0D0D0D] uppercase">{focusedProduct.brand}</span>
+                        <span aria-hidden="true">/</span>
+                        <span className="tabular-nums">{focusedPrice?.priceRangeLabel}</span>
+                        {(activeLayer === "lip" || isCompareTwo) && (
+                          <>
+                            <span aria-hidden="true">/</span>
+                            <span className="font-bold text-[#C81D2E] truncate">
+                              {focusedAudit.verdictTagVi}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                      <h2 className="font-display text-base sm:text-lg font-bold text-[#0D0D0D] leading-snug truncate">
+                        {focusedProduct.name} — {focusedProduct.shade}
+                      </h2>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => onToggleSave(focusedProduct.id)}
+                        aria-label={isFocusedSaved ? "Bỏ lưu sản phẩm" : "Lưu sản phẩm"}
+                        className={`w-9 h-9 border flex items-center justify-center transition-colors cursor-pointer ${
+                          isFocusedSaved
+                            ? "bg-[#FFF1F2] border-[#E11D2E] text-[#E11D2E]"
+                            : "bg-white border-[#0D0D0D]/30 text-[#0D0D0D] hover:border-[#0D0D0D]"
+                        }`}
+                      >
+                        <Heart
+                          className={`w-4 h-4 ${
+                            isFocusedSaved ? "fill-[#E11D2E] text-[#E11D2E]" : ""
+                          }`}
+                        />
+                      </button>
+
+                      {focusedShopLinks && (
+                        <a
+                          href={focusedShopLinks.shopeeUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="min-h-[36px] px-3.5 border border-[#0D0D0D] bg-[#0D0D0D] hover:bg-[#C81D2E] hover:border-[#C81D2E] text-white text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap transition-colors"
+                        >
+                          <span>Shopee</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                )
               )}
 
               {/* Compact 1-Row Horizontal Swatch Rail (zero vertical page growth) */}
               {activeLayer === "lip" || isCompareTwo ? (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[#1F1B18]">
-                      {isCompareTwo ? `Chạm màu cho ${activeSlot}` : "Vuốt ngang để đổi màu son"}
+                    <span className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[#0D0D0D]">
+                      {isCompareTwo ? `Chọn màu cho ${activeSlot}` : "Đổi màu son"}
                     </span>
                     <button
                       type="button"
                       onClick={() => setShowAllCatalog((v) => !v)}
-                      className="text-xs font-semibold text-[#A64B3E] hover:text-[#8D3D32] cursor-pointer"
+                      className="text-xs font-bold text-[#E11D2E] hover:underline cursor-pointer"
                     >
                       {showAllCatalog ? "Thu gọn" : `Tìm trong ${availableLipsticks.length} màu`}
                     </button>
@@ -905,21 +1024,21 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
                   {(showAllCatalog || shadeQuery || budgetFilter !== "all") && (
                     <div className="flex items-center gap-1.5">
                       <div className="relative flex-1">
-                        <Search className="w-3.5 h-3.5 text-[#746A61] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <Search className="w-3.5 h-3.5 text-[#52524E] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                         <input
                           type="text"
                           value={shadeQuery}
                           onChange={(e) => setShadeQuery(e.target.value)}
                           placeholder="Tìm Romand, Dior, 3CE..."
                           aria-label="Tìm màu son để thử"
-                          className="w-full min-h-[34px] pl-8 pr-7 py-1 rounded-full border border-[#D7CEC0] text-xs text-[#1F1B18] focus:outline-none focus:border-[#A64B3E]"
+                          className="w-full min-h-[36px] pl-8 pr-7 py-1 border-2 border-[#0D0D0D] bg-[#F5F4F0] text-xs text-[#0D0D0D] placeholder:text-[#8A8882] focus:outline-none focus:bg-white focus:border-[#E11D2E]"
                         />
                         {shadeQuery && (
                           <button
                             type="button"
                             onClick={() => setShadeQuery("")}
                             aria-label="Xóa từ khóa tìm son"
-                            className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-[#746A61] cursor-pointer"
+                            className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-[#52524E] cursor-pointer"
                           >
                             <X className="w-3.5 h-3.5" />
                           </button>
@@ -931,10 +1050,10 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
                             key={b.id}
                             type="button"
                             onClick={() => setBudgetFilter(b.id)}
-                            className={`min-h-[34px] px-2.5 rounded-full text-[11px] font-medium whitespace-nowrap border cursor-pointer ${
+                            className={`min-h-[36px] px-2.5 text-[11px] font-bold whitespace-nowrap border-2 cursor-pointer transition-colors ${
                               budgetFilter === b.id
-                                ? "bg-[#1F1B18] text-white border-[#1F1B18]"
-                                : "bg-white text-[#746A61] border-[#E6DFD3]"
+                                ? "bg-[#0D0D0D] text-white border-[#0D0D0D]"
+                                : "bg-white text-[#52524E] border-[#0D0D0D] hover:bg-[#ECEAE4] hover:text-[#0D0D0D]"
                             }`}
                           >
                             {b.label}
@@ -971,27 +1090,27 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
                           className="flex flex-col items-center gap-1 w-[58px] shrink-0 cursor-pointer group focus:outline-none"
                         >
                           <span
-                            className={`relative w-10 h-10 rounded-full flex items-center justify-center transition-transform ${
+                            className={`relative w-10 h-10 flex items-center justify-center transition-transform border-2 ${
                               isSelected
-                                ? "ring-2 ring-[#A64B3E] ring-offset-2 scale-105"
+                                ? "border-[#E11D2E] shadow-[3px_3px_0_#E11D2E] -translate-y-0.5"
                                 : isSlotA || isSlotB
-                                  ? "ring-2 ring-[#1F1B18] ring-offset-2"
-                                  : "ring-1 ring-black/15 group-hover:scale-105"
+                                  ? "border-[#0D0D0D] shadow-[3px_3px_0_#0D0D0D]"
+                                  : "border-[#0D0D0D] group-hover:-translate-y-0.5"
                             }`}
                             style={{ backgroundColor: item.renderedHex ?? item.hex }}
                           >
                             {isCompareTwo && (isSlotA || isSlotB) && (
-                              <span className="text-[10px] font-bold text-white bg-black/70 px-1.5 py-0.5 rounded-full">
+                              <span className="font-mono text-[10px] font-bold text-white bg-[#0D0D0D] px-1 py-0.5">
                                 {isSlotA ? "A" : "B"}
                               </span>
                             )}
                           </span>
-                          <span className="text-[10px] text-[#746A61] truncate w-full text-center leading-none">
+                          <span className="font-mono text-[9px] uppercase text-[#52524E] truncate w-full text-center leading-none">
                             {item.brand}
                           </span>
                           <span
                             className={`text-[10px] leading-tight text-center line-clamp-1 w-full ${
-                              isSelected ? "font-semibold text-[#1F1B18]" : "text-[#4D453E]"
+                              isSelected ? "font-bold text-[#0D0D0D]" : "text-[#52524E]"
                             }`}
                           >
                             {item.shade}
@@ -1003,8 +1122,8 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
                 </div>
               ) : activeLayer === "blush" ? (
                 <div className="space-y-2">
-                  <div className="text-xs font-semibold text-[#1F1B18]">
-                    Vuốt ngang để đổi má hồng ({availableBlushes.length})
+                  <div className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[#0D0D0D]">
+                    Đổi má hồng ({availableBlushes.length})
                   </div>
                   <div className="flex items-start gap-2.5 overflow-x-auto no-scrollbar py-1 -mx-1 px-1">
                     {availableBlushes.slice(0, 18).map((item) => {
@@ -1022,19 +1141,19 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
                           className="flex flex-col items-center gap-1 w-[58px] shrink-0 cursor-pointer group"
                         >
                           <span
-                            className={`w-10 h-10 rounded-full transition-transform ${
+                            className={`w-10 h-10 border-2 transition-transform ${
                               isSelected
-                                ? "ring-2 ring-[#A64B3E] ring-offset-2 scale-105"
-                                : "ring-1 ring-black/15 group-hover:scale-105"
+                                ? "border-[#E11D2E] shadow-[3px_3px_0_#E11D2E] -translate-y-0.5"
+                                : "border-[#0D0D0D] group-hover:-translate-y-0.5"
                             }`}
                             style={{ backgroundColor: item.hex }}
                           />
-                          <span className="text-[10px] text-[#746A61] truncate w-full text-center leading-none">
+                          <span className="font-mono text-[9px] uppercase text-[#52524E] truncate w-full text-center leading-none">
                             {item.brand}
                           </span>
                           <span
                             className={`text-[10px] leading-tight text-center line-clamp-1 w-full ${
-                              isSelected ? "font-semibold text-[#1F1B18]" : "text-[#4D453E]"
+                              isSelected ? "font-bold text-[#0D0D0D]" : "text-[#52524E]"
                             }`}
                           >
                             {item.shade}
@@ -1044,10 +1163,10 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
                     })}
                   </div>
                 </div>
-              ) : (
+              ) : activeLayer === "eyeshadow" ? (
                 <div className="space-y-2">
-                  <div className="text-xs font-semibold text-[#1F1B18]">
-                    Vuốt ngang để đổi phấn mắt ({availableEyeshadows.length})
+                  <div className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[#0D0D0D]">
+                    Đổi phấn mắt ({availableEyeshadows.length})
                   </div>
                   <div className="flex items-start gap-2.5 overflow-x-auto no-scrollbar py-1 -mx-1 px-1">
                     {availableEyeshadows.slice(0, 18).map((item) => {
@@ -1065,19 +1184,19 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
                           className="flex flex-col items-center gap-1 w-[58px] shrink-0 cursor-pointer group"
                         >
                           <span
-                            className={`w-10 h-10 rounded-full transition-transform ${
+                            className={`w-10 h-10 border transition-transform ${
                               isSelected
-                                ? "ring-2 ring-[#A64B3E] ring-offset-2 scale-105"
-                                : "ring-1 ring-black/15 group-hover:scale-105"
+                                ? "border-[#E11D2E] ring-1 ring-[#E11D2E] -translate-y-0.5"
+                                : "border-[#0D0D0D]/40 group-hover:-translate-y-0.5"
                             }`}
                             style={{ backgroundColor: item.hex }}
                           />
-                          <span className="text-[10px] text-[#746A61] truncate w-full text-center leading-none">
+                          <span className="font-mono text-[9px] uppercase text-[#52524E] truncate w-full text-center leading-none">
                             {item.brand}
                           </span>
                           <span
                             className={`text-[10px] leading-tight text-center line-clamp-1 w-full ${
-                              isSelected ? "font-semibold text-[#1F1B18]" : "text-[#4D453E]"
+                              isSelected ? "font-bold text-[#0D0D0D]" : "text-[#52524E]"
                             }`}
                           >
                             {item.shade}
@@ -1087,32 +1206,172 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
                     })}
                   </div>
                 </div>
+              ) : (
+                <div data-testid="studio-hair-panel" className="space-y-3">
+                  {/* Hairstyle Cut Switcher */}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[#0D0D0D]">
+                        Kiểu tóc thử trên mặt
+                      </span>
+                      <span className="font-mono text-[10px] text-[#52524E]">
+                        Gợi ý theo dáng mặt
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                      {HAIRSTYLE_PRESETS.map((preset) => {
+                        const selected = hairstyleId === preset.id;
+                        const isRec = preset.id === recommendedHairstyle;
+                        return (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            data-testid={`hairstyle-option-${preset.id}`}
+                            aria-pressed={selected}
+                            onClick={() => {
+                              setHairstyleId(preset.id);
+                              setCompareBare(false);
+                            }}
+                            className={`min-h-[40px] px-2.5 py-1.5 border text-left transition-colors cursor-pointer ${
+                              selected
+                                ? "bg-[#0D0D0D] text-white border-[#0D0D0D]"
+                                : "bg-[#FAF9F6] text-[#0D0D0D] border-[#0D0D0D]/25 hover:border-[#0D0D0D] hover:bg-white"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="text-xs font-semibold truncate">
+                                {preset.labelVi}
+                              </span>
+                              {isRec && (
+                                <span
+                                  className={`font-mono text-[9px] font-bold shrink-0 ${
+                                    selected ? "text-[#E11D2E]" : "text-[#C81D2E]"
+                                  }`}
+                                >
+                                  HỢP
+                                </span>
+                              )}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Season-Matched Hair Dye Color Rail */}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[#0D0D0D]">
+                        Đổi màu tóc hợp tông da
+                      </span>
+                      {hairColorHex && (
+                        <div className="inline-flex items-center border border-[#0D0D0D]/25 divide-x divide-[#0D0D0D]/20">
+                          {HAIR_STRENGTH_PRESETS.map((p) => {
+                            const active = Math.abs(hairColorStrength - p.value) < 0.05;
+                            return (
+                              <button
+                                key={p.id}
+                                type="button"
+                                onClick={() => setHairColorStrength(p.value)}
+                                className={`px-2 py-0.5 font-mono text-[10px] font-semibold cursor-pointer ${
+                                  active
+                                    ? "bg-[#0D0D0D] text-white"
+                                    : "bg-white text-[#52524E] hover:text-[#0D0D0D]"
+                                }`}
+                              >
+                                {p.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex items-start gap-2.5 overflow-x-auto no-scrollbar py-1 -mx-1 px-1">
+                      <button
+                        type="button"
+                        data-testid="hair-color-original"
+                        onClick={() => {
+                          setHairColorHex(null);
+                          setCompareBare(false);
+                        }}
+                        className="flex flex-col items-center gap-1 w-[58px] shrink-0 cursor-pointer group"
+                      >
+                        <span
+                          className={`w-9 h-9 border flex items-center justify-center font-mono text-[9px] font-bold transition-transform ${
+                            hairColorHex === null
+                              ? "border-[#E11D2E] ring-1 ring-[#E11D2E] bg-[#0D0D0D] text-white -translate-y-0.5"
+                              : "border-[#0D0D0D]/40 bg-[#F5F4F0] text-[#0D0D0D]"
+                          }`}
+                        >
+                          GỐC
+                        </span>
+                        <span className="text-[10px] leading-tight text-center line-clamp-1 w-full font-semibold text-[#0D0D0D]">
+                          Màu gốc
+                        </span>
+                      </button>
+
+                      {seasonHairGuide.best.map((shade) => {
+                        const isSelected =
+                          (hairColorHex ?? "").toLowerCase() === shade.hex.toLowerCase();
+                        return (
+                          <button
+                            key={shade.name}
+                            type="button"
+                            data-testid={`hair-color-swatch-${shade.hex.replace("#", "")}`}
+                            onClick={() => {
+                              setHairColorHex(shade.hex);
+                              setCompareBare(false);
+                            }}
+                            className="flex flex-col items-center gap-1 w-[58px] shrink-0 cursor-pointer group"
+                          >
+                            <span
+                              className={`w-9 h-9 border transition-transform ${
+                                isSelected
+                                  ? "border-[#E11D2E] ring-1 ring-[#E11D2E] -translate-y-0.5"
+                                  : "border-[#0D0D0D]/40 group-hover:-translate-y-0.5"
+                              }`}
+                              style={{ backgroundColor: shade.hex }}
+                            />
+                            <span
+                              className={`text-[10px] leading-tight text-center line-clamp-1 w-full ${
+                                isSelected ? "font-bold text-[#0D0D0D]" : "text-[#52524E]"
+                              }`}
+                            >
+                              {shade.name}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
               )}
 
               {/* Compact Compare Verdict Line Only When Comparing 2 Shades */}
               {isCompareTwo && productA && productB && compareVerdict && (
                 <div
                   data-testid="compare-decision-table"
-                  className="px-3 py-2 rounded-xl bg-[#FAF7F2] border border-[#E6DFD3] flex items-center justify-between gap-2 text-xs"
+                  className="px-3 py-2 bg-[#F5F4F0] border-2 border-[#0D0D0D] flex items-center justify-between gap-2 text-xs"
                 >
-                  <span className="font-semibold text-[#1F1B18] truncate">
+                  <span className="font-bold text-[#0D0D0D] truncate">
                     {compareVerdict.headlineVi}
                   </span>
-                  <span className="text-[11px] text-[#A64B3E] font-semibold whitespace-nowrap shrink-0">
+                  <span className="font-mono text-[11px] text-[#E11D2E] font-bold whitespace-nowrap shrink-0">
                     A: {auditA.verdictTagVi} · B: {auditB.verdictTagVi}
                   </span>
                 </div>
               )}
             </div>
 
-            {/* Clean Bottom Row: Tìm dupe · Chia sẻ · Hidden Expert Studio Trigger */}
-            <div className="pt-3 border-t border-[#EFE9DF] flex items-center gap-2">
+            {/* Clean Bottom Row: Tìm dupe · Chia sẻ · Tinh chỉnh */}
+            <div className="pt-3 border-t border-[#0D0D0D]/20 flex items-center gap-2">
               {onOpenDupes && (
                 <button
                   type="button"
                   data-testid="studio-find-dupe-btn"
                   onClick={() => onOpenDupes(focusedProduct)}
-                  className="flex-1 min-h-[42px] px-3.5 py-2 rounded-full bg-[#A64B3E] hover:bg-[#8D3D32] text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
+                  className="flex-1 min-h-[40px] px-3.5 py-2 border border-[#0D0D0D] bg-[#0D0D0D] hover:bg-[#C81D2E] hover:border-[#C81D2E] text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
                 >
                   <ArrowLeftRight className="w-3.5 h-3.5 shrink-0" />
                   <span>Tìm dupe</span>
@@ -1129,9 +1388,9 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
                       activeLayersLabel || (productA ? `${productA.brand} · ${productA.shade}` : "")
                     )
                   }
-                  className="flex-1 min-h-[42px] px-3.5 py-2 rounded-full border border-[#D7CEC0] bg-white hover:border-[#1F1B18] text-[#1F1B18] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
+                  className="flex-1 min-h-[40px] px-3.5 py-2 border border-[#0D0D0D]/35 hover:border-[#0D0D0D] bg-white hover:bg-[#ECEAE4] text-[#0D0D0D] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
                 >
-                  <Share2 className="w-3.5 h-3.5 text-[#A64B3E] shrink-0" />
+                  <Share2 className="w-3.5 h-3.5 text-[#C81D2E] shrink-0" />
                   <span>Chia sẻ</span>
                 </button>
               )}
@@ -1142,10 +1401,10 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
                 onClick={() => setShowMoreOptions(true)}
                 aria-label="Cài đặt chuyên gia cho gương thử"
                 title="Cài đặt chuyên gia cho gương thử"
-                className="min-h-[42px] min-w-[42px] px-3 rounded-full border border-[#E6DFD3] bg-[#FAF7F2] hover:border-[#1F1B18] text-[#746A61] hover:text-[#1F1B18] inline-flex items-center justify-center gap-1.5 text-xs font-medium shrink-0 transition-colors cursor-pointer"
+                className="min-h-[40px] min-w-[40px] px-3 border border-[#0D0D0D]/30 hover:border-[#0D0D0D] bg-[#FAF9F6] hover:bg-[#0D0D0D] hover:text-white text-[#0D0D0D] inline-flex items-center justify-center gap-1.5 text-xs font-semibold shrink-0 transition-colors cursor-pointer"
               >
                 <SlidersHorizontal className="w-4 h-4" />
-                <span className="hidden lg:inline">Chuyên gia</span>
+                <span className="hidden lg:inline">Tinh chỉnh</span>
               </button>
             </div>
           </div>
@@ -1158,22 +1417,22 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label="Cài đặt chuyên gia cho gương thử"
-          className="fixed inset-0 z-50 bg-[#1F1B18]/45 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-4"
+          className="fixed inset-0 z-50 bg-[#0D0D0D]/60 flex items-end sm:items-center justify-center sm:p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) setShowMoreOptions(false);
           }}
         >
-          <div className="w-full sm:max-w-md max-h-[82dvh] bg-[#FAF7F2] border border-[#E6DFD3] rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-view-enter">
-            <div className="px-5 py-3.5 bg-white border-b border-[#E6DFD3] flex items-center justify-between gap-2 shrink-0">
-              <div className="inline-flex items-center gap-2 text-sm font-semibold text-[#1F1B18]">
-                <SlidersHorizontal className="w-4 h-4 text-[#A64B3E]" />
+          <div className="w-full sm:max-w-md max-h-[82dvh] bg-[#F5F4F0] border-2 border-[#0D0D0D] zine-shadow-lg flex flex-col overflow-hidden animate-view-enter">
+            <div className="px-5 py-3.5 bg-white border-b-2 border-[#0D0D0D] flex items-center justify-between gap-2 shrink-0">
+              <div className="inline-flex items-center gap-2 text-sm font-bold text-[#0D0D0D] uppercase tracking-[0.04em]">
+                <SlidersHorizontal className="w-4 h-4 text-[#E11D2E]" />
                 <span>Tinh chỉnh gương thử</span>
               </div>
               <button
                 type="button"
                 onClick={() => setShowMoreOptions(false)}
                 aria-label="Đóng tinh chỉnh"
-                className="w-9 h-9 rounded-full hover:bg-[#F3EEE6] flex items-center justify-center text-[#1F1B18] cursor-pointer"
+                className="w-9 h-9 border-2 border-[#0D0D0D] bg-white hover:bg-[#0D0D0D] hover:text-white flex items-center justify-center text-[#0D0D0D] zine-shadow-sm zine-press transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1182,11 +1441,13 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
             <div className="overflow-y-auto px-5 py-4 space-y-4">
               {/* Mirror Modes */}
               <div className="space-y-1.5">
-                <div className="text-[11px] text-[#746A61]">Chế độ gương</div>
+                <div className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#52524E]">
+                  Chế độ gương
+                </div>
                 <div
                   role="tablist"
                   aria-label="Chế độ gương thử trang điểm"
-                  className="grid grid-cols-3 gap-1 p-1 bg-[#F3EEE6] rounded-xl"
+                  className="grid grid-cols-3 border-2 border-[#0D0D0D] divide-x-2 divide-[#0D0D0D] bg-white zine-shadow-sm"
                 >
                   <button
                     type="button"
@@ -1194,14 +1455,14 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
                     aria-selected={tryOnMode === "single"}
                     data-testid="tryon-mode-single"
                     onClick={() => handleSwitchMode("single")}
-                    className={`min-h-[36px] px-2 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer ${
+                    className={`min-h-[36px] px-2 text-xs inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer ${
                       tryOnMode === "single"
-                        ? "bg-white text-[#1F1B18] shadow-2xs font-semibold"
-                        : "text-[#746A61] hover:text-[#1F1B18]"
+                        ? "bg-[#0D0D0D] text-white font-bold"
+                        : "bg-white text-[#52524E] hover:text-[#0D0D0D] font-semibold"
                     }`}
                   >
-                    <Sparkles className="hidden sm:inline w-3.5 h-3.5 text-[#A64B3E]" />
-                    <span>Thử trọn mặt</span>
+                    <Sparkles className="hidden sm:inline w-3.5 h-3.5 text-[#E11D2E]" />
+                    <span>Trọn mặt</span>
                   </button>
                   <button
                     type="button"
@@ -1209,10 +1470,10 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
                     aria-selected={isBareVsLip}
                     data-testid="makeup-compare-tab"
                     onClick={() => handleSwitchMode("bare_vs_lip")}
-                    className={`min-h-[36px] px-2 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer ${
+                    className={`min-h-[36px] px-2 text-xs inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer ${
                       isBareVsLip
-                        ? "bg-white text-[#1F1B18] shadow-2xs font-semibold"
-                        : "text-[#746A61] hover:text-[#1F1B18]"
+                        ? "bg-[#0D0D0D] text-white font-bold"
+                        : "bg-white text-[#52524E] hover:text-[#0D0D0D] font-semibold"
                     }`}
                   >
                     <span>Trước / Sau</span>
@@ -1223,10 +1484,10 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
                     aria-selected={isCompareTwo}
                     data-testid="compare-two-shades-tab"
                     onClick={() => handleSwitchMode("compare_two")}
-                    className={`min-h-[36px] px-2 rounded-lg text-xs font-medium inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer ${
+                    className={`min-h-[36px] px-2 text-xs inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer ${
                       isCompareTwo
-                        ? "bg-white text-[#1F1B18] shadow-2xs font-semibold"
-                        : "text-[#746A61] hover:text-[#1F1B18]"
+                        ? "bg-[#0D0D0D] text-white font-bold"
+                        : "bg-white text-[#52524E] hover:text-[#0D0D0D] font-semibold"
                     }`}
                   >
                     <Columns2 className="hidden sm:inline w-3.5 h-3.5" />
@@ -1241,10 +1502,10 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
                   type="button"
                   aria-pressed={zoomToLips}
                   onClick={() => setZoomToLips((v) => !v)}
-                  className={`min-h-[36px] px-3 rounded-full border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer ${
+                  className={`min-h-[36px] px-3 border-2 text-xs font-bold inline-flex items-center gap-1.5 zine-shadow-sm zine-press cursor-pointer ${
                     zoomToLips
-                      ? "bg-[#1F1B18] text-white border-[#1F1B18]"
-                      : "bg-white text-[#1F1B18] border-[#E6DFD3]"
+                      ? "bg-[#0D0D0D] text-white border-[#0D0D0D]"
+                      : "bg-white text-[#0D0D0D] border-[#0D0D0D] hover:bg-[#ECEAE4]"
                   }`}
                 >
                   {zoomToLips ? <ZoomOut className="w-3.5 h-3.5" /> : <ZoomIn className="w-3.5 h-3.5" />}
@@ -1256,10 +1517,10 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
                     type="button"
                     aria-pressed={compareBare}
                     onClick={() => setCompareBare((v) => !v)}
-                    className={`min-h-[36px] px-3 rounded-full border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer ${
+                    className={`min-h-[36px] px-3 border-2 text-xs font-bold inline-flex items-center gap-1.5 zine-shadow-sm zine-press cursor-pointer ${
                       isBareSingleActive
-                        ? "bg-[#1F1B18] text-white border-[#1F1B18]"
-                        : "bg-white text-[#1F1B18] border-[#E6DFD3]"
+                        ? "bg-[#0D0D0D] text-white border-[#0D0D0D]"
+                        : "bg-white text-[#0D0D0D] border-[#0D0D0D] hover:bg-[#ECEAE4]"
                     }`}
                   >
                     <Eye className="w-3.5 h-3.5" />
@@ -1277,12 +1538,12 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
                       else if (activeLayer === "blush") onBlushEnabledChange(!blushEnabled);
                       else onEyeshadowEnabledChange(!eyeshadowEnabled);
                     }}
-                    className={`min-h-[36px] px-3 rounded-full border text-xs font-medium cursor-pointer ${
+                    className={`min-h-[36px] px-3 border-2 text-xs font-bold zine-shadow-sm zine-press cursor-pointer ${
                       (activeLayer === "lip" && lipEnabled) ||
                       (activeLayer === "blush" && blushEnabled) ||
                       (activeLayer === "eyeshadow" && eyeshadowEnabled)
-                        ? "bg-[#F6EAE7] border-[#E3C0B8] text-[#A64B3E]"
-                        : "bg-white border-[#E6DFD3] text-[#746A61]"
+                        ? "bg-[#FFF1F2] border-[#E11D2E] text-[#E11D2E]"
+                        : "bg-white border-[#0D0D0D] text-[#52524E]"
                     }`}
                   >
                     {(activeLayer === "lip" && lipEnabled) ||
@@ -1297,8 +1558,10 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
               {/* 1-Tap Coordinated Presets */}
               {!isCompareTwo && (
                 <div className="space-y-1.5">
-                  <div className="text-[11px] text-[#746A61]">Phối sẵn toàn mặt</div>
-                  <div data-testid="full-face-presets-row" className="flex flex-wrap gap-1.5">
+                  <div className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#52524E]">
+                    Phối sẵn toàn mặt
+                  </div>
+                  <div data-testid="full-face-presets-row" className="flex flex-wrap gap-2">
                     {FULL_FACE_LOOK_PRESETS.map((preset) => {
                       const active = activePresetId === preset.id;
                       return (
@@ -1308,10 +1571,10 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
                           data-testid={`look-preset-${preset.id}`}
                           aria-pressed={active}
                           onClick={() => handleApplyFullFacePreset(preset)}
-                          className={`min-h-[34px] px-3 py-1 rounded-full border text-xs font-medium transition-colors cursor-pointer ${
+                          className={`min-h-[34px] px-3 py-1 border-2 text-xs font-bold zine-shadow-sm zine-press transition-colors cursor-pointer ${
                             active
-                              ? "bg-[#A64B3E] text-white border-[#A64B3E]"
-                              : "bg-white text-[#1F1B18] border-[#E6DFD3] hover:border-[#A64B3E]"
+                              ? "bg-[#E11D2E] text-white border-[#0D0D0D]"
+                              : "bg-white text-[#0D0D0D] border-[#0D0D0D] hover:bg-[#ECEAE4]"
                           }`}
                         >
                           {preset.label}
@@ -1324,14 +1587,14 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
 
               {/* Intensity */}
               <div className="space-y-1.5">
-                <div className="text-[11px] text-[#746A61]">
+                <div className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#52524E]">
                   {activeLayer === "blush" && !isCompareTwo
                     ? "Độ đậm má hồng"
                     : activeLayer === "eyeshadow" && !isCompareTwo
                       ? "Độ đậm phấn mắt"
                       : "Độ đậm khi đánh son"}
                 </div>
-                <div className="grid grid-cols-3 gap-1 p-1 bg-[#F3EEE6] rounded-xl">
+                <div className="grid grid-cols-3 border-2 border-[#0D0D0D] divide-x-2 divide-[#0D0D0D] bg-white zine-shadow-sm">
                   {(activeLayer === "blush" && !isCompareTwo
                     ? BLUSH_INTENSITY_PRESETS
                     : activeLayer === "eyeshadow" && !isCompareTwo
@@ -1364,10 +1627,10 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
                             onLipEnabledChange(true);
                           }
                         }}
-                        className={`min-h-[36px] px-2 text-xs font-medium rounded-lg whitespace-nowrap transition-colors cursor-pointer ${
+                        className={`min-h-[36px] px-2 text-xs whitespace-nowrap transition-colors cursor-pointer ${
                           active
-                            ? "bg-white text-[#1F1B18] shadow-2xs font-semibold"
-                            : "text-[#746A61] hover:text-[#1F1B18]"
+                            ? "bg-[#0D0D0D] text-white font-bold"
+                            : "bg-white text-[#52524E] hover:text-[#0D0D0D] font-semibold"
                         }`}
                       >
                         {preset.label}
@@ -1380,8 +1643,10 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
               {/* Lip Finish */}
               {!isCompareTwo && activeLayer === "lip" && (
                 <div className="space-y-1.5">
-                  <div className="text-[11px] text-[#746A61]">Chất son</div>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#52524E]">
+                    Chất son
+                  </div>
+                  <div className="flex flex-wrap gap-2">
                     {FINISH_OPTIONS.map((tex) => (
                       <button
                         key={tex.id}
@@ -1391,10 +1656,10 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
                           setThicknessOverride(null);
                           setCompareBare(false);
                         }}
-                        className={`min-h-[34px] px-3.5 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
+                        className={`min-h-[34px] px-3 py-1 text-xs font-bold border-2 zine-shadow-sm zine-press transition-colors cursor-pointer ${
                           effectiveTexture === tex.id
-                            ? "bg-[#1F1B18] text-white border-[#1F1B18]"
-                            : "bg-white text-[#746A61] border-[#E6DFD3] hover:border-[#1F1B18]"
+                            ? "bg-[#0D0D0D] text-white border-[#0D0D0D]"
+                            : "bg-white text-[#0D0D0D] border-[#0D0D0D] hover:bg-[#ECEAE4]"
                         }`}
                       >
                         {tex.label}
@@ -1413,17 +1678,17 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
               )}
 
               {onOpenExpertSettings && (
-                <div className="pt-2 border-t border-[#EFE9DF] flex justify-end">
+                <div className="pt-2 border-t-2 border-[#0D0D0D] flex justify-end">
                   <button
                     type="button"
                     onClick={() => {
                       setShowMoreOptions(false);
                       onOpenExpertSettings();
                     }}
-                    className="text-xs font-semibold text-[#A64B3E] hover:text-[#8D3D32] inline-flex items-center gap-1.5 cursor-pointer"
+                    className="text-xs font-bold text-[#E11D2E] hover:underline inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <SlidersHorizontal className="w-3.5 h-3.5" />
-                    <span>Mở toàn bộ Cài đặt chuyên gia →</span>
+                    <span>Mở Cài đặt chuyên gia →</span>
                   </button>
                 </div>
               )}
