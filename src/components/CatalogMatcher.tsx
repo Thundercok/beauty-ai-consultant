@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { ArrowLeftRight, ExternalLink, Heart, Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
-import { labToRgb, rgbToHex } from "../lib/beauty/bradfordCat";
+import { hexToLab, labToRgb, rgbToHex } from "../lib/beauty/bradfordCat";
+import { deltaEToDupeSimilarityPct } from "../lib/beauty/dupeFinder";
 import {
+  ciede2000,
   isColorimetricMatchProductType,
   matchProducts,
   scoreMatchedProductsPopularity,
@@ -65,6 +67,7 @@ interface CatalogMatcherProps {
   onTryLipstick: (product: MatchedProduct) => void;
   onQuickTryOn?: (product: MatchedProduct) => void;
   onFindDupe?: (product: MatchedProduct) => void;
+  onCompareProducts?: (productA: MatchedProduct, productB: MatchedProduct) => void;
   onRequestAnalysis?: () => void;
 }
 
@@ -118,6 +121,10 @@ const VN_POPULAR_BRANDS = new Set([
   "3CE",
   "Maybelline",
   "Clio",
+  "Amuse",
+  "Muzigae Mansion",
+  "Etude",
+  "Wakemake",
 ]);
 
 const CATEGORY_TABS: Array<{ id: CatalogFilterId; label: string }> = [
@@ -153,6 +160,7 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
   onTryLipstick,
   onQuickTryOn,
   onFindDupe,
+  onCompareProducts,
   onRequestAnalysis,
 }) => {
   const hasPortraitData = Boolean(blendedTargets && lipBaseLab && skinMetrics && userSeason);
@@ -179,6 +187,19 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
   const [onlyTeethBright, setOnlyTeethBright] = useState(false);
   const [query, setQuery] = useState("");
   const [visibleCount, setVisibleCount] = useState(12);
+  const [comparePair, setComparePair] = useState<MatchedProduct[]>([]);
+
+  const toggleCompareProduct = (product: MatchedProduct) => {
+    setComparePair((prev) => {
+      if (prev.some((p) => p.id === product.id)) {
+        return prev.filter((p) => p.id !== product.id);
+      }
+      if (prev.length >= 2) {
+        return [prev[1], product];
+      }
+      return [...prev, product];
+    });
+  };
 
   const activeFilterCount =
     (budgetTier !== "all" ? 1 : 0) +
@@ -648,6 +669,151 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
         </span>
       </div>
 
+      {/* 2-Product Side-by-Side Shade Comparison Tray */}
+      {comparePair.length > 0 && (() => {
+        const prodA = comparePair[0];
+        const prodB = comparePair[1] ?? null;
+        if (!prodB) {
+          return (
+            <div
+              data-testid="catalog-compare-tray"
+              className="bg-white border-2 border-[#0D0D0D] zine-shadow-sm px-3.5 py-2.5 flex items-center justify-between gap-3"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span
+                  className="w-6 h-6 border-2 border-[#0D0D0D] shrink-0"
+                  style={{ backgroundColor: prodA.renderedHex ?? prodA.hex }}
+                />
+                <span className="text-xs text-[#0D0D0D] truncate">
+                  <strong className="font-bold">Đã chọn 1/2:</strong> {prodA.brand} · {prodA.shade} — chọn thêm 1 màu nữa để so sánh song song.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setComparePair([])}
+                aria-label="Hủy so sánh"
+                className="text-xs font-bold text-[#E11D2E] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Bỏ chọn
+              </button>
+            </div>
+          );
+        }
+
+        const labA = hexToLab(prodA.renderedHex ?? prodA.hex);
+        const labB = hexToLab(prodB.renderedHex ?? prodB.hex);
+        const pairDeltaE = ciede2000(labA, labB);
+        const pairSimPct = deltaEToDupeSimilarityPct(pairDeltaE);
+        const deltaL = Number((labB[0] - labA[0]).toFixed(1));
+        const lightnessNote =
+          Math.abs(deltaL) <= 2.2
+            ? "Độ sáng tương đương"
+            : deltaL > 0
+              ? `${prodB.brand} sáng hơn (+${deltaL})`
+              : `${prodB.brand} đậm hơn (${deltaL})`;
+        const priceA = estimateProductPriceVn(prodA.brand, prodA.productType, prodA.name);
+        const priceB = estimateProductPriceVn(prodB.brand, prodB.productType, prodB.name);
+        const finishA = prodA.finish
+          ? PRODUCT_FINISH_VI_LABELS[prodA.finish]
+          : TEXTURE_VI_LABELS[prodA.texture] ?? prodA.texture;
+        const finishB = prodB.finish
+          ? PRODUCT_FINISH_VI_LABELS[prodB.finish]
+          : TEXTURE_VI_LABELS[prodB.texture] ?? prodB.texture;
+        const canLipSplitCompare =
+          Boolean(onCompareProducts) &&
+          hasPortraitProfile &&
+          prodA.productType === "lipstick" &&
+          prodB.productType === "lipstick";
+
+        return (
+          <section
+            data-testid="catalog-compare-tray"
+            aria-label="So sánh song song hai sắc độ"
+            className="bg-white border-2 border-[#0D0D0D] zine-shadow-md overflow-hidden"
+          >
+            <div className="px-3.5 py-2 bg-[#0D0D0D] text-white flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <ArrowLeftRight className="w-3.5 h-3.5 text-[#E11D2E]" />
+                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em]">
+                  So sánh 2 sắc độ
+                </span>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="font-mono text-[11px] font-bold text-[#E11D2E] tabular-nums">
+                  Giống nhau ~{pairSimPct}% · ΔE {pairDeltaE.toFixed(1)}
+                </span>
+                <button
+                  type="button"
+                  data-testid="catalog-compare-clear"
+                  onClick={() => setComparePair([])}
+                  className="text-[11px] font-bold text-white hover:text-[#E11D2E] underline cursor-pointer"
+                >
+                  Đóng
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 h-11 divide-x-2 divide-[#0D0D0D] border-b-2 border-[#0D0D0D]">
+              <div
+                className="flex items-end px-3 py-1"
+                style={{ backgroundColor: prodA.renderedHex ?? prodA.hex }}
+              >
+                <span className="px-1.5 py-0.5 bg-[#0D0D0D] text-white font-mono text-[9px] font-bold uppercase truncate">
+                  A · {prodA.brand}
+                </span>
+              </div>
+              <div
+                className="flex items-end justify-end px-3 py-1"
+                style={{ backgroundColor: prodB.renderedHex ?? prodB.hex }}
+              >
+                <span className="px-1.5 py-0.5 bg-[#0D0D0D] text-white font-mono text-[9px] font-bold uppercase truncate">
+                  B · {prodB.brand}
+                </span>
+              </div>
+            </div>
+
+            <div className="p-3.5 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+              <div className="md:col-span-4 space-y-0.5 min-w-0">
+                <div className="text-xs font-bold text-[#0D0D0D] truncate">
+                  {prodA.brand} — {prodA.shade}
+                </div>
+                <div className="text-[11px] text-[#52524E] truncate">
+                  {finishA} · {prodA.undertone || "Tự nhiên"} ·{" "}
+                  <strong className="text-[#0D0D0D] tabular-nums">{priceA.priceRangeLabel}</strong>
+                </div>
+              </div>
+
+              <div className="md:col-span-4 space-y-0.5 min-w-0">
+                <div className="text-xs font-bold text-[#0D0D0D] truncate">
+                  {prodB.brand} — {prodB.shade}
+                </div>
+                <div className="text-[11px] text-[#52524E] truncate">
+                  {finishB} · {prodB.undertone || "Tự nhiên"} ·{" "}
+                  <strong className="text-[#0D0D0D] tabular-nums">{priceB.priceRangeLabel}</strong>
+                </div>
+              </div>
+
+              <div className="md:col-span-4 flex flex-wrap items-center md:justify-end gap-2">
+                <span className="font-mono text-[10px] font-bold text-[#52524E]">
+                  {lightnessNote}
+                </span>
+                {canLipSplitCompare && onCompareProducts && (
+                  <button
+                    type="button"
+                    data-testid="catalog-try-compare-ab"
+                    onClick={() => onCompareProducts(prodA, prodB)}
+                    className="min-h-[32px] px-3 py-1 border-2 border-[#0D0D0D] bg-[#0D0D0D] hover:bg-[#E11D2E] text-white text-[11px] font-bold zine-press inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
+                  >
+                    <ArrowLeftRight className="w-3 h-3" />
+                    <span>So A↔B trên môi</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </section>
+        );
+      })()}
+
       {/* Editorial Product Grid */}
       {displayedItems.length > 0 ? (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4">
@@ -808,17 +974,38 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
                     </a>
                   </div>
 
-                  {showDupeShortcut && onFindDupe && (
-                    <button
-                      type="button"
-                      data-testid={`card-find-dupe-${item.id}`}
-                      onClick={() => onFindDupe(item)}
-                      className="w-full min-h-[28px] text-[11px] font-bold text-[#E11D2E] hover:underline inline-flex items-center justify-center gap-1 transition-colors cursor-pointer"
-                    >
-                      <ArrowLeftRight className="w-3 h-3" />
-                      <span>Tìm bản Dupe giá mềm</span>
-                    </button>
-                  )}
+                  {(() => {
+                    const isComparing = comparePair.some((p) => p.id === item.id);
+                    return (
+                      <div className="flex items-center justify-between gap-2 pt-0.5">
+                        <button
+                          type="button"
+                          data-testid={`catalog-compare-btn-${item.id}`}
+                          aria-pressed={isComparing}
+                          onClick={() => toggleCompareProduct(item)}
+                          className={`min-h-[26px] px-2 border text-[10px] font-bold inline-flex items-center gap-1 transition-colors cursor-pointer ${
+                            isComparing
+                              ? "border-[#0D0D0D] bg-[#0D0D0D] text-white"
+                              : "border-[#0D0D0D]/30 bg-white text-[#0D0D0D] hover:border-[#0D0D0D]"
+                          }`}
+                        >
+                          <ArrowLeftRight className="w-3 h-3" />
+                          <span>{isComparing ? "Đang so" : "So màu"}</span>
+                        </button>
+
+                        {showDupeShortcut && onFindDupe && (
+                          <button
+                            type="button"
+                            data-testid={`card-find-dupe-${item.id}`}
+                            onClick={() => onFindDupe(item)}
+                            className="min-h-[26px] text-[10px] font-bold text-[#E11D2E] hover:underline inline-flex items-center gap-1 truncate transition-colors cursor-pointer"
+                          >
+                            <span>Tìm bản Dupe</span>
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
               </article>
             );

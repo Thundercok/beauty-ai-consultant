@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   deltaEToDupeSimilarityPct,
   findAffordableDupes,
+  getDupeCandidateBrands,
   selectViralDupeSources,
 } from "./dupeFinder";
 import type { CatalogProduct } from "./types";
@@ -126,8 +127,41 @@ test("findAffordableDupes stays in same product category, excludes luxury/self, 
   assert.ok(dupes[0].similarityPct >= 94);
   assert.ok(dupes[0].estimatedSavingsK >= 600);
   assert.match(dupes[0].savingsLabelVi, /Tiết kiệm/);
+  assert.equal(dupes[0].comparison.undertoneMatch, true);
+  assert.equal(dupes[0].comparison.sourceHex, dior.hex_color);
+  assert.equal(dupes[0].comparison.dupeHex, MOCK_CATALOG[1].hex_color);
   // Close brick/rose shades rank ahead of distant deep violet
   assert.equal(dupes[2].product.id, 4);
+});
+
+test("findAffordableDupes supports priceTier, brand, sameTextureOnly, sortBy, and getDupeCandidateBrands", () => {
+  const dior = MOCK_CATALOG[0];
+  const brands = getDupeCandidateBrands(dior, MOCK_CATALOG);
+  assert.ok(brands.includes("Romand"));
+  assert.ok(brands.includes("Black Rouge"));
+  assert.ok(!brands.includes("Dior"));
+
+  const sameTex = findAffordableDupes(dior, MOCK_CATALOG, {
+    sameTextureOnly: true,
+    limit: 5,
+  });
+  assert.ok(sameTex.length >= 2);
+  assert.ok(sameTex.every((d) => d.textureMatch));
+
+  const byBrand = findAffordableDupes(dior, MOCK_CATALOG, {
+    brand: "Black Rouge",
+    priceTier: "under_200k",
+  });
+  assert.equal(byBrand.length, 1);
+  assert.equal(byBrand[0].product.brand, "Black Rouge");
+  assert.equal(byBrand[0].price.tier, "under_200k");
+
+  const bySavings = findAffordableDupes(dior, MOCK_CATALOG, {
+    sortBy: "savings",
+    limit: 3,
+  });
+  assert.ok(bySavings.length >= 2);
+  assert.ok(bySavings[0].estimatedSavingsK >= bySavings[1].estimatedSavingsK);
 });
 
 test("selectViralDupeSources prioritizes luxury viral brands first across tryable categories", () => {

@@ -1631,6 +1631,7 @@ export default function App() {
                 onTryLipstick={handleOpenProductInStudio}
                 onQuickTryOn={setQuickTryOnProduct}
                 onFindDupe={handleFindDupeForProduct}
+                onCompareProducts={handleCompareOriginalVsDupe}
                 onRequestAnalysis={() => setPhotoSheetOpen(true)}
               />
             )}

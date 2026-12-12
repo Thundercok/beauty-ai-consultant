@@ -2,8 +2,25 @@ import { hexToLab, labToRgb, rgbToHex, rgbToLab } from "./bradfordCat";
 import { kubelkaMunkLipBlend } from "./kubelkaMunk";
 import { ciede2000, classifyColorSimilarityTier } from "./productMatcher";
 import { isValidHexColor, validateCatalogRecord } from "./recommendationIntegrity";
-import { estimateProductPriceVn, type ProductPriceEstimate } from "./vnBeautyGuide";
+import {
+  estimateProductPriceVn,
+  type PriceTierId,
+  type ProductPriceEstimate,
+} from "./vnBeautyGuide";
 import type { CatalogProduct, MatchedProduct } from "./types";
+
+export interface DupeShadeComparison {
+  deltaL: number;
+  lightnessNoteVi: string;
+  undertoneMatch: boolean;
+  undertoneNoteVi: string;
+  finishMatch: boolean;
+  finishNoteVi: string;
+  sourceHex: string;
+  dupeHex: string;
+  sourceRenderedHex?: string;
+  dupeRenderedHex?: string;
+}
 
 export interface DupeMatch {
   product: MatchedProduct;
@@ -15,11 +32,18 @@ export interface DupeMatch {
   textureMatch: boolean;
   estimatedSavingsK: number;
   savingsLabelVi: string;
+  comparison: DupeShadeComparison;
 }
+
+export type DupeSortBy = "similarity" | "savings" | "price_asc";
 
 export interface FindDupesOptions {
   lipBaseLab?: [number, number, number] | null;
   limit?: number;
+  priceTier?: PriceTierId;
+  brand?: string;
+  sameTextureOnly?: boolean;
+  sortBy?: DupeSortBy;
 }
 
 const VIRAL_SOURCE_BRAND_PRIORITY: readonly string[] = [
@@ -81,6 +105,8 @@ function normalizeSourceProduct(source: CatalogProduct | MatchedProduct): {
   productType: string;
   texture: string;
   textureCategory?: MatchedProduct["textureCategory"];
+  finish?: MatchedProduct["finish"];
+  undertone: string;
   hex: string;
 } {
   if ("product_name" in source) {
@@ -92,6 +118,8 @@ function normalizeSourceProduct(source: CatalogProduct | MatchedProduct): {
       productType: source.product_type,
       texture: source.texture_type,
       textureCategory: source.texture,
+      finish: source.finish,
+      undertone: source.undertone,
       hex: source.hex_color,
     };
   }
@@ -103,8 +131,76 @@ function normalizeSourceProduct(source: CatalogProduct | MatchedProduct): {
     productType: source.productType,
     texture: source.texture,
     textureCategory: source.textureCategory,
+    finish: source.finish,
+    undertone: source.undertone,
     hex: source.hex,
   };
+}
+
+function buildShadeComparison(params: {
+  sourceLab: [number, number, number];
+  candLab: [number, number, number];
+  sourceHex: string;
+  dupeHex: string;
+  sourceRenderedHex?: string;
+  dupeRenderedHex?: string;
+  sourceUndertone: string;
+  candUndertone: string;
+  textureMatch: boolean;
+  finishMatch: boolean;
+}): DupeShadeComparison {
+  const deltaL = Number((params.candLab[0] - params.sourceLab[0]).toFixed(1));
+  const lightnessNoteVi =
+    Math.abs(deltaL) <= 2.2
+      ? "Độ sáng tương đương"
+      : deltaL > 0
+        ? "Sáng hơn nhẹ"
+        : "Đậm hơn nhẹ";
+
+  const srcU = params.sourceUndertone.trim().toLowerCase();
+  const candU = params.candUndertone.trim().toLowerCase();
+  const undertoneMatch = Boolean(srcU && candU && srcU === candU);
+  const undertoneNoteVi = !candU
+    ? "Chưa rõ tông"
+    : undertoneMatch
+      ? `Khớp tông (${params.candUndertone})`
+      : srcU
+        ? `Chênh nhẹ (${params.candUndertone} vs ${params.sourceUndertone})`
+        : params.candUndertone;
+
+  const finishNoteVi = params.finishMatch
+    ? "Cùng hiệu ứng chất"
+    : params.textureMatch
+      ? "Cùng độ lì/bóng"
+      : "Khác chất bề mặt";
+
+  return {
+    deltaL,
+    lightnessNoteVi,
+    undertoneMatch,
+    undertoneNoteVi,
+    finishMatch: params.finishMatch,
+    finishNoteVi,
+    sourceHex: params.sourceHex,
+    dupeHex: params.dupeHex,
+    sourceRenderedHex: params.sourceRenderedHex,
+    dupeRenderedHex: params.dupeRenderedHex,
+  };
+}
+
+export function getDupeCandidateBrands(
+  sourceInput: CatalogProduct | MatchedProduct | null,
+  catalog: readonly CatalogProduct[]
+): string[] {
+  if (!sourceInput) return [];
+  const source = normalizeSourceProduct(sourceInput);
+  const set = new Set<string>();
+  for (const row of catalog) {
+    if (row.id !== source.id && row.product_type === source.productType && row.brand) {
+      set.add(row.brand);
+    }
+  }
+  return Array.from(set).sort((a, b) => a.localeCompare(b));
 }
 
 /**
@@ -133,35 +229,57 @@ export function findAffordableDupes(
   const substrateRgb = validLipBaseLab && source.productType === "lipstick" ? labToRgb(validLipBaseLab) : null;
 
   let sourceLab = hexToLab(source.hex);
+  let sourceRenderedHex: string | undefined;
   if (substrateRgb) {
     const blended = kubelkaMunkLipBlend(substrateRgb, labToRgb(sourceLab), {
       textureType: source.texture || "standard",
       texture: source.textureCategory,
     });
     sourceLab = rgbToLab(blended);
+    sourceRenderedHex = rgbToHex(blended);
   }
+
+  const priceTier = options.priceTier ?? "all";
+  const brandFilter = options.brand?.trim() && options.brand !== "all" ? options.brand.trim() : null;
+  const sameTextureOnly = Boolean(options.sameTextureOnly);
+  const sortBy: DupeSortBy = options.sortBy ?? "similarity";
+  const hasExplicitFilter = priceTier !== "all" || Boolean(brandFilter) || sameTextureOnly;
 
   const sameCategory = catalog
     .filter((row) => row.id !== source.id && row.product_type === source.productType)
-    .filter((row) => validateCatalogRecord(row).validForColorMatch);
+    .filter((row) => validateCatalogRecord(row).validForColorMatch)
+    .filter((row) => {
+      if (brandFilter && row.brand !== brandFilter) return false;
+      if (priceTier !== "all") {
+        const p = estimateProductPriceVn(row.brand, row.product_type, row.product_name);
+        if (p.tier !== priceTier) return false;
+      }
+      if (sameTextureOnly && source.textureCategory && row.texture !== source.textureCategory) {
+        return false;
+      }
+      return true;
+    });
 
   if (sameCategory.length === 0) return [];
 
-  // Prefer strictly more affordable candidates first; fall back to under_200k/mid_200_350k if source itself is budget
-  const strictlyCheaper = sameCategory.filter((row) => {
-    const p = estimateProductPriceVn(row.brand, row.product_type, row.product_name);
-    const midK = getMidPriceK(p);
-    if (sourcePrice.tier === "luxury_350k_plus") {
-      return p.tier !== "luxury_350k_plus" || midK <= sourceMidK - 120;
-    }
-    if (sourcePrice.tier === "mid_200_350k") {
-      return p.tier === "under_200k" || midK <= sourceMidK - 25;
-    }
-    return p.tier === "under_200k" && midK <= sourceMidK + 15;
-  });
+  // Prefer strictly more affordable candidates when unfiltered; honor explicit user filters verbatim
+  const strictlyCheaper = hasExplicitFilter
+    ? sameCategory
+    : sameCategory.filter((row) => {
+        const p = estimateProductPriceVn(row.brand, row.product_type, row.product_name);
+        const midK = getMidPriceK(p);
+        if (sourcePrice.tier === "luxury_350k_plus") {
+          return p.tier !== "luxury_350k_plus" || midK <= sourceMidK - 120;
+        }
+        if (sourcePrice.tier === "mid_200_350k") {
+          return p.tier === "under_200k" || midK <= sourceMidK - 25;
+        }
+        return p.tier === "under_200k" && midK <= sourceMidK + 15;
+      });
 
-  const candidatePool =
-    strictlyCheaper.length >= limit
+  const candidatePool = hasExplicitFilter
+    ? sameCategory
+    : strictlyCheaper.length >= limit
       ? strictlyCheaper
       : sameCategory.filter((row) => {
           const p = estimateProductPriceVn(row.brand, row.product_type, row.product_name);
@@ -170,7 +288,7 @@ export function findAffordableDupes(
 
   const effectivePool = candidatePool.length > 0 ? candidatePool : sameCategory;
 
-  const scored: Array<DupeMatch & { rankMetric: number }> = [];
+  const scored: Array<DupeMatch & { rankMetric: number; midPriceK: number }> = [];
 
   for (const row of effectivePool) {
     const candPrice = estimateProductPriceVn(row.brand, row.product_type, row.product_name);
@@ -193,7 +311,9 @@ export function findAffordableDupes(
     const textureMatch = Boolean(
       source.textureCategory && row.texture && source.textureCategory === row.texture
     );
-    const savingsK = Math.max(0, Math.round(sourceMidK - getMidPriceK(candPrice)));
+    const finishMatch = Boolean(source.finish && row.finish && source.finish === row.finish);
+    const midPriceK = getMidPriceK(candPrice);
+    const savingsK = Math.max(0, Math.round(sourceMidK - midPriceK));
     // Mild tie-breaker for matching finish/texture and under-200k accessibility without overriding real color fidelity
     const rankMetric =
       deltaE - (textureMatch ? 0.35 : 0) - (candPrice.tier === "under_200k" ? 0.2 : 0);
@@ -227,27 +347,58 @@ export function findAffordableDupes(
       textureMatch,
       estimatedSavingsK: savingsK,
       savingsLabelVi: formatSavingsLabelVi(savingsK),
+      comparison: buildShadeComparison({
+        sourceLab,
+        candLab,
+        sourceHex: source.hex,
+        dupeHex: row.hex_color,
+        sourceRenderedHex,
+        dupeRenderedHex: renderedHex,
+        sourceUndertone: source.undertone,
+        candUndertone: row.undertone,
+        textureMatch,
+        finishMatch,
+      }),
       rankMetric,
+      midPriceK,
     });
   }
 
-  scored.sort(
-    (a, b) =>
-      a.rankMetric - b.rankMetric ||
-      a.deltaE - b.deltaE ||
-      b.estimatedSavingsK - a.estimatedSavingsK ||
-      a.product.id - b.product.id
-  );
+  if (sortBy === "savings") {
+    scored.sort(
+      (a, b) =>
+        b.estimatedSavingsK - a.estimatedSavingsK ||
+        a.rankMetric - b.rankMetric ||
+        a.deltaE - b.deltaE ||
+        a.product.id - b.product.id
+    );
+  } else if (sortBy === "price_asc") {
+    scored.sort(
+      (a, b) =>
+        a.midPriceK - b.midPriceK ||
+        a.rankMetric - b.rankMetric ||
+        a.deltaE - b.deltaE ||
+        a.product.id - b.product.id
+    );
+  } else {
+    scored.sort(
+      (a, b) =>
+        a.rankMetric - b.rankMetric ||
+        a.deltaE - b.deltaE ||
+        b.estimatedSavingsK - a.estimatedSavingsK ||
+        a.product.id - b.product.id
+    );
+  }
 
-  // Deduplicate brands where possible so the shopper gets 3 genuinely distinct affordable options
+  // Deduplicate brands where possible unless user filtered to a single brand
   const picked: DupeMatch[] = [];
   const usedBrands = new Set<string>();
   const usedIds = new Set<number>();
 
   for (const entry of scored) {
     if (picked.length >= limit) break;
-    if (usedBrands.has(entry.product.brand) && scored.length > limit * 2) continue;
-    const { rankMetric: _rank, ...clean } = entry;
+    if (!brandFilter && usedBrands.has(entry.product.brand) && scored.length > limit * 2) continue;
+    const { rankMetric: _rank, midPriceK: _mid, ...clean } = entry;
     picked.push(clean);
     usedBrands.add(entry.product.brand);
     usedIds.add(entry.product.id);
@@ -257,7 +408,7 @@ export function findAffordableDupes(
     for (const entry of scored) {
       if (picked.length >= limit) break;
       if (usedIds.has(entry.product.id)) continue;
-      const { rankMetric: _rank, ...clean } = entry;
+      const { rankMetric: _rank, midPriceK: _mid, ...clean } = entry;
       picked.push(clean);
       usedIds.add(entry.product.id);
     }
