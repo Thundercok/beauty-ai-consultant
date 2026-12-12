@@ -22,7 +22,7 @@ export interface SyntheticBenchmarkRow {
 
 export interface SyntheticBenchmarkResult {
   benchmark: "synthetic-illuminant-recovery";
-  version: 1;
+  version: number;
   seed: number;
   dimensions: { width: number; height: number };
   scope: "synthetic-algorithm-regression-only";
