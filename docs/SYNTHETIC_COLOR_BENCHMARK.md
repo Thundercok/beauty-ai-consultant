@@ -34,6 +34,14 @@ The command writes a JSON result to stdout. Save it reproducibly with:
 npm run benchmark:synthetic > synthetic-color-benchmark.json
 ```
 
+Generate a Markdown evaluation report from that saved result:
+
+```bash
+npm run evaluate:synthetic -- synthetic-color-benchmark.json > synthetic-color-evaluation.md
+```
+
+The evaluator reports mean, median and nearest-rank P90 ΔE00, plus paired win/tie/worse counts against the uncorrected result for the same CCT and stress condition. It prints overall method summaries and per-condition summaries. It rejects duplicate rows and cases without a matching uncorrected baseline. It does not rerun the benchmark.
+
 The result records benchmark version 2, seed, dimensions, scope, CCT, stress condition, method, recovered CIELAB value, estimated illuminant and ΔE00 against the known source color.
 
 ## Interpretation
