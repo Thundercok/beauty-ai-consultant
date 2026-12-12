@@ -12,7 +12,8 @@
     "lint": "tsc --noEmit",
     "verify:release": "tsx scripts/verify-release.ts",
     "ci": "npm run lint && npm test && npm run build && npm run verify:release",
-    "benchmark:synthetic": "tsx scripts/run-synthetic-color-benchmark.ts"
+    "benchmark:synthetic": "tsx scripts/run-synthetic-color-benchmark.ts",
+    "evaluate:synthetic": "tsx scripts/evaluate-synthetic-color-benchmark.ts"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.2.3",
