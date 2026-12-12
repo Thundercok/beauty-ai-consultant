@@ -139,7 +139,7 @@ export function summarizeSyntheticBenchmark(
     seed: input.seed,
     inputRows: input.rows.length,
     overall: METHODS.map((method) => buildMetric(method, "all")),
-    byCondition: CONDITIONS.flatMap((condition) =>
+    byCondition: CONDITIONS.filter((condition) => input.rows.some((row) => row.condition === condition)).flatMap((condition) =>
       METHODS.map((method) => buildMetric(method, condition))
     ),
   };
