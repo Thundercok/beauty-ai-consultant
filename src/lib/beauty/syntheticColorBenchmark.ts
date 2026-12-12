@@ -28,9 +28,10 @@ export interface SyntheticBenchmarkResult {
 
 function encodeLinear(value: number): number {
   const bounded = Math.max(0, Math.min(1, value));
-  return Math.round(12.92 * bounded <= 0.04045
+  const encoded = bounded <= 0.0031308
     ? 12.92 * bounded
-    : 1.055 * bounded ** (1 / 2.4) - 0.055) * 255;
+    : 1.055 * bounded ** (1 / 2.4) - 0.055;
+  return Math.round(encoded * 255);
 }
 
 function createSyntheticScene(cctKelvin: number, seed: number) {
