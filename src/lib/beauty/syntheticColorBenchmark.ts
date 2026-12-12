@@ -118,7 +118,11 @@ export function runSyntheticColorBenchmark(
   const rows: SyntheticBenchmarkRow[] = [];
   for (const cctKelvin of cctValues) {
     const scene = createSyntheticScene(cctKelvin, seed);
-    const referenceRgb = scene.referenceLinear.map(encodeLinear) as [number, number, number];
+    const referenceRgb: [number, number, number] = [
+      encodeLinear(scene.referenceLinear[0]),
+      encodeLinear(scene.referenceLinear[1]),
+      encodeLinear(scene.referenceLinear[2]),
+    ];
     const referenceLab = rgbToLab(referenceRgb);
     const uncorrectedLab = meanFaceLab(scene.rgba, scene.faceMask, scene.width);
 
