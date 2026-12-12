@@ -145,14 +145,26 @@ test("bundled product_database.csv passes strict catalog validation with zero in
   const products = parseProductCatalogCsv(raw);
   const summary = validateCatalog(products);
 
-  assert.equal(summary.totalRecords, 465);
+  assert.equal(summary.totalRecords, 495);
   assert.equal(summary.errorCount, 0);
   assert.equal(summary.invalidHexIds.length, 0);
   assert.equal(summary.duplicateKeys.length, 0);
-  assert.equal(summary.validForColorMatchCount, 465);
+  assert.equal(summary.validForColorMatchCount, 495);
 
   const brands = new Set(products.map((p) => p.brand));
-  for (const expectedBrand of ["Fwee", "Laka", "Hince", "Dasique", "Joocyee", "Flower Knows", "TirTir"]) {
+  for (const expectedBrand of [
+    "Fwee",
+    "Laka",
+    "Hince",
+    "Dasique",
+    "Joocyee",
+    "Flower Knows",
+    "TirTir",
+    "Amuse",
+    "Muzigae Mansion",
+    "Etude",
+    "Wakemake",
+  ]) {
     assert.ok(brands.has(expectedBrand), `Expected modern brand ${expectedBrand} in expanded catalog`);
   }
 });

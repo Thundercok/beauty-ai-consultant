@@ -1,6 +1,7 @@
 import { hexToLab } from "./bradfordCat";
 import { ciede2000 } from "./productMatcher";
 import type { MatchedProduct } from "./types";
+import type { BlushPlacementId, EyelinerStyleId } from "./virtualMakeup";
 
 export type QuickTryOnIntensityId = "sheer" | "natural" | "full";
 export type TryOnProductCategory = "lipstick" | "blush" | "eyeshadow";
@@ -46,6 +47,8 @@ export interface FullFaceLookPreset {
   lipEnabled: boolean;
   blushEnabled: boolean;
   eyeshadowEnabled: boolean;
+  blushPlacement: BlushPlacementId;
+  eyelinerStyle: EyelinerStyleId;
   lipThickness: number;
   blushIntensity: number;
   eyeshadowIntensity: number;
@@ -59,6 +62,8 @@ export const FULL_FACE_LOOK_PRESETS: readonly FullFaceLookPreset[] = [
     lipEnabled: true,
     blushEnabled: false,
     eyeshadowEnabled: false,
+    blushPlacement: "apple",
+    eyelinerStyle: "none",
     lipThickness: 0.48,
     blushIntensity: 0.15,
     eyeshadowIntensity: 0.18,
@@ -66,10 +71,12 @@ export const FULL_FACE_LOOK_PRESETS: readonly FullFaceLookPreset[] = [
   {
     id: "school_fresh",
     label: "Đi học trong trẻo",
-    subtitleVi: "Son dịu + má phớt nhẹ",
+    subtitleVi: "Son dịu + má bầu má + kẻ sát mi",
     lipEnabled: true,
     blushEnabled: true,
     eyeshadowEnabled: false,
+    blushPlacement: "apple",
+    eyelinerStyle: "natural",
     lipThickness: 0.78,
     blushIntensity: 0.21,
     eyeshadowIntensity: 0.22,
@@ -77,10 +84,12 @@ export const FULL_FACE_LOOK_PRESETS: readonly FullFaceLookPreset[] = [
   {
     id: "hangout_chic",
     label: "Đi chơi tươi tắn",
-    subtitleVi: "Trọn bộ Son + Má + Mắt",
+    subtitleVi: "Má say nắng + kẻ mắt cụp cún",
     lipEnabled: true,
     blushEnabled: true,
     eyeshadowEnabled: true,
+    blushPlacement: "sunkissed",
+    eyelinerStyle: "puppy",
     lipThickness: 1.05,
     blushIntensity: 0.28,
     eyeshadowIntensity: 0.32,
@@ -88,10 +97,12 @@ export const FULL_FACE_LOOK_PRESETS: readonly FullFaceLookPreset[] = [
   {
     id: "party_glam",
     label: "Đi tiệc cuốn hút",
-    subtitleVi: "Sắc nét cả Son · Má · Mắt",
+    subtitleVi: "Má kéo thái dương + kẻ đuôi mèo",
     lipEnabled: true,
     blushEnabled: true,
     eyeshadowEnabled: true,
+    blushPlacement: "temple_drape",
+    eyelinerStyle: "winged",
     lipThickness: 1.65,
     blushIntensity: 0.35,
     eyeshadowIntensity: 0.44,
