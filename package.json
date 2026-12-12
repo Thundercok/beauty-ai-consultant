@@ -11,7 +11,8 @@
     "test": "tsx --test src/lib/beauty/*.test.ts server.test.ts",
     "lint": "tsc --noEmit",
     "verify:release": "tsx scripts/verify-release.ts",
-    "ci": "npm run lint && npm test && npm run build && npm run verify:release"
+    "ci": "npm run lint && npm test && npm run build && npm run verify:release",
+    "benchmark:synthetic": "tsx scripts/run-synthetic-color-benchmark.ts"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.2.3",
