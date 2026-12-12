@@ -1,6 +1,6 @@
 # Synthetic Color-Constancy Benchmark
 
-**Status:** Implemented deterministic synthetic regression harness. No human or camera validation is claimed.
+**Status:** Implemented deterministic synthetic regression and stress harness. No human or camera validation is claimed.
 
 ## Purpose
 
@@ -20,7 +20,7 @@ The known source color is the ground truth. The benchmark compares four paths:
 | Shades of Gray | Estimate the illuminant from the synthetic neutral background, then apply Bradford |
 | Grey Edge | Estimate the illuminant from background gradients, then apply Bradford |
 
-Default CCT values are 3000K, 4000K, 5000K, 6504K and 7500K. The seed is fixed at 42.
+Default CCT values are 3000K, 4000K, 5000K, 6504K and 7500K. Each illuminant is tested under five deterministic conditions: clean, underexposed (0.65× encoded RGB), overexposed (1.35×), noisy (deterministic encoded-RGB read-noise approximation), and highlight-clipped (2.4× with 8-bit saturation). The seed is fixed at 42. The full default matrix contains 100 rows (5 illuminants × 5 conditions × 4 methods).
 
 ## Run
 
@@ -34,14 +34,15 @@ The command writes a JSON result to stdout. Save it reproducibly with:
 npm run benchmark:synthetic > synthetic-color-benchmark.json
 ```
 
-The result records the benchmark version, seed, dimensions, scope, CCT, method, recovered CIELAB value, estimated illuminant and ΔE00 against the known source color.
+The result records benchmark version 2, seed, dimensions, scope, CCT, stress condition, method, recovered CIELAB value, estimated illuminant and ΔE00 against the known source color.
 
 ## Interpretation
 
 - **Oracle** is a diagnostic upper bound for this simplified scene, not a deployable algorithm.
 - **Uncorrected** measures the simulated illuminant's color shift.
 - **Shades of Gray** and **Grey Edge** are evaluated using the existing production implementations.
-- Report each CCT separately. Do not hide difficult conditions in one average.
+- Report each CCT and stress condition separately. Do not hide difficult conditions in one average.
+- Exposure/noise transformations are intentionally simple encoded-RGB stressors, not a physically accurate camera sensor or ISP simulation.
 - The benchmark is deterministic and suitable for regression checks and algorithm comparisons on this synthetic scene.
 
 ## Explicit limitations
