@@ -50,7 +50,8 @@ The current product requirements and priorities are documented in:
 - [Vietnam-first product requirements and market risks](docs/VIETNAM_MARKET_PRODUCT_REQUIREMENTS.md) — iPhone still-photo capture, culturally relevant beauty guidance, catalog freshness, and deeper hair/dye consultation.
 - [Hair consultation scope](docs/HAIR_CONSULTATION_SCOPE.md) — hairstyle and hair-color guidance boundaries.
 - [Scientific claims and limitations](docs/SCIENTIFIC_CLAIMS_AND_LIMITATIONS.md) — terminology, evidence limits, and safe product claims.
-- [CV validation plan](docs/CV_VALIDATION_PLAN.md) — validation protocol and data governance.
+- [CV validation plan](docs/CV_VALIDATION_PLAN.md) — optional real-world validation protocol and data governance.
+- [Synthetic color benchmark](docs/SYNTHETIC_COLOR_BENCHMARK.md) — reproducible algorithm regression benchmark using generated scenes; does not claim human/device validation.
 
 These documents describe requirements and planned work; they do not imply that the features are already implemented.
 
@@ -126,6 +127,9 @@ npm run test
 
 # Standard static production build (root base path '/')
 npm run build
+
+# Reproducible synthetic color-constancy benchmark (no camera or participant data)
+npm run benchmark:synthetic > synthetic-color-benchmark.json
 
 # GitHub Pages subpath static production build
 BASE_PATH=/beauty-ai-consultant/ npm run build
