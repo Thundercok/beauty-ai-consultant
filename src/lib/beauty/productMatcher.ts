@@ -370,6 +370,76 @@ export interface TrendingProductItem extends MatchedProduct {
   isPopular: boolean;
 }
 
+export type TexturePreference = "all" | "matte" | "creamy" | "long_lasting" | "dewy";
+
+export const TEXTURE_FILTER_OPTIONS: ReadonlyArray<{
+  id: TexturePreference;
+  label: string;
+  hint: string;
+}> = [
+  { id: "all", label: "Tất cả chất liệu", hint: "Mọi kết cấu" },
+  { id: "matte", label: "Lì (Matte)", hint: "Che phủ mịn, ít bóng" },
+  { id: "creamy", label: "Kem mịn (Creamy)", hint: "Êm môi, dễ tán" },
+  { id: "long_lasting", label: "Bền màu (Long-lasting)", hint: "Bám màu lâu trôi" },
+  { id: "dewy", label: "Bóng ẩm (Dewy)", hint: "Căng mọng tự nhiên" },
+];
+
+export function matchesTexturePreference(
+  textureType: string,
+  preference: TexturePreference
+): boolean {
+  if (preference === "all") return true;
+  const t = textureType.trim().toLowerCase();
+  if (!t) return false;
+
+  switch (preference) {
+    case "matte":
+      return (
+        t.includes("matte") ||
+        t.includes("clay") ||
+        t.includes("mud") ||
+        t.includes("powder") ||
+        t.includes("blur")
+      );
+    case "creamy":
+      return (
+        t.includes("velvet") ||
+        t.includes("cream") ||
+        t.includes("balm") ||
+        t.includes("jelly")
+      );
+    case "long_lasting":
+      return (
+        t.includes("stain") ||
+        t.includes("tint") ||
+        t.includes("clay") ||
+        t.includes("mud") ||
+        t.includes("liquid matte") ||
+        t.includes("semi-matte") ||
+        t.includes("liner") ||
+        t.includes("mascara") ||
+        t.includes("mist")
+      );
+    case "dewy":
+      return (
+        t.includes("juicy") ||
+        t.includes("dewy") ||
+        t.includes("glow") ||
+        t.includes("mirror") ||
+        t.includes("liquid blush") ||
+        t.includes("liquid concealer")
+      );
+  }
+}
+
+export function filterItemsByTexture<T extends { texture: string }>(
+  items: T[],
+  preference: TexturePreference
+): T[] {
+  if (preference === "all") return items;
+  return items.filter((item) => matchesTexturePreference(item.texture, preference));
+}
+
 export const POPULARITY_HIGHLIGHT_THRESHOLD = 15.0;
 
 /**
