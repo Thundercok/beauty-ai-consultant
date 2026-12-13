@@ -221,7 +221,8 @@ export function createBeautyApp(options: BeautyServerOptions = {}): BeautyAppCon
       })
     );
 
-    app.get("*", (_req, res) => {
+    // Express 5 (path-to-regexp v8) needs a named wildcard; "/{*spa}" also matches "/".
+    app.get("/{*spa}", (_req, res) => {
       res.setHeader("Cache-Control", "no-cache");
       res.sendFile(path.join(distDir, "index.html"));
     });
