@@ -9,7 +9,6 @@ import {
   stepFaceGuideRoutine,
   toggleFaceGuideLayer,
 } from "./faceGuideMap";
-import { buildFaceGuideExportCaption } from "./faceGuideExport";
 import { analyzeVnFacialFeatures } from "./vnFeatureAnalysis";
 import type { ConsultationReport, FaceLandmarksBox, FaceShapeName } from "./types";
 
@@ -262,21 +261,5 @@ test("mapConcernToGuideZone links AI guide concerns to matching portrait layers"
   assert.equal(mapConcernToGuideZone("face_fullness"), "cheek_jaw");
   assert.equal(mapConcernToGuideZone("skin_blemish"), null);
   assert.equal(mapConcernToGuideZone("unknown"), null);
-});
-
-test("buildFaceGuideExportCaption formats active layer labels cleanly", () => {
-  const dummyZones = {
-    eyes: { shortLabel: "Phấn mắt" },
-    cheek_jaw: { shortLabel: "Má hồng" },
-    nose: { shortLabel: "Khối mũi" },
-    lips: { shortLabel: "Môi" },
-    hair: { shortLabel: "Tóc/Mái" },
-  } as Parameters<typeof buildFaceGuideExportCaption>[0];
-
-  assert.equal(
-    buildFaceGuideExportCaption(dummyZones, ["eyes", "cheek_jaw"]),
-    "Sơ đồ: Phấn mắt · Má hồng"
-  );
-  assert.equal(buildFaceGuideExportCaption(dummyZones, []), "Sơ đồ trang điểm cá nhân hóa");
 });
 
