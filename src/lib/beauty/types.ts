@@ -254,6 +254,61 @@ export interface SkinEvidence {
   usedRegionFallback: boolean;
 }
 
+export type IlluminantPixelPool = "neutral" | "dim_neutral" | "valid" | "none";
+
+export type IlluminantFallbackReason =
+  | "insufficient_valid_pixels"
+  | "insufficient_edge_pixels"
+  | null;
+
+/** Instrumentation-only telemetry for illuminant estimation (no uncalibrated reliability tier). */
+export interface IlluminantEstimationDiagnostics {
+  requestedMethod: "grey_edge" | "sog" | "none";
+  effectiveMethod: "grey_edge" | "sog" | "neutral_fallback" | "none";
+  selectedPool: IlluminantPixelPool;
+  fallbackReason: IlluminantFallbackReason;
+  nonExcludedPixels: number;
+  validPixels: number;
+  neutralPixels: number;
+  dimNeutralPixels: number;
+  activePixels: number;
+  edgePixels: number;
+  /** Fraction [0..1] of valid non-skin pixels passing the near-neutral gate. */
+  neutralPixelRatio: number;
+  /** Mean HSV saturation [0..1] of pixels in the selected active pool. */
+  activeMeanSaturation: number;
+}
+
+/** Instrumentation-only telemetry for facial skin pixel selection and filtering. */
+export interface SkinSamplingDiagnostics {
+  faceRegionPixels: number;
+  clippedSourcePixels: number;
+  verifiedBeforeFilter: number;
+  recoveredHighlightPixels: number;
+  postOutlierFilterCount: number;
+  finalSampleCount: number;
+  /** Fraction [0..1] of pre-filter candidate skin pixels removed by outlier and shadow filters. */
+  rejectedOutlierRatio: number;
+  /** Count of face-region pixels clipped (<0 or >1 in linear sRGB) after Bradford adaptation. */
+  postBradfordClippedPixels: number;
+  usedRegionFallback: boolean;
+  shadowSideFiltered: boolean;
+}
+
+/** Instrumentation-only comparison between raw and Bradford-corrected CIELAB on the final skin sample. */
+export interface ColorimetryDiagnostics {
+  rawSkinLab: [number, number, number];
+  finalSkinLab: [number, number, number];
+  wbDeltaLab: [number, number, number];
+  wbDeltaE: number;
+}
+
+export interface MeasurementDiagnostics {
+  illuminant: IlluminantEstimationDiagnostics;
+  skinSampling: SkinSamplingDiagnostics;
+  colorimetry: ColorimetryDiagnostics;
+}
+
 /** Deterministic execution & seeded PRNG provenance for reproducible debugging. */
 export interface PipelineDeterminismMetadata {
   prngAlgorithm: "mulberry32";
@@ -345,6 +400,8 @@ export interface ConsultationReport {
   landmarkSource: "mediapipe_468" | "fallback_box";
   landmarkCount: number;
   skinEvidence: SkinEvidence;
+  /** Instrumentation-only measurement telemetry (illuminant pool, skin filtering, raw vs corrected Lab). */
+  measurementDiagnostics?: MeasurementDiagnostics;
   determinism?: PipelineDeterminismMetadata;
   foreheadHairline?: ForeheadHairlineBoundary;
   neuralLandmarks: Array<[number, number, number]> | null;
