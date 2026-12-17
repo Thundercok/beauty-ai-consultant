@@ -4,8 +4,6 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express, { type Express, type NextFunction, type Request, type Response } from "express";
 import {
-  PRODUCT_TEXTURES,
-  normalizeProductTexture,
   parseProductCatalogCsvWithDiagnostics,
 } from "./src/lib/beauty/productCatalog.ts";
 import { validateCatalog } from "./src/lib/beauty/recommendationIntegrity.ts";
@@ -26,8 +24,6 @@ export interface BeautyAppContext {
   isProd: boolean;
 }
 
-const MAX_QUERY_LEN = 64;
-
 function readPackageVersion(rootDir: string): string {
   try {
     const pkgRaw = fs.readFileSync(path.join(rootDir, "package.json"), "utf-8");
@@ -36,11 +32,6 @@ function readPackageVersion(rootDir: string): string {
   } catch {
     return "0.0.0";
   }
-}
-
-function sanitizeQueryParam(raw: unknown): string {
-  if (typeof raw !== "string") return "";
-  return raw.trim().slice(0, MAX_QUERY_LEN);
 }
 
 /**
@@ -58,7 +49,6 @@ export function createBeautyApp(options: BeautyServerOptions = {}): BeautyAppCon
       ? options.isProd
       : fs.existsSync(distIndexPath) && !isExplicitDev;
   const dbPath = path.join(rootDir, "data", "product_database.csv");
-  const sampleFacePath = path.join(rootDir, "data", "sample_face.jpg");
   const version = readPackageVersion(rootDir);
   const startedAtMs = Date.now();
 
@@ -103,46 +93,6 @@ export function createBeautyApp(options: BeautyServerOptions = {}): BeautyAppCon
       catalogWarnings,
       uptimeSec: Math.floor((Date.now() - startedAtMs) / 1000),
     });
-  });
-
-  app.get("/api/products", (req, res) => {
-    const productType = sanitizeQueryParam(req.query.type).toLowerCase();
-    const rawTexture = sanitizeQueryParam(req.query.texture);
-    const brand = sanitizeQueryParam(req.query.brand).toLowerCase();
-
-    let normalizedTexture: ReturnType<typeof normalizeProductTexture> = null;
-    if (rawTexture) {
-      normalizedTexture = normalizeProductTexture(rawTexture);
-      if (!normalizedTexture) {
-        res.status(400).json({
-          error: `Invalid texture filter "${rawTexture}". Allowed values: ${PRODUCT_TEXTURES.join(", ")}.`,
-        });
-        return;
-      }
-    }
-
-    const filtered = cachedProducts.filter((p) => {
-      if (productType && p.product_type.toLowerCase() !== productType) return false;
-      if (normalizedTexture && p.texture !== normalizedTexture) return false;
-      if (brand && p.brand.toLowerCase() !== brand) return false;
-      return true;
-    });
-
-    res.setHeader("Cache-Control", "public, max-age=300");
-    res.json({
-      products: filtered,
-      total: filtered.length,
-      schemaVersion,
-    });
-  });
-
-  app.get("/api/sample-face", (_req, res) => {
-    if (!fs.existsSync(sampleFacePath)) {
-      res.status(404).json({ error: "Sample portrait not found." });
-      return;
-    }
-    res.setHeader("Cache-Control", "public, max-age=86400");
-    res.sendFile(sampleFacePath);
   });
 
   // Never let unknown /api/* requests fall through to index.html
