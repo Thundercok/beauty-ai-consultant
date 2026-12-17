@@ -30,12 +30,6 @@ function copyMediaPipeWasmPlugin(): Plugin {
         }
       }
 
-      // Never publish private AI Studio session screenshots/uploads into static dist/
-      const privateUploadsDir = path.resolve(process.cwd(), outDir, "assets/aistudio");
-      if (fs.existsSync(privateUploadsDir)) {
-        fs.rmSync(privateUploadsDir, { recursive: true, force: true });
-      }
-
       // Disable Jekyll processing on GitHub Pages
       fs.writeFileSync(path.resolve(process.cwd(), outDir, ".nojekyll"), "");
     },
@@ -92,7 +86,7 @@ export default defineConfig({
       workbox: {
         // Precache app shell and bundled UI assets; keep large MediaPipe WASM/model lazy-cached on demand
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff,woff2}"],
-        globIgnores: ["**/mediapipe/**", "**/assets/aistudio/**"],
+        globIgnores: ["**/mediapipe/**"],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         navigateFallback: `${basePath}index.html`,
         runtimeCaching: [
