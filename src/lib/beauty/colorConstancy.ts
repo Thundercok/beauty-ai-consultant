@@ -11,7 +11,11 @@ import {
   rgbToLab,
   srgbChannelToLinear,
 } from "./bradfordCat";
-import type { LightingConditionLabel } from "./types";
+import type {
+  IlluminantEstimationDiagnostics,
+  IlluminantPixelPool,
+  LightingConditionLabel,
+} from "./types";
 
 export function planckianXy(cctKelvin: number): [number, number] {
   const t = cctKelvin;
@@ -344,7 +348,12 @@ function erodeMask(mask: Uint8Array, width: number, height: number): Uint8Array 
   return out;
 }
 
-export function estimateNonskinIlluminant(
+export interface IlluminantEstimateWithDiagnostics {
+  illuminantLinear: [number, number, number];
+  diagnostics: IlluminantEstimationDiagnostics;
+}
+
+export function estimateNonskinIlluminantWithDiagnostics(
   rgba: Uint8ClampedArray,
   width: number,
   height: number,
@@ -353,9 +362,10 @@ export function estimateNonskinIlluminant(
   p = 6.0,
   clipThreshold = 245,
   darkThreshold = 10
-): [number, number, number] {
+): IlluminantEstimateWithDiagnostics {
   const n = width * height;
   const valid = new Uint8Array(n);
+  let nonExcludedPixels = 0;
   let validCount = 0;
 
   const neutralValid = new Uint8Array(n);
@@ -366,6 +376,7 @@ export function estimateNonskinIlluminant(
 
   for (let i = 0; i < n; i++) {
     if (excludeMask[i] !== 0) continue;
+    nonExcludedPixels++;
     const idx = i * 4;
     const r = rgba[idx];
     const g = rgba[idx + 1];
@@ -391,23 +402,60 @@ export function estimateNonskinIlluminant(
     }
   }
 
+  const neutralPixelRatio =
+    validCount > 0 ? Number((neutralCount / validCount).toFixed(4)) : 0;
+
   let activeValid: Uint8Array;
   let activeCount: number;
+  let selectedPool: IlluminantPixelPool;
   if (neutralCount >= 180) {
     activeValid = neutralValid;
     activeCount = neutralCount;
+    selectedPool = "neutral";
   } else if (dimNeutralCount >= 120) {
     activeValid = dimNeutralValid;
     activeCount = dimNeutralCount;
+    selectedPool = "dim_neutral";
   } else if (validCount >= 50) {
     activeValid = valid;
     activeCount = validCount;
+    selectedPool = "valid";
   } else if (dimNeutralCount >= 50) {
     activeValid = dimNeutralValid;
     activeCount = dimNeutralCount;
+    selectedPool = "dim_neutral";
   } else {
-    return [1.0, 1.0, 1.0];
+    return {
+      illuminantLinear: [1.0, 1.0, 1.0],
+      diagnostics: {
+        requestedMethod: method,
+        effectiveMethod: "neutral_fallback",
+        selectedPool: "none",
+        fallbackReason: "insufficient_valid_pixels",
+        nonExcludedPixels,
+        validPixels: validCount,
+        neutralPixels: neutralCount,
+        dimNeutralPixels: dimNeutralCount,
+        activePixels: 0,
+        edgePixels: 0,
+        neutralPixelRatio,
+        activeMeanSaturation: 0,
+      },
+    };
   }
+
+  let activeSatSum = 0;
+  for (let i = 0; i < n; i++) {
+    if (!activeValid[i]) continue;
+    const idx = i * 4;
+    const r = rgba[idx];
+    const g = rgba[idx + 1];
+    const b = rgba[idx + 2];
+    const maxCh = Math.max(r, g, b);
+    const minCh = Math.min(r, g, b);
+    activeSatSum += maxCh > 0 ? (maxCh - minCh) / maxCh : 0;
+  }
+  const activeMeanSaturation = Number((activeSatSum / activeCount).toFixed(4));
 
   // Build linear RGB arrays
   const linR = new Float32Array(n);
@@ -420,7 +468,7 @@ export function estimateNonskinIlluminant(
     linB[i] = srgbChannelToLinear(rgba[idx + 2]);
   }
 
-  if (method === "sog") {
+  const computeSogIlluminant = (): [number, number, number] => {
     let sumR = 0;
     let sumG = 0;
     let sumB = 0;
@@ -436,6 +484,26 @@ export function estimateNonskinIlluminant(
       (sumG / activeCount) ** (1 / p),
       (sumB / activeCount) ** (1 / p),
     ]);
+  };
+
+  if (method === "sog") {
+    return {
+      illuminantLinear: computeSogIlluminant(),
+      diagnostics: {
+        requestedMethod: "sog",
+        effectiveMethod: "sog",
+        selectedPool,
+        fallbackReason: null,
+        nonExcludedPixels,
+        validPixels: validCount,
+        neutralPixels: neutralCount,
+        dimNeutralPixels: dimNeutralCount,
+        activePixels: activeCount,
+        edgePixels: 0,
+        neutralPixelRatio,
+        activeMeanSaturation,
+      },
+    };
   }
 
   // First-order Grey-Edge: Gaussian 3x3 smoothing + Sobel gradient magnitude
@@ -504,15 +572,69 @@ export function estimateNonskinIlluminant(
   }
 
   if (edgeCount < 50) {
-    // Fallback to Shades-of-Gray
-    return estimateNonskinIlluminant(rgba, width, height, excludeMask, "sog", p, clipThreshold, darkThreshold);
+    // Fallback to Shades-of-Gray using the same active pixel pool
+    return {
+      illuminantLinear: computeSogIlluminant(),
+      diagnostics: {
+        requestedMethod: "grey_edge",
+        effectiveMethod: "sog",
+        selectedPool,
+        fallbackReason: "insufficient_edge_pixels",
+        nonExcludedPixels,
+        validPixels: validCount,
+        neutralPixels: neutralCount,
+        dimNeutralPixels: dimNeutralCount,
+        activePixels: activeCount,
+        edgePixels: edgeCount,
+        neutralPixelRatio,
+        activeMeanSaturation,
+      },
+    };
   }
 
-  return normalizeIlluminantLuma([
-    (sumEdgeR / edgeCount) ** (1 / p),
-    (sumEdgeG / edgeCount) ** (1 / p),
-    (sumEdgeB / edgeCount) ** (1 / p),
-  ]);
+  return {
+    illuminantLinear: normalizeIlluminantLuma([
+      (sumEdgeR / edgeCount) ** (1 / p),
+      (sumEdgeG / edgeCount) ** (1 / p),
+      (sumEdgeB / edgeCount) ** (1 / p),
+    ]),
+    diagnostics: {
+      requestedMethod: "grey_edge",
+      effectiveMethod: "grey_edge",
+      selectedPool,
+      fallbackReason: null,
+      nonExcludedPixels,
+      validPixels: validCount,
+      neutralPixels: neutralCount,
+      dimNeutralPixels: dimNeutralCount,
+      activePixels: activeCount,
+      edgePixels: edgeCount,
+      neutralPixelRatio,
+      activeMeanSaturation,
+    },
+  };
+}
+
+export function estimateNonskinIlluminant(
+  rgba: Uint8ClampedArray,
+  width: number,
+  height: number,
+  excludeMask: Uint8Array,
+  method: "sog" | "grey_edge" = "grey_edge",
+  p = 6.0,
+  clipThreshold = 245,
+  darkThreshold = 10
+): [number, number, number] {
+  return estimateNonskinIlluminantWithDiagnostics(
+    rgba,
+    width,
+    height,
+    excludeMask,
+    method,
+    p,
+    clipThreshold,
+    darkThreshold
+  ).illuminantLinear;
 }
 
 export function buildBradfordRgbMatrix(estIlluminantLinear: [number, number, number]): number[][] {

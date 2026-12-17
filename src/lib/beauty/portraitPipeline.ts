@@ -8,6 +8,7 @@ import {
   classifyLightingCondition,
   computeSignedDuv,
   estimateNonskinIlluminant,
+  estimateNonskinIlluminantWithDiagnostics,
   illuminantLocusLinearRgb,
   measureFaceSideShadowAsymmetry,
   projectToPlanckianLocus,
@@ -45,6 +46,8 @@ import type {
   ConsultationReport,
   FaceLandmarksBox,
   ForeheadHairlineBoundary,
+  IlluminantEstimationDiagnostics,
+  MeasurementDiagnostics,
   OccasionType,
   PipelineDeterminismMetadata,
   RelightingExperimentReport,
@@ -686,6 +689,7 @@ function sampleSkinFromImage(
   const aVals: number[] = [];
   const bVals: number[] = [];
   const xCoords: number[] = [];
+  const pixelIndices: number[] = [];
   let melIndexSum = 0;
   let hemIndexSum = 0;
   let skinCount = 0;
@@ -706,6 +710,7 @@ function sampleSkinFromImage(
     aVals.push(aStar);
     bVals.push(bStar);
     xCoords.push(i % width);
+    pixelIndices.push(i);
     melIndexSum += 100 * Math.log10(255 / (r + 1));
     hemIndexSum += 100 * Math.log10((r + 1) / (g + 1));
     skinCount++;
@@ -721,9 +726,19 @@ function sampleSkinFromImage(
   // Pass 1: pixels the camera recorded in full. Their channel ratios are the reference for pass 2.
   const clippedPixels: number[] = [];
   const ratioSamples: LinearRgb[] = [];
+  let postBradfordClippedPixels = 0;
   for (let i = 0; i < n; i++) {
     if (!faceHullMask[i] || featureExclusionMask[i]) continue;
     const idx = i * 4;
+    if (correctionRgb) {
+      const [lr, lg, lb] = linearSource(idx);
+      const nr = correctionRgb[0][0] * lr + correctionRgb[0][1] * lg + correctionRgb[0][2] * lb;
+      const ng = correctionRgb[1][0] * lr + correctionRgb[1][1] * lg + correctionRgb[1][2] * lb;
+      const nb = correctionRgb[2][0] * lr + correctionRgb[2][1] * lg + correctionRgb[2][2] * lb;
+      if (nr < 0 || nr > 1 || ng < 0 || ng > 1 || nb < 0 || nb > 1) {
+        postBradfordClippedPixels++;
+      }
+    }
     if (clippedChannels(sourceRgba[idx], sourceRgba[idx + 1], sourceRgba[idx + 2]).some(Boolean)) {
       clippedPixels.push(i);
       continue;
@@ -777,6 +792,7 @@ function sampleSkinFromImage(
       aVals.push(aStar);
       bVals.push(bStar);
       xCoords.push(i % width);
+      pixelIndices.push(i);
       melIndexSum += 100 * Math.log10(255 / (r + 1));
       hemIndexSum += 100 * Math.log10((r + 1) / (g + 1));
       skinCount++;
@@ -789,6 +805,7 @@ function sampleSkinFromImage(
   let cleanA = aVals;
   let cleanB = bVals;
   let cleanX = xCoords;
+  let cleanIndices = pixelIndices;
   if (lVals.length >= 120) {
     const medA = median(aVals);
     const minLGate = isDimLighting ? 13 : 20;
@@ -801,12 +818,14 @@ function sampleSkinFromImage(
     const fA: number[] = [];
     const fB: number[] = [];
     const fX: number[] = [];
+    const fIdx: number[] = [];
     for (let i = 0; i < lVals.length; i++) {
       if (lVals[i] >= dimNoiseFloor && lVals[i] <= 88 && aVals[i] <= medA + 9.0) {
         fL.push(lVals[i]);
         fA.push(aVals[i]);
         fB.push(bVals[i]);
         fX.push(xCoords[i]);
+        fIdx.push(pixelIndices[i]);
       }
     }
     if (fL.length >= 80) {
@@ -814,8 +833,10 @@ function sampleSkinFromImage(
       cleanA = fA;
       cleanB = fB;
       cleanX = fX;
+      cleanIndices = fIdx;
     }
   }
+  const postOutlierFilterCount = cleanL.length;
 
   // Under strong directional side-lighting (asymmetry >= 0.24), the shadowed cheek sits in
   // ambient shadow and drags L* down + shifts hue cool. Preferring the properly illuminated
@@ -831,6 +852,7 @@ function sampleSkinFromImage(
     const litL: number[] = [];
     const litA: number[] = [];
     const litB: number[] = [];
+    const litIdx: number[] = [];
     const marginPx = width * 0.02;
     for (let i = 0; i < cleanL.length; i++) {
       const onBrightSide =
@@ -841,26 +863,52 @@ function sampleSkinFromImage(
         litL.push(cleanL[i]);
         litA.push(cleanA[i]);
         litB.push(cleanB[i]);
+        litIdx.push(cleanIndices[i]);
       }
     }
     if (litL.length >= 80) {
       cleanL = litL;
       cleanA = litA;
       cleanB = litB;
+      cleanIndices = litIdx;
       shadowSideFiltered = true;
     }
   }
+
+  const rawL: number[] = [];
+  const rawA: number[] = [];
+  const rawB: number[] = [];
+  for (let k = 0; k < cleanIndices.length; k++) {
+    const o = cleanIndices[k] * 4;
+    const [rl, ra, rb] = rgbToLab([sourceRgba[o], sourceRgba[o + 1], sourceRgba[o + 2]]);
+    rawL.push(rl);
+    rawA.push(ra);
+    rawB.push(rb);
+  }
+  const finalSampleCount = cleanL.length;
+  const rejectedOutlierRatio =
+    lVals.length > 0 ? Number(((lVals.length - finalSampleCount) / lVals.length).toFixed(4)) : 0;
 
   return {
     skinMask,
     skinL: trimmedMean(cleanL, 0.12),
     skinA: trimmedMean(cleanA, 0.12),
     skinB: trimmedMean(cleanB, 0.12),
+    rawSkinLab: [
+      trimmedMean(rawL, 0.12),
+      trimmedMean(rawA, 0.12),
+      trimmedMean(rawB, 0.12),
+    ] as [number, number, number],
     melIndex: melIndexSum / Math.max(1, skinCount),
     hemIndex: hemIndexSum / Math.max(1, skinCount),
     skinCount,
     verifiedSkinCount,
+    clippedSourcePixels: clippedPixels.length,
     recoveredHighlightPixels,
+    postOutlierFilterCount,
+    finalSampleCount,
+    rejectedOutlierRatio,
+    postBradfordClippedPixels,
     faceRegionPixels,
     usedRegionFallback,
     shadowSideFiltered,
@@ -913,6 +961,7 @@ export function runPortraitAnalysisPipeline(
   } = masks;
 
   let wbDiagnostics: WhiteBalanceDiagnostics;
+  let illuminantDiagnostics: IlluminantEstimationDiagnostics;
   // Two corrected images with different jobs:
   // - correctedRgba is for DISPLAY: incomplete adaptation, exposure lift, shadow fill and an
   //   S-curve make it look natural, but every one of those steps shifts measured CIELAB.
@@ -934,13 +983,36 @@ export function runPortraitAnalysisPipeline(
       duvTint: "neutral",
       duvCorrectionApplied: false,
     };
+    illuminantDiagnostics = {
+      requestedMethod: "none",
+      effectiveMethod: "none",
+      selectedPool: "none",
+      fallbackReason: null,
+      nonExcludedPixels: 0,
+      validPixels: 0,
+      neutralPixels: 0,
+      dimNeutralPixels: 0,
+      activePixels: 0,
+      edgePixels: 0,
+      neutralPixelRatio: 0,
+      activeMeanSaturation: 0,
+    };
   } else {
     const rawMethod = options.wbMethod === "planckian_grey_edge" ? "grey_edge" : "sog";
     // Ears, neck and the jaw edge sit just outside the face hull. They are skin, not a neutral
     // reference, and left in they pull the estimate warm (6500K light read as ~5900K).
     const margin = Math.round(ILLUMINANT_EXCLUSION_MARGIN * maskBoundsWidth(faceHullMask, width));
     const illuminantExcludeMask = dilateMask(faceHullMask, width, height, margin);
-    const rawIll = estimateNonskinIlluminant(originalRgba, width, height, illuminantExcludeMask, rawMethod, 3.5);
+    const illEstimate = estimateNonskinIlluminantWithDiagnostics(
+      originalRgba,
+      width,
+      height,
+      illuminantExcludeMask,
+      rawMethod,
+      3.5
+    );
+    const rawIll = illEstimate.illuminantLinear;
+    illuminantDiagnostics = illEstimate.diagnostics;
     const proj = projectToPlanckianLocus(rawIll);
     const signedDuv = computeSignedDuv(
       proj.rawIlluminantLinear,
@@ -1174,6 +1246,47 @@ export function runPortraitAnalysisPipeline(
     faceHullMask,
   });
 
+  const rawLabTuple: [number, number, number] = [
+    Number(skinSample.rawSkinLab[0].toFixed(2)),
+    Number(skinSample.rawSkinLab[1].toFixed(2)),
+    Number(skinSample.rawSkinLab[2].toFixed(2)),
+  ];
+  const finalLabUnrounded: [number, number, number] = [
+    skinSample.skinL,
+    skinSample.skinA,
+    skinSample.skinB,
+  ];
+  const finalLabTuple: [number, number, number] = [
+    baseSkinMetrics.L_star,
+    baseSkinMetrics.a_star,
+    baseSkinMetrics.b_star,
+  ];
+  const measurementDiagnostics: MeasurementDiagnostics = {
+    illuminant: illuminantDiagnostics,
+    skinSampling: {
+      faceRegionPixels: skinSample.faceRegionPixels,
+      clippedSourcePixels: skinSample.clippedSourcePixels,
+      verifiedBeforeFilter: skinSample.verifiedSkinCount,
+      recoveredHighlightPixels: skinSample.recoveredHighlightPixels,
+      postOutlierFilterCount: skinSample.postOutlierFilterCount,
+      finalSampleCount: skinSample.finalSampleCount,
+      rejectedOutlierRatio: skinSample.rejectedOutlierRatio,
+      postBradfordClippedPixels: skinSample.postBradfordClippedPixels,
+      usedRegionFallback: skinSample.usedRegionFallback,
+      shadowSideFiltered: skinSample.shadowSideFiltered,
+    },
+    colorimetry: {
+      rawSkinLab: rawLabTuple,
+      finalSkinLab: finalLabTuple,
+      wbDeltaLab: [
+        Number((finalLabUnrounded[0] - skinSample.rawSkinLab[0]).toFixed(2)),
+        Number((finalLabUnrounded[1] - skinSample.rawSkinLab[1]).toFixed(2)),
+        Number((finalLabUnrounded[2] - skinSample.rawSkinLab[2]).toFixed(2)),
+      ],
+      wbDeltaE: Number(ciede2000(skinSample.rawSkinLab, finalLabUnrounded).toFixed(2)),
+    },
+  };
+
   return {
     whiteBalance: wbDiagnostics,
     faceShape,
@@ -1192,6 +1305,7 @@ export function runPortraitAnalysisPipeline(
       faceRegionPixels: skinSample.faceRegionPixels,
       usedRegionFallback: skinSample.usedRegionFallback,
     },
+    measurementDiagnostics,
     determinism,
     foreheadHairline,
     neuralLandmarks: canonicalNeural,

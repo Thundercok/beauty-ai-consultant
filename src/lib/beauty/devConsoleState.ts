@@ -10,6 +10,7 @@ import type {
   FaceLandmarksBox,
   IlluminantName,
   LightingConditionLabel,
+  MeasurementDiagnostics,
   OccasionType,
   PipelineDeterminismMetadata,
   SkinTextureType,
@@ -453,6 +454,7 @@ export interface DevDiagnosticsSnapshot {
     verifiedSkinPixels: number;
     recoveredHighlightPixels: number;
     usedRegionFallback: boolean;
+    measurementDiagnostics?: MeasurementDiagnostics | null;
   } | null;
   seededSuite?: SeededSuiteSummary | null;
 }
@@ -492,6 +494,7 @@ export function buildDevDiagnosticsSnapshot(
           verifiedSkinPixels: report.skinEvidence.verifiedSkinPixels,
           recoveredHighlightPixels: report.skinEvidence.recoveredHighlightPixels ?? 0,
           usedRegionFallback: report.skinEvidence.usedRegionFallback,
+          measurementDiagnostics: report.measurementDiagnostics ?? null,
         }
       : null,
     seededSuite: seededSuite ?? null,
