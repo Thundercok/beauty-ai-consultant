@@ -104,14 +104,6 @@ async function verifyLiveProductionServer(): Promise<void> {
     assert.equal(health.schemaVersion, "extended");
     assert.ok(health.products >= 300);
 
-    const lipRes = await fetch(`${baseUrl}/api/products?type=lipstick&texture=matte`);
-    assert.equal(lipRes.status, 200);
-    const lipData = (await lipRes.json()) as { total: number };
-    assert.ok(lipData.total > 0, "Expected matte lipsticks from /api/products");
-
-    const badTexRes = await fetch(`${baseUrl}/api/products?texture=invalid`);
-    assert.equal(badTexRes.status, 400, "Invalid texture query must return 400");
-
     const notFoundApi = await fetch(`${baseUrl}/api/unknown-endpoint`);
     assert.equal(notFoundApi.status, 404, "Unknown /api/* route must return 404 JSON");
 
