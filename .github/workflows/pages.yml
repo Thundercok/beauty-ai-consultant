@@ -76,11 +76,9 @@ jobs:
         run: |
           cp dist/index.html dist/404.html
           touch dist/.nojekyll
-          rm -rf dist/assets/aistudio
           test -s dist/index.html
           test -s dist/404.html
           test -f dist/.nojekyll
-          test ! -d dist/assets/aistudio
           grep -Fq "${EXPECTED_BASE_PATH}assets/" dist/index.html
           test -s dist/manifest.webmanifest
           test -s dist/sw.js
