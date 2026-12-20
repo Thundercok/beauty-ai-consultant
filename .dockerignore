@@ -3,7 +3,6 @@ dist
 .git
 .github
 .playwright-cli
-.aistudio
 archive
 *.log
 .env

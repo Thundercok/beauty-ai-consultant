@@ -11,7 +11,7 @@
 | App commit hash (frozen pipeline) | `TBD`. Must come from a **clean** working tree (`git status` empty). Run the runner at this commit only. | At freeze |
 | `data/product_database.csv` SHA-256 | `108f3c1e4fa252407319bfd777a16041f745fda3d6a08259b4f63f9100ad22c0` (as of 2026-12-17). Recompute at freeze; if it differs, use the new value. | At freeze |
 | Confirmatory participant count `N` | Planning figure **16**. Final `N` = smallest count with P(GO) ≥ 0.80 at 15% removed, never below 10 (protocol §1.1), using noise parameters fitted to the pilot. | After pilot |
-| Phone model(s) and camera | `TBD`: one phone, one camera (front or rear), OS version recorded. | Before pilot |
+| Phone model(s) and camera | `TBD` model: one phone, **rear camera**, OS version recorded. Locked-WB arm at **5000K** via a pro camera app (record app and version). | Before pilot |
 | Chart model and reference-data source | `TBD`: 24 patches as L\*a\*b\* in `phase3_chart_reference.csv` format. Record certified vs. self-measured, instrument, illuminant, observer. | Before pilot |
 | Light sources per condition | `TBD`: 2700K warm LED, 4000K neutral LED, 6500K daylight-type. Make/model and measured SPD, CCT, Duv, lux at face plane for each. | Before pilot |
 | Pipeline runner path and commit | `experiments/phase3_run_pipeline.ts` with `experiments/phase3_image_tool.py`; commit = frozen app commit. | At freeze |
@@ -28,20 +28,20 @@
 - **Design:** 3 lights × 2 WB (auto primary, locked stress) × 3 repeats, 3×3 Latin square by participant index mod 3.
 - **Pilot data are excluded** from the confirmatory analysis.
 
-### Open decisions to settle before freezing
+### Decisions (settled 2026-12-17, still a draft until frozen)
 
-1. Include the optional mixed-light condition (6500K + 2700K from opposite sides)? It adds 1 light and 6 images per participant.
-2. Fixed WB setting for the locked arm (e.g. 5000K).
-3. Front or rear camera.
-4. Spectrophotometer available? If not, skip skin ground truth and say so.
+1. **Mixed-light condition: excluded.** It is secondary and does not enter the GO/KILL rule. Excluding it saves 6 images per participant.
+2. **Locked WB: 5000K.** It sits between the 4000K and 6500K lights and is wrong for all three. The stock iPhone camera cannot lock WB, so use a pro camera app that sets Kelvin. Record the app and its version.
+3. **Camera: rear.** Front cameras rarely allow a WB lock. Limit to state in the report: the app's users may submit selfie-camera images.
+4. **Spectrophotometer: not available.** No skin ground truth. H2 rests on chart calibration alone, and §7.2's instrument ΔE00 check is skipped. State this as a limit of H2.
 
 ### Image counts
 
-| Stage | Participants | Images (3 lights × 2 WB × 3 reps = 18 each) | With mixed light (+6 each) |
-|---|---|---|---|
-| Pilot | 3 | 54 | 72 |
-| Confirmatory, N = 10 | 10 | 180 | 240 |
-| Confirmatory, N = 16 | 16 | 288 | 384 |
+| Stage | Participants | Images (3 lights × 2 WB × 3 reps = 18 each) |
+|---|---|---|
+| Pilot | 3 | 54 |
+| Confirmatory, N = 10 | 10 | 180 |
+| Confirmatory, N = 16 | 16 | 288 |
 
 Each image also needs 4 chart-corner annotations (protocol §6).
 
@@ -72,7 +72,7 @@ Each image also needs 4 chart-corner annotations (protocol §6).
 - [ ] Consent signed.
 - [ ] Residue noted (sunscreen, clear balm, anything on lips or face).
 - [ ] Wait a few minutes with bare lips before the first photo.
-- [ ] Skin instrument readings ×3 at the cheek site (if available).
+- [ ] ~~Skin instrument readings ×3 at the cheek site~~ (skipped: no instrument available).
 
 **For each light, in the participant's Latin-square order**
 - [ ] Light on and stable. SPD, CCT, Duv and lux checked at the face plane.
@@ -83,7 +83,7 @@ Each image also needs 4 chart-corner annotations (protocol §6).
 - [ ] Exposure, WB and focus lock state recorded per image. Auto-controlled values are not treated as locked.
 
 **After the last light**
-- [ ] Skin instrument readings ×3 again, to bracket drift.
+- [ ] ~~Skin instrument readings ×3 again, to bracket drift~~ (skipped: no instrument available).
 - [ ] Every image listed in the capture manifest (`exp04_capture_manifest.csv`): `illuminant_condition` = light, `white_balance_locked` = WB arm.
 - [ ] Files named `p3_<session>_<light>_<wb>_rep<nn>.<ext>` and stored in `data/private/phase3/`.
 
