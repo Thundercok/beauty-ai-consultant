@@ -21,25 +21,25 @@ const STEP_COPY: Record<
   { kicker: string; titleLead: string; titleAccent: string; subtitle: string }
 > = {
   photo: {
-    kicker: "01 / BẮT ĐẦU",
+    kicker: "Bước 1 · Chọn ảnh",
     titleLead: "Chọn một tấm rõ mặt",
     titleAccent: "để tìm màu hợp da nhất.",
     subtitle: "Đủ sáng, không filter. Xem ngay tông da, màu son, kiểu tóc và trang phục hợp với bạn.",
   },
   verdict: {
-    kicker: "02 / KẾT QUẢ",
+    kicker: "Bước 2 · Kết quả",
     titleLead: "Chưa có ảnh phân tích",
     titleAccent: "chọn một tấm để bắt đầu.",
     subtitle: "Chụp trực tiếp hoặc thử nhanh bằng một gương mặt mẫu bên dưới.",
   },
   studio: {
-    kicker: "03 / THỬ & MUA",
+    kicker: "Bước 3 · Thử màu",
     titleLead: "Thêm ảnh để thử màu son",
     titleAccent: "trực tiếp trên gương mặt.",
     subtitle: "Hoặc xem ngay kho màu và bản dupe phù hợp ở bên dưới.",
   },
   insights: {
-    kicker: "CHUYÊN SÂU",
+    kicker: "Góc chuyên sâu",
     titleLead: "Chưa có dữ liệu màu da",
     titleAccent: "chọn ảnh rõ mặt trước.",
     subtitle: "Chỉ cần một ảnh đủ sáng để đo ánh sáng và sắc độ chính xác.",
@@ -190,6 +190,11 @@ export const GettingStartedEmptyState: React.FC<GettingStartedEmptyStateProps> =
               </div>
             </div>
           )}
+        </div>
+
+        <div className="px-4 py-2 sm:px-6 bg-[#FAF9F6] border-t border-[#0D0D0D]/15 flex items-center justify-between text-[10px] font-mono text-[#6E6D68]">
+          <span>Sắc Tông</span>
+          <span>Thiết kế bởi Huynh Nhat Huy</span>
         </div>
       </div>
     </section>

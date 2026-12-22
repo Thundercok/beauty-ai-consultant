@@ -204,7 +204,7 @@ test("buildBeautyReportPayload aggregates skin tone, asymmetry, face shape, and 
   });
 
   assert.equal(payload.generatedDateVi, "28/11/2026");
-  assert.match(payload.fileBaseName, /^beauty-ai-bao-cao-[a-z0-9-]+-20261128$/);
+  assert.match(payload.fileBaseName, /^sac-tong-bao-cao-[a-z0-9-]+-20261128$/);
   assert.equal(payload.skinTone.seasonName, "Cool Winter");
   assert.equal(payload.skinTone.targetSwatches.length, 3);
   assert.equal(payload.skinTone.labText, "67.4 / 11.2 / 15.8");

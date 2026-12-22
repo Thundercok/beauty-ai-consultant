@@ -1,0 +1,12 @@
+{
+  "experiment": "exp06_skin_bayes_floor",
+  "status": "prereg_and_amendment_committed_pre_run",
+  "commit": "UNKNOWN",
+  "commitment_timestamp_utc": "2026-12-22T08:30:14Z",
+  "prereg_path": "docs/EXP06_PREREG.md",
+  "prereg_sha256": "1c6c0f20ea2272fd05546ea150db5ab3a61576e53c4bcca913a214c588ac476b",
+  "amendment_file_path": "ANTIAGREE.md",
+  "amendment_file_sha256": "58e6935bc82fb6b10ad44b5d8568c11bd2a49b13939962f0923400c660698c1b",
+  "amendment_draft_path": "docs/EXP06_ANTIAGREE_AMENDMENT_DRAFT.md",
+  "amendment_draft_sha256": "bf9033bc78ba8c4ed4e733d88952d5a5018c826163f8f7d05c69593ca4692793"
+}

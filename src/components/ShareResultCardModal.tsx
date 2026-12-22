@@ -153,22 +153,22 @@ export const ShareResultCardModal: React.FC<ShareResultCardModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-[#F5F4F0] w-full sm:max-w-[820px] max-h-[94dvh] border-2 border-[#0D0D0D] zine-shadow-lg overflow-hidden flex flex-col animate-view-enter">
+      <div className="bg-[#F5F4F0] w-full sm:max-w-[820px] max-h-[94dvh] border border-[#0D0D0D] overflow-hidden flex flex-col animate-view-enter">
         {/* Header */}
-        <div className="px-5 py-4 bg-white border-b-2 border-[#0D0D0D] flex items-center justify-between gap-3 shrink-0">
+        <div className="px-5 py-4 bg-white border-b border-[#0D0D0D]/20 flex items-center justify-between gap-3 shrink-0">
           <div>
-            <div className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#E11D2E]">
-              POSTER BẢNG MÀU / ZINE
+            <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#C81D2E]">
+              Thẻ kết quả
             </div>
             <h2 className="font-display text-lg sm:text-xl font-bold text-[#0D0D0D]">
-              Xuất thẻ kết quả
+              Xuất bảng màu cá nhân
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Đóng thẻ chia sẻ"
-            className="w-9 h-9 border-2 border-[#0D0D0D] hover:bg-[#0D0D0D] hover:text-white flex items-center justify-center text-[#0D0D0D] zine-shadow-sm transition-colors cursor-pointer"
+            className="w-8 h-8 border border-[#0D0D0D]/30 hover:border-[#0D0D0D] hover:bg-[#0D0D0D] hover:text-white flex items-center justify-center text-[#0D0D0D] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -177,22 +177,69 @@ export const ShareResultCardModal: React.FC<ShareResultCardModalProps> = ({
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-5 grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
           {/* Live High-Res Canvas Preview */}
-          <div className="md:col-span-6 flex items-center justify-center bg-[#ECEAE4] border-2 border-[#0D0D0D] zine-shadow-md p-4">
+          <div className="md:col-span-6 flex items-center justify-center bg-[#ECEAE4] border border-[#0D0D0D]/25 p-4">
             <canvas
               ref={canvasRef}
               data-testid="share-card-canvas"
-              className="w-auto max-w-full max-h-[46vh] md:max-h-[56vh] border-2 border-[#0D0D0D] shadow-[6px_6px_0_#0D0D0D]"
+              className="w-auto max-w-full max-h-[46vh] md:max-h-[56vh] border border-[#0D0D0D]"
             />
           </div>
 
           {/* Controls */}
           <div className="md:col-span-6 space-y-4">
-            <div className="bg-white border-2 border-[#0D0D0D] zine-shadow-md p-4 space-y-4">
-              <div className="space-y-2">
-                <div className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[#0D0D0D]">
-                  01 / Khổ ảnh
+            {/* Highlighted Skin Tone & Lipstick Shade Summary */}
+            <div
+              data-testid="share-card-skin-lip-summary"
+              className="grid grid-cols-2 gap-2.5"
+            >
+              <div className="bg-white border border-[#0D0D0D]/30 p-2.5 space-y-1.5">
+                <div className="flex items-center justify-between font-mono text-[10px] font-semibold text-[#52524E]">
+                  <span>TÔNG DA</span>
+                  <span className="tabular-nums">{cardSpec.skinTone.hex}</span>
                 </div>
-                <div className="grid grid-cols-2 border-2 border-[#0D0D0D] divide-x-2 divide-[#0D0D0D] bg-white">
+                <div
+                  className="h-6 w-full border border-[#0D0D0D]/30"
+                  style={{ backgroundColor: cardSpec.skinTone.hex }}
+                  aria-hidden="true"
+                />
+                <div className="text-xs font-bold text-[#0D0D0D] truncate">
+                  {cardSpec.skinTone.labelVi}
+                </div>
+                <div className="text-[10px] text-[#52524E] truncate">
+                  {cardSpec.skinTone.undertoneVi}
+                </div>
+              </div>
+
+              <div className="bg-white border border-[#0D0D0D]/30 border-t-2 border-t-[#C81D2E] p-2.5 space-y-1.5">
+                <div className="flex items-center justify-between font-mono text-[10px] font-semibold text-[#C81D2E]">
+                  <span>SẮC ĐỘ SON</span>
+                  <span className="text-[#0D0D0D] tabular-nums">{cardSpec.lipHighlight.hex}</span>
+                </div>
+                <div className="h-6 w-full border border-[#0D0D0D]/30 flex overflow-hidden" aria-hidden="true">
+                  <span
+                    className="w-[28%] h-full border-r border-[#0D0D0D]/30"
+                    style={{ backgroundColor: cardSpec.lipHighlight.baseHex }}
+                  />
+                  <span
+                    className="flex-1 h-full"
+                    style={{ backgroundColor: cardSpec.lipHighlight.hex }}
+                  />
+                </div>
+                <div className="text-xs font-bold text-[#0D0D0D] truncate">
+                  {cardSpec.lipHighlight.shadeLabel}
+                </div>
+                <div className="text-[10px] text-[#52524E] truncate">
+                  {cardSpec.lipHighlight.finishVi}
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-white border border-[#0D0D0D]/25 p-4 space-y-4">
+              <div className="space-y-2">
+                <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-[#0D0D0D]">
+                  Khổ ảnh
+                </div>
+                <div className="grid grid-cols-2 border border-[#0D0D0D]/30 divide-x divide-[#0D0D0D]/20 bg-white">
                   {(["story_9_16", "post_4_5"] as const).map((id) => {
                     const active = aspect === id;
                     return (
@@ -202,9 +249,9 @@ export const ShareResultCardModal: React.FC<ShareResultCardModalProps> = ({
                         data-testid={`share-aspect-${id}`}
                         aria-pressed={active}
                         onClick={() => setAspect(id)}
-                        className={`min-h-[40px] px-3 py-1.5 text-xs transition-colors cursor-pointer ${
+                        className={`min-h-[38px] px-3 py-1.5 text-xs transition-colors cursor-pointer ${
                           active
-                            ? "bg-[#0D0D0D] text-white font-bold"
+                            ? "bg-[#0D0D0D] text-white font-semibold"
                             : "bg-white text-[#52524E] hover:text-[#0D0D0D] font-medium"
                         }`}
                       >
@@ -215,19 +262,19 @@ export const ShareResultCardModal: React.FC<ShareResultCardModalProps> = ({
                 </div>
               </div>
 
-              <div className="space-y-2 pt-3 border-t-2 border-[#0D0D0D]">
-                <div className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[#0D0D0D]">
-                  02 / Ảnh mặt
+              <div className="space-y-2 pt-3 border-t border-[#0D0D0D]/15">
+                <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-[#0D0D0D]">
+                  Hiển thị ảnh
                 </div>
-                <div className="grid grid-cols-2 border-2 border-[#0D0D0D] divide-x-2 divide-[#0D0D0D] bg-white">
+                <div className="grid grid-cols-2 border border-[#0D0D0D]/30 divide-x divide-[#0D0D0D]/20 bg-white">
                   <button
                     type="button"
                     data-testid="share-mode-with-portrait"
                     aria-pressed={includePortrait}
                     onClick={() => setIncludePortrait(true)}
-                    className={`min-h-[40px] px-2.5 py-1.5 text-xs transition-colors cursor-pointer ${
+                    className={`min-h-[38px] px-2.5 py-1.5 text-xs transition-colors cursor-pointer ${
                       includePortrait
-                        ? "bg-[#0D0D0D] text-white font-bold"
+                        ? "bg-[#0D0D0D] text-white font-semibold"
                         : "bg-white text-[#52524E] hover:text-[#0D0D0D] font-medium"
                     }`}
                   >
@@ -238,9 +285,9 @@ export const ShareResultCardModal: React.FC<ShareResultCardModalProps> = ({
                     data-testid="share-mode-palette-only"
                     aria-pressed={!includePortrait}
                     onClick={() => setIncludePortrait(false)}
-                    className={`min-h-[40px] px-2.5 py-1.5 text-xs transition-colors cursor-pointer ${
+                    className={`min-h-[38px] px-2.5 py-1.5 text-xs transition-colors cursor-pointer ${
                       !includePortrait
-                        ? "bg-[#0D0D0D] text-white font-bold"
+                        ? "bg-[#0D0D0D] text-white font-semibold"
                         : "bg-white text-[#52524E] hover:text-[#0D0D0D] font-medium"
                     }`}
                   >
@@ -253,9 +300,9 @@ export const ShareResultCardModal: React.FC<ShareResultCardModalProps> = ({
               </div>
 
               {includePortrait && activeVirtualMakeup && (
-                <div className="pt-3 border-t-2 border-[#0D0D0D]/15 flex items-center justify-between gap-3">
+                <div className="pt-3 border-t border-[#0D0D0D]/15 flex items-center justify-between gap-3">
                   <div>
-                    <div className="text-xs font-bold text-[#0D0D0D]">Kèm lớp makeup đang thử</div>
+                    <div className="text-xs font-semibold text-[#0D0D0D]">Kèm lớp makeup đang thử</div>
                     {activeLookNote && (
                       <div className="text-[11px] text-[#52524E] truncate max-w-[220px]">
                         {activeLookNote}
@@ -267,12 +314,12 @@ export const ShareResultCardModal: React.FC<ShareResultCardModalProps> = ({
                     role="switch"
                     aria-checked={includeMakeup}
                     onClick={() => setIncludeMakeup((v) => !v)}
-                    className={`w-11 h-6 border-2 border-[#0D0D0D] transition-colors p-0.5 cursor-pointer shrink-0 ${
-                      includeMakeup ? "bg-[#E11D2E]" : "bg-[#ECEAE4]"
+                    className={`w-11 h-6 border border-[#0D0D0D]/40 transition-colors p-0.5 cursor-pointer shrink-0 ${
+                      includeMakeup ? "bg-[#0D0D0D]" : "bg-[#ECEAE4]"
                     }`}
                   >
                     <span
-                      className={`block w-4 h-4 bg-white border border-[#0D0D0D] transition-transform ${
+                      className={`block w-4 h-4 bg-white border border-[#0D0D0D]/40 transition-transform ${
                         includeMakeup ? "translate-x-5" : "translate-x-0"
                       }`}
                     />
@@ -280,10 +327,10 @@ export const ShareResultCardModal: React.FC<ShareResultCardModalProps> = ({
                 </div>
               )}
               {roastTeaser && fixTeaser && (
-                <div className="pt-3 border-t-2 border-[#0D0D0D]/15 flex items-center justify-between gap-3">
+                <div className="pt-3 border-t border-[#0D0D0D]/15 flex items-center justify-between gap-3">
                   <div>
-                    <div className="text-xs font-bold text-[#0D0D0D]">
-                      In ghi chú nói thẳng lên poster
+                    <div className="text-xs font-semibold text-[#0D0D0D]">
+                      In ghi chú nhận xét lên thẻ
                     </div>
                     <div className="text-[11px] text-[#52524E]">
                       Hiện tóm tắt điểm cần sửa → cách chỉnh trên thẻ.
@@ -295,12 +342,12 @@ export const ShareResultCardModal: React.FC<ShareResultCardModalProps> = ({
                     data-testid="share-toggle-roast-recap"
                     aria-checked={includeRoastRecap}
                     onClick={() => setIncludeRoastRecap((v) => !v)}
-                    className={`w-11 h-6 border-2 border-[#0D0D0D] transition-colors p-0.5 cursor-pointer shrink-0 ${
-                      includeRoastRecap ? "bg-[#E11D2E]" : "bg-[#ECEAE4]"
+                    className={`w-11 h-6 border border-[#0D0D0D]/40 transition-colors p-0.5 cursor-pointer shrink-0 ${
+                      includeRoastRecap ? "bg-[#0D0D0D]" : "bg-[#ECEAE4]"
                     }`}
                   >
                     <span
-                      className={`block w-4 h-4 bg-white border border-[#0D0D0D] transition-transform ${
+                      className={`block w-4 h-4 bg-white border border-[#0D0D0D]/40 transition-transform ${
                         includeRoastRecap ? "translate-x-5" : "translate-x-0"
                       }`}
                     />
@@ -310,18 +357,18 @@ export const ShareResultCardModal: React.FC<ShareResultCardModalProps> = ({
             </div>
 
             {statusMessage && (
-              <div className="px-3.5 py-2.5 bg-white border-2 border-[#0D0D0D] zine-shadow-sm text-xs font-bold text-[#0D0D0D] flex items-center gap-2">
-                <Check className="w-4 h-4 text-[#E11D2E] shrink-0" />
+              <div className="px-3.5 py-2.5 bg-white border border-[#0D0D0D]/30 text-xs font-semibold text-[#0D0D0D] flex items-center gap-2">
+                <Check className="w-4 h-4 text-[#C81D2E] shrink-0" />
                 <span>{statusMessage}</span>
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <button
                 type="button"
                 data-testid="share-card-download-btn"
                 onClick={() => void handleAction("download")}
-                className="min-h-[44px] px-4 py-2.5 border-2 border-[#0D0D0D] bg-[#0D0D0D] hover:bg-[#E11D2E] text-white text-xs sm:text-sm font-bold zine-shadow-red zine-press inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="min-h-[42px] px-4 py-2 border border-[#0D0D0D] bg-[#0D0D0D] hover:bg-[#C81D2E] hover:border-[#C81D2E] text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 <Download className="w-4 h-4" />
                 <span>Tải ảnh PNG</span>
@@ -331,9 +378,9 @@ export const ShareResultCardModal: React.FC<ShareResultCardModalProps> = ({
                 type="button"
                 data-testid="share-card-native-share-btn"
                 onClick={() => void handleAction(supportsNativeShare ? "share" : "download")}
-                className="min-h-[44px] px-4 py-2.5 border-2 border-[#0D0D0D] bg-white hover:bg-[#ECEAE4] text-[#0D0D0D] text-xs sm:text-sm font-bold zine-shadow-md zine-press inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="min-h-[42px] px-4 py-2 border border-[#0D0D0D]/40 hover:border-[#0D0D0D] bg-white hover:bg-[#ECEAE4] text-[#0D0D0D] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
-                <Share2 className="w-4 h-4 text-[#E11D2E]" />
+                <Share2 className="w-4 h-4 text-[#C81D2E]" />
                 <span>{supportsNativeShare ? "Chia sẻ ngay" : "Lưu gửi bạn bè"}</span>
               </button>
             </div>

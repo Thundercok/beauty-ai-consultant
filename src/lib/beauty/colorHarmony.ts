@@ -16,6 +16,24 @@ export interface HarmonySwatch {
   hex: string;
 }
 
+export type SeasonalEyeshadowPairingId = "soft_day" | "signature" | "shimmer_evening" | "editorial";
+
+export interface SeasonalEyeshadowPairing {
+  id: SeasonalEyeshadowPairingId;
+  seasonFamilyVi: "Xuân" | "Hè" | "Thu" | "Đông";
+  nameVi: string;
+  occasionTagVi: string;
+  finishVi: string;
+  /** 3-step lid formula: base wash, main lid color, outer-corner / liner accent */
+  baseHex: string;
+  lidHex: string;
+  accentHex: string;
+  /** Primary try-on hex representing the main blended lid wash */
+  hex: string;
+  pairingTipVi: string;
+  bestLipCueVi: string;
+}
+
 export interface ColorHarmonyPalette {
   id: "daily" | "office" | "glam";
   title: string;
@@ -28,10 +46,24 @@ export interface ColorHarmonyPalette {
 
 export interface SeasonHarmonyBundle {
   palettes: ColorHarmonyPalette[];
+  eyeshadowPairings: SeasonalEyeshadowPairing[];
   avoidSwatches: Array<{ label: string; hex: string }>;
 }
 
+interface SeasonalEyeshadowSeed {
+  id: SeasonalEyeshadowPairingId;
+  nameVi: string;
+  occasionTagVi: string;
+  finishVi: string;
+  baseShift: [number, number, number];
+  lidShift: [number, number, number];
+  accentShift: [number, number, number];
+  pairingTipVi: string;
+  bestLipCueVi: string;
+}
+
 interface SeasonHarmonySeed {
+  seasonFamilyVi: "Xuân" | "Hè" | "Thu" | "Đông";
   daily: {
     eyeLabel: string;
     blushLabel: string;
@@ -59,6 +91,7 @@ interface SeasonHarmonySeed {
     lipShift: [number, number, number];
     tip: string;
   };
+  eyeshadowPairings: SeasonalEyeshadowSeed[];
   avoid: Array<{ label: string; hex: string }>;
 }
 
@@ -70,32 +103,29 @@ function shiftHexInLab(hex: string, dL: number, da: number, db: number): string 
   return rgbToHex(labToRgb([clampedL, clampedA, clampedB]));
 }
 
-function isWarmSeason(season: SeasonName): boolean {
-  return (
-    season === "Light Spring" ||
-    season === "Warm Spring" ||
-    season === "Bright Spring" ||
-    season === "Warm Autumn" ||
-    season === "Soft Autumn" ||
-    season === "Deep Autumn"
-  );
+function getSeasonFamily(season: SeasonName): "Spring" | "Summer" | "Autumn" | "Winter" {
+  if (season.endsWith("Spring")) return "Spring";
+  if (season.endsWith("Summer")) return "Summer";
+  if (season.endsWith("Autumn")) return "Autumn";
+  return "Winter";
 }
 
-function isDeepSeason(season: SeasonName): boolean {
-  return season === "Deep Autumn" || season === "Deep Winter" || season === "Cool Winter";
-}
-
-function isSoftSeason(season: SeasonName): boolean {
-  return season === "Soft Summer" || season === "Soft Autumn";
+function getSeasonSubtleModifier(season: SeasonName): { dL: number; da: number; db: number } {
+  if (season.startsWith("Light")) return { dL: 4, da: -1, db: 0 };
+  if (season.startsWith("Deep")) return { dL: -6, da: 2, db: -1 };
+  if (season.startsWith("Bright")) return { dL: 1, da: 3, db: 2 };
+  if (season.startsWith("Soft")) return { dL: 2, da: -2, db: -2 };
+  if (season.startsWith("Cool")) return { dL: -1, da: 1, db: -4 };
+  // Warm Spring / Warm Autumn
+  return { dL: 0, da: 2, db: 4 };
 }
 
 function getSeasonSeed(season: SeasonName): SeasonHarmonySeed {
-  const warm = isWarmSeason(season);
-  const deep = isDeepSeason(season);
-  const soft = isSoftSeason(season);
+  const family = getSeasonFamily(season);
 
-  if (warm && !deep && !soft) {
+  if (family === "Spring") {
     return {
+      seasonFamilyVi: "Xuân",
       daily: {
         eyeLabel: "Nâu mật ong nhạt",
         blushLabel: "Cam đào sữa",
@@ -123,6 +153,52 @@ function getSeasonSeed(season: SeasonName): SeasonHarmonySeed {
         lipShift: [-7, 14, 9],
         tip: "Nhấn nhẹ nhũ mịn bầu mắt cùng son đỏ cam tươi giúp gương mặt rạng rỡ khi chụp ảnh dưới đèn tối.",
       },
+      eyeshadowPairings: [
+        {
+          id: "soft_day",
+          nameVi: "Mật ong & Đào sương",
+          occasionTagVi: "Xuân · Đi học",
+          finishVi: "Lì mịn",
+          baseShift: [14, -2, 4],
+          lidShift: [6, 1, 5],
+          accentShift: [-10, 4, 6],
+          pairingTipVi: "Phủ kem bơ cả bầu mắt, tán đào mật ong 2/3 mí và nhấn đuôi nâu ấm mảnh.",
+          bestLipCueVi: "Hợp son tint san hô sữa",
+        },
+        {
+          id: "signature",
+          nameVi: "Trà sữa & Mơ chín",
+          occasionTagVi: "Xuân · Đi chơi",
+          finishVi: "Lì + nhũ mịn",
+          baseShift: [10, 0, 5],
+          lidShift: [-2, 5, 7],
+          accentShift: [-14, 6, 5],
+          pairingTipVi: "Tán mơ chín sát mí trên và chấm nhũ sâm panh hạt nhỏ giữa bầu mắt.",
+          bestLipCueVi: "Hợp son đỏ san hô trong",
+        },
+        {
+          id: "shimmer_evening",
+          nameVi: "Đồng sáng & Champagne",
+          occasionTagVi: "Xuân · Đi tiệc",
+          finishVi: "Ánh nhũ",
+          baseShift: [12, 1, 6],
+          lidShift: [-11, 6, 9],
+          accentShift: [-22, 5, 6],
+          pairingTipVi: "Bầu mắt ánh đồng ấm kết hợp viền mí nâu cacao giúp mắt long lanh dưới đèn vàng.",
+          bestLipCueVi: "Hợp son đỏ cam rạng rỡ",
+        },
+        {
+          id: "editorial",
+          nameVi: "San hô & Caramel ấm",
+          occasionTagVi: "Xuân · Năng động",
+          finishVi: "Trong trẻo",
+          baseShift: [11, 2, 4],
+          lidShift: [2, 9, 8],
+          accentShift: [-12, 7, 7],
+          pairingTipVi: "Phớt san hô nhẹ ở hốc mắt dưới cùng nâu caramel đuôi mắt tạo vẻ trẻ trung.",
+          bestLipCueVi: "Hợp son đào bóng kính",
+        },
+      ],
       avoid: [
         { label: "Hồng cánh sen lạnh", hex: "#D65DB1" },
         { label: "Tím khói xám", hex: "#6B6782" },
@@ -131,8 +207,9 @@ function getSeasonSeed(season: SeasonName): SeasonHarmonySeed {
     };
   }
 
-  if (warm) {
+  if (family === "Autumn") {
     return {
+      seasonFamilyVi: "Thu",
       daily: {
         eyeLabel: "Be ấm nhẹ nhàng",
         blushLabel: "Đào đất dịu",
@@ -160,6 +237,52 @@ function getSeasonSeed(season: SeasonName): SeasonHarmonySeed {
         lipShift: [-12, 10, 3],
         tip: "Nhấn đuôi mắt nâu cà phê phối cùng son đỏ nâu trầm tán mờ viền cực kỳ sang và cuốn hút buổi tối.",
       },
+      eyeshadowPairings: [
+        {
+          id: "soft_day",
+          nameVi: "Be ấm & Hạnh nhân",
+          occasionTagVi: "Thu · Đi học",
+          finishVi: "Lì tự nhiên",
+          baseShift: [13, -1, 3],
+          lidShift: [4, 1, 4],
+          accentShift: [-11, 3, 4],
+          pairingTipVi: "Tán be ấm toàn bầu mắt để khử thâm mí, nhấn sát chân mi bằng nâu hạnh nhân lì.",
+          bestLipCueVi: "Hợp son hồng đất ấm",
+        },
+        {
+          id: "signature",
+          nameVi: "Nâu quế & Cam đất dịu",
+          occasionTagVi: "Thu · Đi chơi",
+          finishVi: "Nhung mịn",
+          baseShift: [8, 1, 4],
+          lidShift: [-4, 5, 6],
+          accentShift: [-16, 6, 4],
+          pairingTipVi: "Phối cam đất mờ ở bầu mắt cùng nâu quế kéo nhẹ 1/3 mí dưới rất tôn da vàng.",
+          bestLipCueVi: "Hợp son đỏ gạch sữa",
+        },
+        {
+          id: "shimmer_evening",
+          nameVi: "Cà phê & Đồng cổ",
+          occasionTagVi: "Thu · Đi tiệc",
+          finishVi: "Nhũ đồng trầm",
+          baseShift: [6, 1, 3],
+          lidShift: [-13, 5, 5],
+          accentShift: [-24, 4, 3],
+          pairingTipVi: "Tạo chiều sâu bằng nâu cà phê ở đuôi mắt và chấm ánh đồng cổ giữa mí trên.",
+          bestLipCueVi: "Hợp son đỏ nâu rượu ấm",
+        },
+        {
+          id: "editorial",
+          nameVi: "Hổ phách & Rêu trầm",
+          occasionTagVi: "Thu · Cá tính",
+          finishVi: "Bán lì",
+          baseShift: [9, -2, 6],
+          lidShift: [-7, -2, 8],
+          accentShift: [-19, -3, 4],
+          pairingTipVi: "Lót hổ phách ấm rồi nhấn đuôi mắt ánh rêu trầm tạo nét Tây dịu không bị già.",
+          bestLipCueVi: "Hợp son cam cháy trầm",
+        },
+      ],
       avoid: [
         { label: "Hồng phấn chói", hex: "#FF70A6" },
         { label: "Xanh dương lạnh", hex: "#5B8DEF" },
@@ -168,8 +291,9 @@ function getSeasonSeed(season: SeasonName): SeasonHarmonySeed {
     };
   }
 
-  if (!deep) {
+  if (family === "Summer") {
     return {
+      seasonFamilyVi: "Hè",
       daily: {
         eyeLabel: "Nâu hồng sương",
         blushLabel: "Hồng phấn sữa",
@@ -197,6 +321,52 @@ function getSeasonSeed(season: SeasonName): SeasonHarmonySeed {
         lipShift: [-10, 14, -7],
         tip: "Chấm nhẹ má hồng dâu rồi nhấn vào đôi môi đỏ mâm xôi lạnh — vừa sáng da vừa làm răng trắng rõ rệt.",
       },
+      eyeshadowPairings: [
+        {
+          id: "soft_day",
+          nameVi: "Hồng sương & Nâu tro",
+          occasionTagVi: "Hè · Đi học",
+          finishVi: "Lì sương",
+          baseShift: [14, 2, -4],
+          lidShift: [5, 3, -5],
+          accentShift: [-10, 2, -6],
+          pairingTipVi: "Phớt hồng phấn sương làm nền mí rồi kẻ mảnh nâu tro sát chân mi cho ánh nhìn hiền.",
+          bestLipCueVi: "Hợp son hồng cánh khô",
+        },
+        {
+          id: "signature",
+          nameVi: "Cánh hồng khô & Mauve",
+          occasionTagVi: "Hè · Đi chơi",
+          finishVi: "Lì + nhũ ngọc",
+          baseShift: [10, 3, -5],
+          lidShift: [-3, 6, -6],
+          accentShift: [-15, 5, -7],
+          pairingTipVi: "Tán mauve lạnh ở nửa sau mí mắt và chạm nhẹ nhũ ngọc trai giữa bầu mắt.",
+          bestLipCueVi: "Hợp son hồng mận nhạt",
+        },
+        {
+          id: "shimmer_evening",
+          nameVi: "Khói mận & Bạc sương",
+          occasionTagVi: "Hè · Đi tiệc",
+          finishVi: "Nhũ lạnh",
+          baseShift: [9, 1, -6],
+          lidShift: [-12, 6, -8],
+          accentShift: [-23, 6, -9],
+          pairingTipVi: "Nhấn đuôi khói mận dịu kết hợp nhũ bạc sương mảnh sát bọng mắt giúp mắt sáng trong.",
+          bestLipCueVi: "Hợp son đỏ mâm xôi lạnh",
+        },
+        {
+          id: "editorial",
+          nameVi: "Oải hương & Nâu lạnh",
+          occasionTagVi: "Hè · Thanh lịch",
+          finishVi: "Mềm mịn",
+          baseShift: [12, 4, -8],
+          lidShift: [-1, 4, -9],
+          accentShift: [-14, 2, -7],
+          pairingTipVi: "Lót oải hương cực mỏng giúp sáng bầu mắt, cân bằng lại bằng nâu lạnh sát mi.",
+          bestLipCueVi: "Hợp son hồng dâu lạnh",
+        },
+      ],
       avoid: [
         { label: "Cam cháy gắt", hex: "#D9602B" },
         { label: "Vàng nghệ đậm", hex: "#C79628" },
@@ -205,8 +375,9 @@ function getSeasonSeed(season: SeasonName): SeasonHarmonySeed {
     };
   }
 
-  // Deep / Cool / Bright Winter
+  // Bright / Cool / Deep Winter
   return {
+    seasonFamilyVi: "Đông",
     daily: {
       eyeLabel: "Nâu xám lạnh nhạt",
       blushLabel: "Hồng lạnh trong",
@@ -234,6 +405,52 @@ function getSeasonSeed(season: SeasonName): SeasonHarmonySeed {
       lipShift: [-12, 13, -7],
       tip: "Điểm nhấn chính là đôi môi đỏ lạnh hoặc đỏ rượu vang căng mọng, giữ nền mỏng và má phớt nhẹ cho sang.",
     },
+    eyeshadowPairings: [
+      {
+        id: "soft_day",
+        nameVi: "Xám lạnh & Nâu khói nhạt",
+        occasionTagVi: "Đông · Đi học",
+        finishVi: "Lì gọn nét",
+        baseShift: [14, 0, -5],
+        lidShift: [4, 0, -6],
+        accentShift: [-13, 1, -7],
+        pairingTipVi: "Bầu mắt sạch gọn với nền xám sữa lạnh và đường eyeliner sát mí sắc nét.",
+        bestLipCueVi: "Hợp son hồng dâu mỏng",
+      },
+      {
+        id: "signature",
+        nameVi: "Hồng mận lạnh & Thạch anh",
+        occasionTagVi: "Đông · Đi chơi",
+        finishVi: "Bán bóng",
+        baseShift: [11, 2, -6],
+        lidShift: [-4, 6, -7],
+        accentShift: [-18, 6, -8],
+        pairingTipVi: "Phớt hồng thạch anh ở giữa bầu mắt, tạo khối hốc mắt bằng nâu mận lạnh.",
+        bestLipCueVi: "Hợp son đỏ hoa hồng lạnh",
+      },
+      {
+        id: "shimmer_evening",
+        nameVi: "Khói than & Bạc ánh gương",
+        occasionTagVi: "Đông · Đi tiệc",
+        finishVi: "Ánh bạc sắc",
+        baseShift: [10, 0, -6],
+        lidShift: [-14, 1, -8],
+        accentShift: [-26, 1, -7],
+        pairingTipVi: "Khói xám than mảnh sát chân mi kết hợp một điểm nhũ bạc tinh khiết ở khóe mắt.",
+        bestLipCueVi: "Hợp son đỏ lạnh cổ điển",
+      },
+      {
+        id: "editorial",
+        nameVi: "Rượu vang & Nâu lạnh đậm",
+        occasionTagVi: "Đông · Quyến rũ",
+        finishVi: "Nhung sâu",
+        baseShift: [8, 2, -5],
+        lidShift: [-11, 9, -7],
+        accentShift: [-24, 7, -8],
+        pairingTipVi: "Nhấn 1/3 đuôi mắt ánh rượu vang mận tán mờ lên hốc mắt giúp da bật tông sắc sảo.",
+        bestLipCueVi: "Hợp son đỏ rượu vang",
+      },
+    ],
     avoid: [
       { label: "Cam đất mờ", hex: "#C87D55" },
       { label: "Vàng kem ấm", hex: "#D9B978" },
@@ -244,13 +461,48 @@ function getSeasonSeed(season: SeasonName): SeasonHarmonySeed {
 
 /**
  * Generates 3 season-adapted complementary makeup palettes (eyeshadow, blush, lipstick)
- * anchored to the user's measured Lab-blended target colors.
+ * plus 4 seasonal eyeshadow pairings anchored to the user's measured Lab-blended target colors.
  */
 export function buildSeasonColorHarmonies(
   season: SeasonName,
   blendedTargets: { lip: string; blush: string; eyeshadow: string }
 ): SeasonHarmonyBundle {
   const seed = getSeasonSeed(season);
+  const mod = getSeasonSubtleModifier(season);
+
+  const eyeshadowPairings: SeasonalEyeshadowPairing[] = seed.eyeshadowPairings.map((item) => {
+    const baseHex = shiftHexInLab(
+      blendedTargets.eyeshadow,
+      item.baseShift[0] + mod.dL * 0.5,
+      item.baseShift[1] + mod.da * 0.5,
+      item.baseShift[2] + mod.db * 0.5
+    );
+    const lidHex = shiftHexInLab(
+      blendedTargets.eyeshadow,
+      item.lidShift[0] + mod.dL,
+      item.lidShift[1] + mod.da,
+      item.lidShift[2] + mod.db
+    );
+    const accentHex = shiftHexInLab(
+      blendedTargets.eyeshadow,
+      item.accentShift[0] + mod.dL * 0.5,
+      item.accentShift[1] + mod.da * 0.5,
+      item.accentShift[2] + mod.db * 0.5
+    );
+    return {
+      id: item.id,
+      seasonFamilyVi: seed.seasonFamilyVi,
+      nameVi: item.nameVi,
+      occasionTagVi: item.occasionTagVi,
+      finishVi: item.finishVi,
+      baseHex,
+      lidHex,
+      accentHex,
+      hex: lidHex,
+      pairingTipVi: item.pairingTipVi,
+      bestLipCueVi: item.bestLipCueVi,
+    };
+  });
 
   const palettes: ColorHarmonyPalette[] = [
     {
@@ -329,6 +581,7 @@ export function buildSeasonColorHarmonies(
 
   return {
     palettes,
+    eyeshadowPairings,
     avoidSwatches: seed.avoid,
   };
 }

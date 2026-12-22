@@ -1,5 +1,5 @@
 import React from "react";
-import { CheckCircle2, Heart, SlidersHorizontal, Sparkles } from "lucide-react";
+import { CheckCircle2, Heart, Info, SlidersHorizontal } from "lucide-react";
 
 export type ToastTone = "success" | "heart" | "setting" | "info";
 
@@ -17,7 +17,7 @@ const ICON_MAP: Record<ToastTone, React.ComponentType<{ className?: string }>> =
   success: CheckCircle2,
   heart: Heart,
   setting: SlidersHorizontal,
-  info: Sparkles,
+  info: Info,
 };
 
 const ACCENT_MAP: Record<ToastTone, string> = {
@@ -42,7 +42,7 @@ export const ToastNotification: React.FC<ToastNotificationProps> = ({ toast }) =
     >
       <div
         key={toast.id}
-        className="animate-view-enter inline-flex items-center gap-2 max-w-[360px] bg-[#0D0D0D] text-white px-4 py-2.5 border-2 border-[#0D0D0D] shadow-[4px_4px_0_#E11D2E]"
+        className="animate-view-enter inline-flex items-center gap-2 max-w-[360px] bg-[#0D0D0D] text-white px-4 py-2.5 border border-[#0D0D0D] border-l-2 border-l-[#E11D2E]"
       >
         <Icon
           className={`w-4 h-4 shrink-0 ${ACCENT_MAP[toast.tone]} ${

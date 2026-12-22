@@ -1530,7 +1530,7 @@ export function runRelightingExperiment(
       },
       {
         method: "planckian_bradford",
-        label: "Beauty AI (Planckian + Bradford D65)",
+        label: "Planckian + Bradford D65",
         skinLab: recoveredLab,
         deltaEFromDaylight: Number(ciede2000(baselineLab, recoveredLab).toFixed(2)),
         predictedSeason: recoveredSeason.season,

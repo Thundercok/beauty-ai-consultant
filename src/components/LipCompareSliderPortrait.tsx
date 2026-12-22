@@ -218,10 +218,10 @@ export const LipCompareSliderPortrait: React.FC<LipCompareSliderPortraitProps> =
     visible: boolean,
     refCb: (el: HTMLElement | null) => void
   ) => {
-    const baseClasses = `absolute top-3 ${positionClass} z-20 max-w-[44%] min-h-[32px] px-2.5 py-1 border-2 text-left inline-flex items-center gap-2 transition-all duration-150 ${
+    const baseClasses = `absolute top-3 ${positionClass} z-20 max-w-[44%] min-h-[30px] px-2.5 py-1 border text-left inline-flex items-center gap-2 transition-all duration-150 ${
       side.isSelected
-        ? "bg-white text-[#0D0D0D] border-[#0D0D0D] shadow-[3px_3px_0_#E11D2E]"
-        : "bg-[#0D0D0D]/90 text-white border-white/80 shadow-[2px_2px_0_#0D0D0D]"
+        ? "bg-white text-[#0D0D0D] border-[#0D0D0D]"
+        : "bg-[#0D0D0D]/85 text-white border-white/60"
     }`;
 
     const content = (
@@ -263,7 +263,7 @@ export const LipCompareSliderPortrait: React.FC<LipCompareSliderPortraitProps> =
   };
 
   return (
-    <div className="w-full bg-[#0D0D0D] border-2 border-[#0D0D0D] zine-shadow overflow-hidden">
+    <div className="w-full bg-[#0D0D0D] border border-[#0D0D0D] overflow-hidden">
       <div
         ref={containerRef}
         data-testid={testId}
@@ -339,13 +339,13 @@ export const LipCompareSliderPortrait: React.FC<LipCompareSliderPortraitProps> =
         />
 
         <div
-          className={`absolute top-1/2 -translate-y-1/2 w-9 h-9 bg-white text-[#0D0D0D] border-2 border-[#0D0D0D] flex items-center justify-center transition-transform duration-150 ${
+          className={`absolute top-1/2 -translate-y-1/2 w-8 h-8 bg-white text-[#0D0D0D] border border-[#0D0D0D] flex items-center justify-center transition-transform duration-150 ${
             isDragging
-              ? "scale-110 shadow-[4px_4px_0_#E11D2E]"
-              : "shadow-[3px_3px_0_#0D0D0D] group-hover:scale-105 group-focus-visible:shadow-[3px_3px_0_#E11D2E]"
+              ? "scale-110 border-[#C81D2E] text-[#C81D2E]"
+              : "group-hover:scale-105"
           }`}
         >
-          <MoveHorizontal className="w-4 h-4 stroke-[2.2]" />
+          <MoveHorizontal className="w-4 h-4 stroke-[2]" />
         </div>
       </div>
 

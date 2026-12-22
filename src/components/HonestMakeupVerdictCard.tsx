@@ -1,5 +1,5 @@
 import React from "react";
-import { AlertTriangle, CheckCircle2, Info, Sparkles, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Info, XCircle } from "lucide-react";
 import type {
   AuditCheckStatus,
   HonestMakeupAuditResult,
@@ -58,7 +58,7 @@ export const HonestMakeupVerdictCard: React.FC<HonestMakeupVerdictCardProps> = (
       data-verdict-tier={audit.verdictTier}
       data-honest-score={audit.overallScore}
       aria-label="Đánh giá thẳng thắn màu son và phấn má"
-      className="bg-white border-2 border-[#0D0D0D] zine-shadow-md p-4 sm:p-5 space-y-3.5"
+      className="bg-white border border-[#0D0D0D]/25 p-4 space-y-3"
     >
       {/* Editorial Header + Real Un-Floored Score */}
       <div className="space-y-2.5">
@@ -96,7 +96,7 @@ export const HonestMakeupVerdictCard: React.FC<HonestMakeupVerdictCardProps> = (
       </div>
 
       {/* Structured Colorimetric Check Rows */}
-      <div className="divide-y divide-[#D4D1C7] border-t-2 border-[#0D0D0D]">
+      <div className="divide-y divide-[#D4D1C7] border-t border-[#0D0D0D]/20">
         {audit.checks.map((check) => (
           <div key={check.id} className="py-2.5 space-y-1">
             <div className="flex items-center justify-between gap-2 text-xs">
@@ -117,8 +117,8 @@ export const HonestMakeupVerdictCard: React.FC<HonestMakeupVerdictCardProps> = (
         ))}
       </div>
 
-      {/* Actionable Advice + Instant AI Best-Pair Fix when Clashing */}
-      <div className="pt-3 border-t-2 border-[#0D0D0D] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      {/* Actionable Advice + Instant Best-Pair Fix when Clashing */}
+      <div className="pt-3 border-t border-[#0D0D0D]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <p className="text-xs text-[#3F3F3B] leading-relaxed">
           <span className="font-bold text-[#0D0D0D] uppercase font-mono text-[10px] mr-1">
             Chốt nhanh:
@@ -131,10 +131,9 @@ export const HonestMakeupVerdictCard: React.FC<HonestMakeupVerdictCardProps> = (
             type="button"
             data-testid="apply-best-ai-pair-btn"
             onClick={onApplyBestAiPair}
-            className="min-h-[38px] px-3.5 py-1.5 border-2 border-[#0D0D0D] bg-[#0D0D0D] hover:bg-[#E11D2E] text-white text-xs font-bold zine-shadow-red zine-press inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+            className="min-h-[34px] px-3 py-1.5 border border-[#0D0D0D] bg-[#0D0D0D] hover:bg-[#C81D2E] hover:border-[#C81D2E] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
           >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Dùng cặp AI chuẩn nhất</span>
+            <span>Áp dụng bộ hợp da nhất</span>
           </button>
         )}
       </div>

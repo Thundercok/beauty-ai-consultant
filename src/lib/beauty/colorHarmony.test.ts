@@ -41,6 +41,29 @@ test("buildSeasonColorHarmonies produces 3 distinct valid palettes and avoid swa
       lipHexes.add(p.lipstick.hex);
     }
     assert.equal(lipHexes.size, 3, `${season} palettes should offer 3 distinct lip shades`);
+
+    assert.equal(
+      bundle.eyeshadowPairings.length,
+      4,
+      `${season} should produce 4 seasonal eyeshadow pairings`
+    );
+    const eyeHexes = new Set<string>();
+    const pairingIds = new Set<string>();
+    for (const ep of bundle.eyeshadowPairings) {
+      assert.match(ep.baseHex, HEX_RE);
+      assert.match(ep.lidHex, HEX_RE);
+      assert.match(ep.accentHex, HEX_RE);
+      assert.match(ep.hex, HEX_RE);
+      assert.ok(ep.nameVi.length > 2);
+      assert.ok(ep.seasonFamilyVi.length > 1);
+      assert.ok(ep.finishVi.length > 2);
+      assert.ok(ep.pairingTipVi.length > 10);
+      assert.ok(ep.bestLipCueVi.length > 5);
+      eyeHexes.add(ep.hex);
+      pairingIds.add(ep.id);
+    }
+    assert.equal(pairingIds.size, 4, `${season} eyeshadow pairing ids must be unique`);
+    assert.ok(eyeHexes.size >= 3, `${season} eyeshadow pairings should provide distinct shades`);
   }
 });
 

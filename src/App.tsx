@@ -6,7 +6,7 @@ import selfieTanOutdoorUrl from "./assets/images/selfie_tan_outdoor_179575593308
 import productCatalogCsv from "../data/product_database.csv?raw";
 import sampleFaceUrl from "../data/sample_face.jpg";
 import { parseProductCatalogCsv } from "./lib/beauty/productCatalog";
-import { resolvePlainSeasonGuide } from "./lib/beauty/vnBeautyGuide";
+import { resolvePlainSeasonGuide, type VnBeautyStyleId } from "./lib/beauty/vnBeautyGuide";
 import {
   CameraCaptureModal,
   type CapturedCameraFrame,
@@ -40,6 +40,7 @@ import {
   findClosestByHex,
   simulateIndoorLightingRgba,
   type ColorHarmonyPalette,
+  type SeasonalEyeshadowPairing,
 } from "./lib/beauty/colorHarmony";
 import { resolveFlowMilestoneHaptic, triggerHaptic } from "./lib/beauty/haptics";
 import type { EnhancementStats } from "./lib/beauty/imageEnhancement";
@@ -65,6 +66,7 @@ import type { ShareCardSwatch } from "./lib/beauty/shareCard";
 import { analyzeVnFacialFeaturesFromReport } from "./lib/beauty/vnFeatureAnalysis";
 import { SEASON_VI_LABELS } from "./lib/beauty/viLabels";
 import type { VirtualMakeupOptions } from "./lib/beauty/virtualMakeup";
+import type { HairstyleId } from "./lib/beauty/virtualHairstyle";
 import type {
   CatalogProduct,
   ConsultationReport,
@@ -258,7 +260,13 @@ export default function App() {
   const [compareBProduct, setCompareBProduct] = useState<MatchedProduct | null>(null);
   const [compareRequestKey, setCompareRequestKey] = useState(0);
   const [hairTryColorHex, setHairTryColorHex] = useState<string | null>(null);
+  const [hairTryStyleId, setHairTryStyleId] = useState<HairstyleId | null>(null);
   const [hairRequestKey, setHairRequestKey] = useState(0);
+  const [initialBeautyStyleId, setInitialBeautyStyleId] = useState<VnBeautyStyleId | null>(null);
+  const [beautyStyleRequestKey, setBeautyStyleRequestKey] = useState(0);
+  const [eyeshadowOverrideHex, setEyeshadowOverrideHex] = useState<string | null>(null);
+  const [eyeshadowOverrideLabel, setEyeshadowOverrideLabel] = useState<string | null>(null);
+  const [eyeshadowRequestKey, setEyeshadowRequestKey] = useState(0);
   const [scanStartedAtMs, setScanStartedAtMs] = useState<number | null>(null);
 
   const [quickTryOnProduct, setQuickTryOnProduct] = useState<MatchedProduct | null>(null);
@@ -1076,32 +1084,70 @@ export default function App() {
   }, [report]);
 
   const shareCardSwatches: ShareCardSwatch[] = useMemo(() => {
-    if (activeHarmony) {
-      return [
-        {
-          roleLabel: activeHarmony.lipstick.roleLabel,
-          shadeLabel: activeHarmony.lipstick.shadeLabel,
-          hex: activeHarmony.lipstick.hex,
-        },
-        {
-          roleLabel: activeHarmony.blush.roleLabel,
-          shadeLabel: activeHarmony.blush.shadeLabel,
-          hex: activeHarmony.blush.hex,
-        },
-        {
-          roleLabel: activeHarmony.eyeshadow.roleLabel,
-          shadeLabel: activeHarmony.eyeshadow.shadeLabel,
-          hex: activeHarmony.eyeshadow.hex,
-        },
-      ];
-    }
+    const activeLipHex =
+      shareCardMakeupOverride?.lipEnabled && shareCardMakeupOverride.lipHex
+        ? shareCardMakeupOverride.lipHex
+        : inspectedLipstick
+          ? inspectedLipstick.renderedHex ?? inspectedLipstick.hex
+          : activeHarmony?.lipstick.hex ?? report?.blendedTargets.lip ?? "#B8665E";
+    const activeLipLabel = inspectedLipstick
+      ? `${inspectedLipstick.brand} · ${inspectedLipstick.shade}`
+      : activeHarmony?.lipstick.shadeLabel ?? "Sắc son hợp da";
+
+    const activeBlushItem = topMatches.blushes.find((b) => b.id === tryOnBlushId) ?? null;
+    const activeBlushHex =
+      shareCardMakeupOverride?.blushEnabled && shareCardMakeupOverride.blushHex
+        ? shareCardMakeupOverride.blushHex
+        : activeBlushItem?.hex ?? activeHarmony?.blush.hex ?? report?.blendedTargets.blush ?? "#D99A8E";
+    const activeBlushLabel = activeBlushItem
+      ? activeBlushItem.shade
+      : activeHarmony?.blush.shadeLabel ?? "Sắc má tự nhiên";
+
+    const activeEyeItem = topMatches.eyeshadows.find((e) => e.id === tryOnEyeshadowId) ?? null;
+    const activeEyeHex =
+      shareCardMakeupOverride?.eyeshadowEnabled && shareCardMakeupOverride.eyeshadowHex
+        ? shareCardMakeupOverride.eyeshadowHex
+        : eyeshadowOverrideHex ??
+          activeEyeItem?.hex ??
+          activeHarmony?.eyeshadow.hex ??
+          report?.blendedTargets.eyeshadow ??
+          "#9D8173";
+    const activeEyeLabel =
+      eyeshadowOverrideLabel ??
+      activeEyeItem?.shade ??
+      activeHarmony?.eyeshadow.shadeLabel ??
+      "Sắc mắt hài hòa";
+
     if (!report) return [];
     return [
-      { roleLabel: "Son môi", shadeLabel: "Sắc son hợp da", hex: report.blendedTargets.lip },
-      { roleLabel: "Má hồng", shadeLabel: "Sắc má tự nhiên", hex: report.blendedTargets.blush },
-      { roleLabel: "Phấn mắt", shadeLabel: "Sắc mắt hài hòa", hex: report.blendedTargets.eyeshadow },
+      {
+        roleLabel: activeHarmony?.lipstick.roleLabel ?? "Son môi",
+        shadeLabel: activeLipLabel,
+        hex: activeLipHex,
+      },
+      {
+        roleLabel: activeHarmony?.blush.roleLabel ?? "Má hồng",
+        shadeLabel: activeBlushLabel,
+        hex: activeBlushHex,
+      },
+      {
+        roleLabel: activeHarmony?.eyeshadow.roleLabel ?? "Phấn mắt",
+        shadeLabel: activeEyeLabel,
+        hex: activeEyeHex,
+      },
     ];
-  }, [activeHarmony, report]);
+  }, [
+    activeHarmony,
+    report,
+    shareCardMakeupOverride,
+    inspectedLipstick,
+    topMatches.blushes,
+    topMatches.eyeshadows,
+    tryOnBlushId,
+    tryOnEyeshadowId,
+    eyeshadowOverrideHex,
+    eyeshadowOverrideLabel,
+  ]);
 
   useEffect(() => {
     if (!report || !imageBuffer) return;
@@ -1180,18 +1226,32 @@ export default function App() {
   );
 
   const handleApplyHarmonyPalette = useCallback(
-    (palette: ColorHarmonyPalette) => {
+    (palette: ColorHarmonyPalette, eyeshadowOverride?: SeasonalEyeshadowPairing) => {
       const closestLip = findClosestByHex(topMatches.lipsticks, palette.lipstick.hex);
       const closestBlush = findClosestByHex(topMatches.blushes, palette.blush.hex);
-      const closestEye = findClosestByHex(topMatches.eyeshadows, palette.eyeshadow.hex);
+      const targetEyeHex = eyeshadowOverride?.hex ?? palette.eyeshadow.hex;
+      const closestEye = findClosestByHex(topMatches.eyeshadows, targetEyeHex);
       if (closestLip) setInspectedLipstick(closestLip);
       if (closestBlush) setTryOnBlushId(closestBlush.id);
       if (closestEye) setTryOnEyeshadowId(closestEye.id);
+      if (eyeshadowOverride) {
+        setEyeshadowOverrideHex(eyeshadowOverride.hex);
+        setEyeshadowOverrideLabel(eyeshadowOverride.nameVi);
+        setEyeshadowRequestKey((k) => k + 1);
+      } else {
+        setEyeshadowOverrideHex(null);
+        setEyeshadowOverrideLabel(null);
+      }
       setTryOnLipEnabled(true);
       setTryOnBlushEnabled(true);
       setTryOnEyeshadowEnabled(true);
       setStudioMode("mirror");
-      showToast(`Đã phối trọn bộ Son · Má · Mắt (${palette.title})`, "success");
+      showToast(
+        eyeshadowOverride
+          ? `Đã phối Son · Má · Mắt (${eyeshadowOverride.nameVi})`
+          : `Đã phối trọn bộ Son · Má · Mắt (${palette.title})`,
+        "success"
+      );
       switchStep("studio");
     },
     [topMatches, showToast, switchStep]
@@ -1258,7 +1318,7 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "beauty-ai-tu-van-trang-diem.json";
+    a.download = "sac-tong-tu-van-trang-diem.json";
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -1338,7 +1398,7 @@ export default function App() {
             onClick={() => switchStep(report ? "verdict" : "photo")}
             className="font-display text-[20px] sm:text-[22px] font-bold tracking-[-0.03em] text-[#0D0D0D] whitespace-nowrap shrink-0 cursor-pointer"
           >
-            Beauty AI
+            Sắc Tông
           </button>
 
           {/* Zone 2: Sharp Ink-Ruled 3-Step Editorial Rail */}
@@ -1474,8 +1534,10 @@ export default function App() {
               skinSwatchHex={skinSwatchHex}
               faceBox={faceBox}
               viewportMode={viewportMode}
+              onViewportModeChange={setViewportMode}
               showMeshOverlay={showOverlay}
               occasion={occasion}
+              onOccasionChange={handleOccasionChange}
               texture={texture}
               topLipstick={topMatches.lipsticks[0] ?? null}
               topBlush={topMatches.blushes[0] ?? null}
@@ -1485,8 +1547,15 @@ export default function App() {
               onInspectProduct={setDetailProduct}
               onOpenPhotoPicker={() => setPhotoSheetOpen(true)}
               onTryLipstick={handleOpenProductInStudio}
-              onTryHairstyle={(colorHex) => {
+              onTryBeautyStyle={(styleId) => {
+                setInitialBeautyStyleId(styleId);
+                setBeautyStyleRequestKey((k) => k + 1);
+                setStudioMode("mirror");
+                switchStep("studio");
+              }}
+              onTryHairstyle={(colorHex, hairstyleId) => {
                 setHairTryColorHex(colorHex ?? null);
+                setHairTryStyleId(hairstyleId ?? null);
                 setHairRequestKey((k) => k + 1);
                 setStudioMode("mirror");
                 switchStep("studio");
@@ -1547,7 +1616,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setPhotoSheetOpen(true)}
-                  className="hidden sm:inline-flex min-h-[36px] px-3.5 py-1 border-2 border-[#0D0D0D] bg-white hover:bg-[#0D0D0D] hover:text-white text-xs font-bold text-[#0D0D0D] zine-shadow-sm zine-press items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                  className="hidden sm:inline-flex min-h-[36px] px-3.5 py-1 border border-[#0D0D0D]/40 hover:border-[#0D0D0D] bg-white hover:bg-[#0D0D0D] hover:text-white text-xs font-semibold text-[#0D0D0D] items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                 >
                   <Camera className="w-3.5 h-3.5 text-[#E11D2E]" />
                   <span>Thêm ảnh</span>
@@ -1589,7 +1658,13 @@ export default function App() {
                     initialCompareBProduct={compareBProduct}
                     compareRequestKey={compareRequestKey}
                     initialHairColorHex={hairTryColorHex}
+                    initialHairstyleId={hairTryStyleId}
                     hairRequestKey={hairRequestKey}
+                    initialBeautyStyleId={initialBeautyStyleId}
+                    beautyStyleRequestKey={beautyStyleRequestKey}
+                    initialEyeshadowHexOverride={eyeshadowOverrideHex}
+                    initialEyeshadowLabelOverride={eyeshadowOverrideLabel}
+                    eyeshadowRequestKey={eyeshadowRequestKey}
                     savedIds={savedIds}
                     onToggleSave={handleToggleSave}
                     onOpenDupes={handleFindDupeForProduct}
@@ -1644,7 +1719,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => switchStep("verdict")}
-              className="min-h-[38px] px-4 py-1.5 border-2 border-[#0D0D0D] bg-white hover:bg-[#0D0D0D] hover:text-white text-xs font-bold text-[#0D0D0D] zine-shadow-sm zine-press inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              className="min-h-[36px] px-3.5 py-1.5 border border-[#0D0D0D]/40 hover:border-[#0D0D0D] bg-white hover:bg-[#0D0D0D] hover:text-white text-xs font-semibold text-[#0D0D0D] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Quay lại Kết quả</span>
@@ -1697,7 +1772,7 @@ export default function App() {
       {/* Slim Ink-Ruled Desktop Footer */}
       <footer className="hidden md:block border-t border-[#0D0D0D]/20 bg-[#F5F4F0]">
         <div className="max-w-[1220px] mx-auto px-6 py-2 flex items-center justify-between text-[11px] font-mono text-[#52524E]">
-          <span>BEAUTY AI · XỬ LÝ 100% TRÊN MÁY</span>
+          <span>Sắc Tông · Huynh Nhat Huy · Xử lý trên thiết bị</span>
           <button
             type="button"
             data-testid="open-expert-settings-from-footer"
@@ -1785,8 +1860,15 @@ export default function App() {
         profile={profile}
         products={products}
         savedIds={savedIds}
+        report={report}
+        bestLipstick={topMatches.lipsticks[0] ?? null}
         onToggleSave={handleToggleSave}
         onQuickTryOn={setQuickTryOnProduct}
+        onCompareOwnedVsBest={handleCompareOriginalVsDupe}
+        onRequestAnalysis={() => {
+          setSavedDrawerOpen(false);
+          setPhotoSheetOpen(true);
+        }}
         onDeletePalette={handleDeletePalette}
         onDeleteAnalysis={handleDeleteAnalysis}
         onClearAllData={handleClearAllLocalData}

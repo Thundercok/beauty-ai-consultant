@@ -246,3 +246,68 @@ test("blushPlacement sunkissed warms nose bridge and eyelinerStyle winged draws 
   assert.equal(sunkissed[irisIdx + 1], base[irisIdx + 1]);
 });
 
+test("Mirror Gloss creates anatomical lower-lip specular catchlight while Matte Lipstick preserves micro-crease luminance contrast", () => {
+  const width = 96;
+  const height = 112;
+  // Create textured lip base with subtle vertical micro-creases
+  const base = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const crease = x % 3 === 0 ? -12 : 6;
+      const idx = (y * width + x) * 4;
+      base[idx] = Math.min(255, Math.max(0, 192 + crease));
+      base[idx + 1] = Math.min(255, Math.max(0, 134 + crease));
+      base[idx + 2] = Math.min(255, Math.max(0, 128 + crease));
+      base[idx + 3] = 255;
+    }
+  }
+  const skinMask = new Uint8Array(width * height).fill(1);
+  const cached = computeLipAlphaMask(width, height, null, SAMPLE_BOX);
+
+  const glossy = applyVirtualMakeupToRgba(base, width, height, null, skinMask, SAMPLE_BOX, {
+    lipEnabled: true,
+    lipHex: "#B83B4A",
+    lipTexture: "Mirror Gloss",
+    lipThickness: 0.9,
+    blushEnabled: false,
+    precomputedLipMask: cached,
+  });
+
+  const matte = applyVirtualMakeupToRgba(base, width, height, null, skinMask, SAMPLE_BOX, {
+    lipEnabled: true,
+    lipHex: "#B83B4A",
+    lipTexture: "Matte Lipstick",
+    lipThickness: 0.9,
+    blushEnabled: false,
+    precomputedLipMask: cached,
+  });
+
+  // Lower-lip pillow catchlight coordinate inside the lip bounding box
+  const pillowX = Math.round(cached.centerXNorm * width);
+  const pillowY = Math.round(cached.minY + (cached.maxY - cached.minY) * 0.68);
+  const pillowIdx = (pillowY * width + pillowX) * 4;
+  const glossyLuma =
+    0.2126 * glossy[pillowIdx] + 0.7152 * glossy[pillowIdx + 1] + 0.0722 * glossy[pillowIdx + 2];
+  const matteLuma =
+    0.2126 * matte[pillowIdx] + 0.7152 * matte[pillowIdx + 1] + 0.0722 * matte[pillowIdx + 2];
+
+  assert.ok(
+    glossyLuma > matteLuma + 10,
+    `Mirror Gloss lower-lip pillow luminance (${glossyLuma.toFixed(1)}) should exceed Matte Lipstick (${matteLuma.toFixed(1)}) due to Fresnel specular catchlight`
+  );
+
+  // Matte finish preserves adjacent vertical crease luminance contrast across the lip center
+  const centerY = Math.round((cached.minY + cached.maxY) * 0.5);
+  const darkCreaseX = pillowX - (pillowX % 3); // x % 3 === 0
+  const brightRidgeX = darkCreaseX + 1;
+  const cIdx = (centerY * width + darkCreaseX) * 4;
+  const rIdx = (centerY * width + brightRidgeX) * 4;
+  const matteCreaseLuma = 0.2126 * matte[cIdx] + 0.7152 * matte[cIdx + 1] + 0.0722 * matte[cIdx + 2];
+  const matteRidgeLuma = 0.2126 * matte[rIdx] + 0.7152 * matte[rIdx + 1] + 0.0722 * matte[rIdx + 2];
+  assert.ok(
+    matteRidgeLuma > matteCreaseLuma + 1.5,
+    `Matte finish should preserve underlying lip micro-crease contrast (${matteRidgeLuma.toFixed(1)} vs ${matteCreaseLuma.toFixed(1)})`
+  );
+});
+
+

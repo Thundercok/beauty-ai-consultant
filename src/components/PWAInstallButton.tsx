@@ -74,7 +74,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = "h
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h3 id="pwa-guide-title" className="text-base font-bold text-[#111111]">
-                      Thêm Beauty AI vào màn hình chính
+                      Thêm Sắc Tông vào màn hình chính
                     </h3>
                     <p className="text-xs text-[#666666] mt-0.5">
                       Mở nhanh như ứng dụng, không cần tải từ cửa hàng ứng dụng.
