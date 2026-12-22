@@ -7,7 +7,6 @@ import {
   Heart,
   Share2,
   SlidersHorizontal,
-  Sparkles,
   X,
 } from "lucide-react";
 import {
@@ -22,6 +21,8 @@ import { PortraitCanvas, type ViewportMode } from "./PortraitCanvas";
 import {
   buildSeasonColorHarmonies,
   type ColorHarmonyPalette,
+  type SeasonalEyeshadowPairing,
+  type SeasonalEyeshadowPairingId,
 } from "../lib/beauty/colorHarmony";
 import {
   FACE_GUIDE_ZONE_ORDER,
@@ -41,10 +42,12 @@ import {
   type FixActionTarget,
 } from "../lib/beauty/honestDiagnosis";
 import { canQuickTryOnProduct } from "../lib/beauty/quickTryOn";
+import type { HairstyleId } from "../lib/beauty/virtualHairstyle";
 import {
   describeVnSkinToneLabel,
   estimateProductPriceVn,
   resolvePlainSeasonGuide,
+  type VnBeautyStyleId,
 } from "../lib/beauty/vnBeautyGuide";
 import { analyzeVnFacialFeaturesFromReport } from "../lib/beauty/vnFeatureAnalysis";
 import { PRODUCT_TYPE_VI_LABELS, SHAPE_VI_LABELS } from "../lib/beauty/viLabels";
@@ -72,8 +75,10 @@ interface ToneHomeViewProps {
   skinSwatchHex: string;
   faceBox: FaceLandmarksBox;
   viewportMode: ToneViewportMode;
+  onViewportModeChange?: (mode: ToneViewportMode) => void;
   showMeshOverlay?: boolean;
   occasion: OccasionType;
+  onOccasionChange?: (next: OccasionType) => void;
   texture: SkinTextureType;
   topLipstick: MatchedProduct | null;
   topBlush: MatchedProduct | null;
@@ -83,9 +88,10 @@ interface ToneHomeViewProps {
   onInspectProduct: (product: MatchedProduct) => void;
   onOpenPhotoPicker: () => void;
   onTryLipstick: (product: MatchedProduct | null) => void;
-  onTryHairstyle?: (colorHex?: string) => void;
+  onTryBeautyStyle?: (styleId: VnBeautyStyleId) => void;
+  onTryHairstyle?: (colorHex?: string, hairstyleId?: HairstyleId) => void;
   onQuickTryOn?: (product: MatchedProduct) => void;
-  onApplyHarmonyPalette: (palette: ColorHarmonyPalette) => void;
+  onApplyHarmonyPalette: (palette: ColorHarmonyPalette, eyeshadowOverride?: SeasonalEyeshadowPairing) => void;
   onOpenDupes: (product?: MatchedProduct | null) => void;
   onOpenShareCard: () => void;
   onOpenExpertSettings: () => void;
@@ -93,9 +99,15 @@ interface ToneHomeViewProps {
 
 const FIX_WORKSPACE_TABS: Array<{ id: FixWorkspaceTab; label: string }> = [
   { id: "fixes", label: "Cách sửa" },
+  { id: "style", label: "Phong cách" },
   { id: "products", label: "Mỹ phẩm" },
-  { id: "style", label: "Tóc & Đồ" },
   { id: "facemap", label: "Vẽ mặt" },
+];
+
+const OCCASION_QUICK_OPTIONS: Array<{ id: OccasionType; label: string }> = [
+  { id: "daily", label: "Đi học" },
+  { id: "office", label: "Đi chơi" },
+  { id: "glam", label: "Đi tiệc" },
 ];
 
 export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
@@ -110,8 +122,10 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
   skinSwatchHex,
   faceBox,
   viewportMode,
+  onViewportModeChange,
   showMeshOverlay = false,
   occasion,
+  onOccasionChange,
   texture,
   topLipstick,
   topBlush,
@@ -121,6 +135,7 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
   onInspectProduct,
   onOpenPhotoPicker,
   onTryLipstick,
+  onTryBeautyStyle,
   onTryHairstyle,
   onQuickTryOn,
   onApplyHarmonyPalette,
@@ -135,7 +150,8 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
   const [verdictAct, setVerdictAct] = useState<VerdictAct>("roast");
   const [activeSpotIdx, setActiveSpotIdx] = useState<number>(0);
   const [workspaceTab, setWorkspaceTab] = useState<FixWorkspaceTab>("fixes");
-  const [styleSubTab, setStyleSubTab] = useState<StyleTabId>("hair");
+  const [styleSubTab, setStyleSubTab] = useState<StyleTabId>("makeup");
+  const [selectedEyePairingId, setSelectedEyePairingId] = useState<SeasonalEyeshadowPairingId>("soft_day");
   const [activeGuideLayers, setActiveGuideLayers] = useState<FaceGuideZoneId[]>([]);
   const [focusedGuideZone, setFocusedGuideZone] = useState<FaceGuideZoneId | null>(null);
 
@@ -154,6 +170,12 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
     setActiveGuideLayers([]);
     setFocusedGuideZone(null);
   }, [reportOutputHash]);
+
+  useEffect(() => {
+    const defaultPairing: SeasonalEyeshadowPairingId =
+      occasion === "glam" ? "shimmer_evening" : occasion === "office" ? "signature" : "soft_day";
+    setSelectedEyePairingId(defaultPairing);
+  }, [reportOutputHash, occasion]);
 
   useEffect(() => {
     const el = portraitFrameRef.current;
@@ -191,6 +213,15 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
       harmonyBundle.palettes.find((p) => p.id === occasion) ?? harmonyBundle.palettes[0] ?? null
     );
   }, [harmonyBundle, occasion]);
+
+  const activeEyePairing: SeasonalEyeshadowPairing | null = useMemo(() => {
+    if (!harmonyBundle || harmonyBundle.eyeshadowPairings.length === 0) return null;
+    return (
+      harmonyBundle.eyeshadowPairings.find((p) => p.id === selectedEyePairingId) ??
+      harmonyBundle.eyeshadowPairings[0] ??
+      null
+    );
+  }, [harmonyBundle, selectedEyePairingId]);
 
   const plainGuide = report ? resolvePlainSeasonGuide(report.season) : null;
 
@@ -316,7 +347,7 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
     triggerHaptic("selection");
     if (action.type === "try_makeover") {
       if (activeHarmony) {
-        onApplyHarmonyPalette(activeHarmony);
+        onApplyHarmonyPalette(activeHarmony, activeEyePairing ?? undefined);
       } else {
         onTryLipstick(topLipstick);
       }
@@ -545,14 +576,39 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
               </div>
             )}
 
-            {/* Quiet Photo Switcher tucked cleanly into top-right corner */}
-            <button
-              type="button"
-              onClick={onOpenPhotoPicker}
-              className="absolute top-2.5 right-2.5 z-20 min-h-[28px] px-2.5 bg-[#0D0D0D]/80 hover:bg-[#0D0D0D] border border-white/60 text-white font-mono text-[10px] font-medium tracking-wide transition-colors cursor-pointer"
-            >
-              Đổi ảnh
-            </button>
+            {/* Quiet Top-Right Portrait Controls: 1-tap Original vs White-Balanced + Photo Switcher */}
+            <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5">
+              {onViewportModeChange && (
+                <button
+                  type="button"
+                  data-testid="verdict-lighting-toggle"
+                  aria-pressed={viewportMode === "original"}
+                  onClick={() => {
+                    triggerHaptic("soft");
+                    onViewportModeChange(viewportMode === "corrected" ? "original" : "corrected");
+                  }}
+                  title={
+                    viewportMode === "corrected"
+                      ? "Đang xem ảnh đã cân sáng D65 — bấm để đối chiếu ảnh gốc"
+                      : "Đang xem ảnh gốc — bấm để xem ảnh đã cân sáng D65"
+                  }
+                  className={`min-h-[28px] px-2.5 border font-mono text-[10px] font-medium tracking-wide transition-colors cursor-pointer ${
+                    viewportMode === "original"
+                      ? "bg-white text-[#0D0D0D] border-white"
+                      : "bg-[#0D0D0D]/80 hover:bg-[#0D0D0D] border-white/50 text-white"
+                  }`}
+                >
+                  {viewportMode === "corrected" ? "Cân sáng" : "Ảnh gốc"}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onOpenPhotoPicker}
+                className="min-h-[28px] px-2.5 bg-[#0D0D0D]/80 hover:bg-[#0D0D0D] border border-white/60 text-white font-mono text-[10px] font-medium tracking-wide transition-colors cursor-pointer"
+              >
+                Đổi ảnh
+              </button>
+            </div>
 
             <div className="hidden lg:flex group absolute bottom-2.5 left-2.5 z-20 items-center gap-1.5 px-2 py-1 bg-[#0D0D0D]/82 border border-white/30 text-white font-mono text-[10px] font-medium tracking-wide">
               <span
@@ -770,9 +826,44 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
                   })}
                 </div>
 
-                {/* TAB 1: Paired Fixes (Synced with Portrait Blueprint) + 3-Swatch Proof Strip */}
+                {/* TAB 1: Paired Fixes (Synced with Portrait Blueprint) + 3-Swatch Proof Strip + Seasonal Eyeshadow Pairings */}
                 {workspaceTab === "fixes" && (
                   <div className="space-y-2 animate-view-enter">
+                    {onOccasionChange && (
+                      <div
+                        data-testid="verdict-occasion-bar"
+                        className="flex items-center justify-between gap-2"
+                      >
+                        <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[#52524E] shrink-0">
+                          Hoàn cảnh
+                        </span>
+                        <div className="inline-grid grid-cols-3 border border-[#0D0D0D]/25 divide-x divide-[#0D0D0D]/20 bg-white">
+                          {OCCASION_QUICK_OPTIONS.map((opt) => {
+                            const active = occasion === opt.id;
+                            return (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                data-testid={`verdict-occasion-${opt.id}`}
+                                aria-pressed={active}
+                                onClick={() => {
+                                  triggerHaptic("soft");
+                                  onOccasionChange(opt.id);
+                                }}
+                                className={`min-h-[26px] px-2.5 text-[11px] whitespace-nowrap transition-colors cursor-pointer ${
+                                  active
+                                    ? "bg-[#0D0D0D] text-white font-semibold"
+                                    : "bg-white text-[#52524E] hover:text-[#0D0D0D] font-medium"
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
                     {activeHarmony && (
                       <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
                         {(
@@ -789,8 +880,8 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
                             },
                             {
                               role: "MẮT",
-                              label: activeHarmony.eyeshadow.shadeLabel,
-                              hex: activeHarmony.eyeshadow.hex,
+                              label: activeEyePairing?.nameVi ?? activeHarmony.eyeshadow.shadeLabel,
+                              hex: activeEyePairing?.hex ?? activeHarmony.eyeshadow.hex,
                             },
                           ] as const
                         ).map((sw) => (
@@ -814,6 +905,78 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
                             </div>
                           </div>
                         ))}
+                      </div>
+                    )}
+
+                    {/* Seasonal Eyeshadow Pairing Selector */}
+                    {harmonyBundle && harmonyBundle.eyeshadowPairings.length > 0 && activeEyePairing && (
+                      <div
+                        data-testid="seasonal-eyeshadow-pairings"
+                        className="p-2 border border-[#0D0D0D]/20 bg-[#FAF9F6] space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono text-[9.5px] font-bold uppercase tracking-[0.06em] text-[#0D0D0D]">
+                            Phối phấn mắt theo mùa · Nhóm {activeEyePairing.seasonFamilyVi}
+                          </span>
+                          {activeHarmony && (
+                            <button
+                              type="button"
+                              data-testid="try-seasonal-eyeshadow-btn"
+                              onClick={() => {
+                                triggerHaptic("selection");
+                                onApplyHarmonyPalette(activeHarmony, activeEyePairing);
+                              }}
+                              className="font-mono text-[10px] font-bold text-[#C81D2E] hover:text-[#0D0D0D] inline-flex items-center gap-0.5 whitespace-nowrap cursor-pointer"
+                            >
+                              <span>Thử mắt này</span>
+                              <ArrowRight className="w-3 h-3" />
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                          {harmonyBundle.eyeshadowPairings.map((pairing) => {
+                            const selected = pairing.id === activeEyePairing.id;
+                            return (
+                              <button
+                                key={pairing.id}
+                                type="button"
+                                data-testid={`eyeshadow-pairing-${pairing.id}`}
+                                aria-pressed={selected}
+                                onClick={() => {
+                                  triggerHaptic("soft");
+                                  setSelectedEyePairingId(pairing.id);
+                                }}
+                                className={`p-1.5 border text-left transition-colors cursor-pointer min-w-0 ${
+                                  selected
+                                    ? "bg-[#0D0D0D] text-white border-[#0D0D0D]"
+                                    : "bg-white text-[#0D0D0D] border-[#0D0D0D]/20 hover:border-[#0D0D0D]"
+                                }`}
+                              >
+                                <div className="grid grid-cols-3 h-2.5 border border-[#0D0D0D]/30 overflow-hidden mb-1">
+                                  <span style={{ backgroundColor: pairing.baseHex }} />
+                                  <span style={{ backgroundColor: pairing.lidHex }} />
+                                  <span style={{ backgroundColor: pairing.accentHex }} />
+                                </div>
+                                <div className="text-[10.5px] font-semibold leading-tight truncate">
+                                  {pairing.nameVi}
+                                </div>
+                                <div
+                                  className={`font-mono text-[9px] truncate mt-0.5 ${
+                                    selected ? "text-[#F5F4F0]/75" : "text-[#6B6A65]"
+                                  }`}
+                                >
+                                  {pairing.finishVi}
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        <p className="text-[11px] text-[#3F3E3B] leading-snug line-clamp-1">
+                          <span className="font-semibold text-[#0D0D0D]">{activeEyePairing.occasionTagVi}:</span>{" "}
+                          {activeEyePairing.pairingTipVi}
+                        </p>
                       </div>
                     )}
 
@@ -895,13 +1058,17 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
                   </div>
                 )}
 
-                {/* TAB 3: Compact Hair / Outfit / Jewelry Swatch Deck */}
+                {/* TAB 3: Makeup Styles + Hair / Outfit / Jewelry Deck */}
                 {workspaceTab === "style" && (
                   <div data-testid="upgrade-panel-style" className="animate-view-enter">
                     <PersonalStyleGuideCard
                       season={report.season.season}
+                      undertone={report.season.undertone}
+                      texture={texture}
+                      faceShape={report.faceShape.primary}
                       controlledTab={styleSubTab}
                       onControlledTabChange={setStyleSubTab}
+                      onTryBeautyStyle={onTryBeautyStyle}
                       onTryHairstyle={onTryHairstyle}
                       embedded
                     />
@@ -974,15 +1141,15 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
                   onClick={() => {
                     triggerHaptic("selection");
                     if (activeHarmony) {
-                      onApplyHarmonyPalette(activeHarmony);
+                      onApplyHarmonyPalette(activeHarmony, activeEyePairing ?? undefined);
                     } else {
                       onTryLipstick(topLipstick);
                     }
                   }}
                   className="min-h-[38px] sm:min-h-[42px] px-2.5 sm:px-3 py-2 border border-[#0D0D0D] bg-[#0D0D0D] hover:bg-[#C81D2E] hover:border-[#C81D2E] text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
                   <span>Thử đồ</span>
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                 </button>
 
                 <button

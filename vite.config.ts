@@ -52,8 +52,8 @@ export default defineConfig({
       includeAssets: ["icon.svg", "apple-touch-icon.png", "pwa-192x192.png", "pwa-512x512.png"],
       manifest: {
         id: basePath,
-        name: "Beauty AI Consultant",
-        short_name: "Beauty AI",
+        name: "Sắc Tông",
+        short_name: "Sắc Tông",
         description:
           "Phân tích tông da CIELAB trên trình duyệt, thử màu son Kubelka–Munk và chọn mỹ phẩm hợp da.",
         theme_color: "#F5F4F0",

@@ -1,6 +1,6 @@
 import { hexToRgb, linearChannelToSrgb, rgbToHex, srgbChannelToLinear } from "./bradfordCat";
 import type { SideBias } from "./facialSymmetry";
-import { kubelkaMunkLipBlend } from "./kubelkaMunk";
+import { kubelkaMunkLipBlend, resolveLipFinishOptics } from "./kubelkaMunk";
 import { fillPolygonMask } from "./neuralLandmarks";
 import {
   applyVirtualHairstyleToRgba,
@@ -1085,7 +1085,8 @@ export function applyVirtualMakeupToRgba(
   }
 
   // ---------------------------------------------------------------------------
-  // 5. Virtual Lipstick using per-pixel Kubelka-Munk optical substrate blending
+  // 5. Virtual Lipstick using per-pixel Saunderson-corrected Kubelka-Munk optics
+  //    with finish-aware specular catchlights & natural lip-crease preservation
   // ---------------------------------------------------------------------------
   if (options.lipEnabled && options.lipHex) {
     const thickness = options.lipThickness ?? 0.9;
@@ -1095,28 +1096,47 @@ export function applyVirtualMakeupToRgba(
       const { mask: lipMask, minX, maxX, minY, maxY } = lipData;
       const productRgb = hexToRgb(options.lipHex);
       const textureType = options.lipTexture ?? "Juicy Tint";
-      const isGlossy = GLOSSY_TEXTURES.has(textureType);
+      const finishOptics = resolveLipFinishOptics(textureType);
+      const isGlossy = finishOptics.specularGloss >= 0.42 || GLOSSY_TEXTURES.has(textureType);
 
       let lumaSum = 0;
       let lumaCount = 0;
+      let maxLipLuma = 0;
       for (let y = minY; y <= maxY; y++) {
         const row = y * width;
         for (let x = minX; x <= maxX; x++) {
           const i = row + x;
           if (lipMask[i] > 0.45) {
             const o = i * 4;
-            lumaSum += 0.299 * out[o] + 0.587 * out[o + 1] + 0.114 * out[o + 2];
+            const lum = 0.299 * out[o] + 0.587 * out[o + 1] + 0.114 * out[o + 2];
+            lumaSum += lum;
+            if (lum > maxLipLuma) maxLipLuma = lum;
             lumaCount++;
           }
         }
       }
       const meanLipLuma = lumaCount > 0 ? lumaSum / lumaCount : 135;
+      const lipCenterX = (minX + maxX) * 0.5;
+      const lipHalfW = Math.max(4, (maxX - minX) * 0.5);
+      const lipHeight = Math.max(4, maxY - minY);
+      // Anatomical lower-lip pillow ridge (~68% down lip height) & cupid's bow peak (~26% down)
+      const lowerPillowY = minY + lipHeight * 0.68;
+      const upperRidgeY = minY + lipHeight * 0.28;
+      const pillowBandHalfH = Math.max(1.8, lipHeight * 0.19);
+      const upperBandHalfH = Math.max(1.4, lipHeight * 0.14);
 
-      const thicknessFactor = Math.min(1, 0.45 + thickness * 0.35);
-      const maxAlpha = isGlossy ? 0.72 : 0.82;
+      const thicknessFactor = Math.min(1, 0.46 + thickness * 0.36);
+      const maxAlpha = isGlossy ? 0.76 : 0.84;
+      const shadingGamma = 0.52 + finishOptics.creaseRetention * 0.34;
+      const glossStrength = finishOptics.specularGloss * Math.min(1.15, 0.65 + thickness * 0.35);
 
       for (let y = minY; y <= maxY; y++) {
         const row = y * width;
+        const relYLower = (y - lowerPillowY) / pillowBandHalfH;
+        const relYUpper = (y - upperRidgeY) / upperBandHalfH;
+        const lowerYCurve = Math.exp(-relYLower * relYLower * 1.4);
+        const upperYCurve = Math.exp(-relYUpper * relYUpper * 1.8);
+
         for (let x = minX; x <= maxX; x++) {
           const i = row + x;
           const weight = lipMask[i];
@@ -1128,30 +1148,72 @@ export function applyVirtualMakeupToRgba(
           const b = out[o + 2];
           const pixelLuma = 0.299 * r + 0.587 * g + 0.114 * b;
 
+          // Saunderson-corrected Kubelka-Munk optical layer (diffuse + internal reflection;
+          // front specular lobe is modulated spatially below so catchlights match real lip curvature)
           const kmRgb = kubelkaMunkLipBlend([r, g, b], productRgb, {
             textureType,
             thickness,
+            applySaunderson: true,
+            includeSurfaceSpecular: false,
           });
 
-          const rawRatio = pixelLuma / Math.max(36, meanLipLuma);
-          const clampedRatio = Math.max(0.55, Math.min(1.25, rawRatio));
-          const shadingMix = Math.pow(clampedRatio, 0.72);
+          // Preserve natural lip-crease depth & ambient shading (stronger on matte/velvet, smoother on glass gloss)
+          const rawRatio = pixelLuma / Math.max(32, meanLipLuma);
+          const clampedRatio = Math.max(0.5, Math.min(1.28, rawRatio));
+          const shadingMix = Math.pow(clampedRatio, shadingGamma);
 
-          let targetR = kmRgb[0] * shadingMix;
-          let targetG = kmRgb[1] * shadingMix;
-          let targetB = kmRgb[2] * shadingMix;
+          const baseLinR = srgbChannelToLinear(r);
+          const baseLinG = srgbChannelToLinear(g);
+          const baseLinB = srgbChannelToLinear(b);
 
-          if (isGlossy && pixelLuma > meanLipLuma * 1.08) {
-            const glossBoost = Math.min(30, (pixelLuma - meanLipLuma * 1.08) * 0.6) * weight;
-            targetR += glossBoost;
-            targetG += glossBoost * 0.96;
-            targetB += glossBoost * 0.96;
+          let targetLinR = srgbChannelToLinear(kmRgb[0]) * shadingMix;
+          let targetLinG = srgbChannelToLinear(kmRgb[1]) * shadingMix;
+          let targetLinB = srgbChannelToLinear(kmRgb[2]) * shadingMix;
+
+          // Subtle ambient Fresnel sheen + directional glossy catchlight along lower-lip pillow & cupid's bow
+          const uX = (x - lipCenterX) / lipHalfW;
+          const lowerXEnvelope = Math.exp(-uX * uX * 2.1);
+          const cupidPeaks =
+            Math.exp(-((uX + 0.28) * (uX + 0.28)) * 9.5) +
+            Math.exp(-((uX - 0.28) * (uX - 0.28)) * 9.5);
+          const geomHighlight = Math.min(
+            1,
+            lowerYCurve * lowerXEnvelope * 0.92 + upperYCurve * cupidPeaks * 0.42
+          );
+
+          // Modulate catchlight with local substrate luminance so shadows stay clean and high ridges glisten
+          const lumaHeadroom = Math.max(12, maxLipLuma - meanLipLuma * 0.88);
+          const lumaRidge = Math.max(
+            0,
+            Math.min(1, (pixelLuma - meanLipLuma * 0.94) / lumaHeadroom)
+          );
+          const combinedRidge = Math.min(1, geomHighlight * 0.65 + lumaRidge * 0.55);
+
+          if (glossStrength > 0.06 && combinedRidge > 0.14) {
+            const specLobe = Math.pow(combinedRidge, Math.max(1.8, finishOptics.specularPower * 0.58));
+            const fresnelSpec =
+              (finishOptics.k1 * 0.45 + specLobe * glossStrength * 0.24) *
+              weight *
+              Math.min(1, weight * 1.35);
+            // Neutral-warm white dielectric reflection (Fresnel reflection takes illuminant color, not pigment)
+            targetLinR = Math.min(0.985, targetLinR + fresnelSpec * 1.0);
+            targetLinG = Math.min(0.985, targetLinG + fresnelSpec * 0.975);
+            targetLinB = Math.min(0.985, targetLinB + fresnelSpec * 0.965);
+          } else if (finishOptics.k1 > 0) {
+            // Subtle diffuse velvet/matte surface lift so deep shades retain realistic body without plastic shine
+            const matteAir = finishOptics.k1 * 0.22 * weight;
+            targetLinR = Math.min(0.96, targetLinR + matteAir);
+            targetLinG = Math.min(0.96, targetLinG + matteAir);
+            targetLinB = Math.min(0.96, targetLinB + matteAir);
           }
 
-          const alpha = Math.min(maxAlpha, weight * maxAlpha * thicknessFactor);
-          out[o] = clampByte(r * (1 - alpha) + targetR * alpha);
-          out[o + 1] = clampByte(g * (1 - alpha) + targetG * alpha);
-          out[o + 2] = clampByte(b * (1 - alpha) + targetB * alpha);
+          // Softer alpha feather at outer vermilion border (especially velvet/clay blur textures)
+          const shapedWeight = Math.pow(weight, 1 / finishOptics.edgeSoftness);
+          const alpha = Math.min(maxAlpha, shapedWeight * maxAlpha * thicknessFactor);
+
+          out[o] = clampByte(linearChannelToSrgb(baseLinR * (1 - alpha) + targetLinR * alpha));
+          out[o + 1] = clampByte(linearChannelToSrgb(baseLinG * (1 - alpha) + targetLinG * alpha));
+          out[o + 2] = clampByte(linearChannelToSrgb(baseLinB * (1 - alpha) + targetLinB * alpha));
         }
       }
     }

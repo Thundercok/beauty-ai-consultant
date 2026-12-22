@@ -122,15 +122,15 @@ export const ExpertSettingsDrawer: React.FC<ExpertSettingsDrawerProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-[440px] h-full bg-[#F5F4F0] border-l-2 border-[#0D0D0D] shadow-[-8px_0_0_#0D0D0D] flex flex-col animate-view-enter">
+      <div className="w-full max-w-[440px] h-full bg-[#F5F4F0] border-l border-[#0D0D0D] flex flex-col animate-view-enter">
         {/* Header */}
-        <div className="px-5 py-4 bg-white border-b-2 border-[#0D0D0D] flex items-center justify-between gap-3 shrink-0">
+        <div className="px-5 py-4 bg-white border-b border-[#0D0D0D]/20 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-9 h-9 border-2 border-[#0D0D0D] bg-[#F5F4F0] flex items-center justify-center text-[#E11D2E] shrink-0">
+            <span className="w-8 h-8 border border-[#0D0D0D]/25 bg-[#FAF9F6] flex items-center justify-center text-[#C81D2E] shrink-0">
               <SlidersHorizontal className="w-4 h-4" />
             </span>
             <div className="min-w-0">
-              <div className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[#E11D2E]">
+              <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#C81D2E]">
                 Tùy chọn nâng cao
               </div>
               <h2 className="font-display text-lg font-bold text-[#0D0D0D] truncate">
@@ -143,7 +143,7 @@ export const ExpertSettingsDrawer: React.FC<ExpertSettingsDrawerProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Đóng cài đặt chuyên gia"
-            className="w-9 h-9 border-2 border-[#0D0D0D] hover:bg-[#0D0D0D] hover:text-white flex items-center justify-center text-[#0D0D0D] zine-shadow-sm transition-colors cursor-pointer shrink-0"
+            className="w-8 h-8 border border-[#0D0D0D]/30 hover:border-[#0D0D0D] hover:bg-[#0D0D0D] hover:text-white flex items-center justify-center text-[#0D0D0D] transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -152,14 +152,14 @@ export const ExpertSettingsDrawer: React.FC<ExpertSettingsDrawerProps> = ({
         {/* Scrollable Expert Controls */}
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
           {/* Section 1: Skin & Occasion Preferences */}
-          <section className="bg-white border-2 border-[#0D0D0D] zine-shadow-md p-4 space-y-3.5">
-            <div className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[#0D0D0D]">
-              01 / Chất da &amp; hoàn cảnh
+          <section className="bg-white border border-[#0D0D0D]/25 p-4 space-y-3.5">
+            <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-[#0D0D0D]">
+              Chất da &amp; hoàn cảnh
             </div>
 
             <div className="space-y-1.5">
               <div className="text-[11px] text-[#52524E]">Hoàn cảnh phối màu</div>
-              <div className="grid grid-cols-3 border-2 border-[#0D0D0D] divide-x-2 divide-[#0D0D0D] bg-white">
+              <div className="grid grid-cols-3 border border-[#0D0D0D]/30 divide-x divide-[#0D0D0D]/20 bg-white">
                 {OCCASION_OPTIONS.map((opt) => {
                   const active = occasion === opt.id;
                   return (
@@ -170,9 +170,9 @@ export const ExpertSettingsDrawer: React.FC<ExpertSettingsDrawerProps> = ({
                         triggerHaptic("soft");
                         onOccasionChange(opt.id);
                       }}
-                      className={`min-h-[36px] px-2 text-xs whitespace-nowrap transition-colors cursor-pointer ${
+                      className={`min-h-[34px] px-2 text-xs whitespace-nowrap transition-colors cursor-pointer ${
                         active
-                          ? "bg-[#0D0D0D] text-white font-bold"
+                          ? "bg-[#0D0D0D] text-white font-semibold"
                           : "bg-white text-[#52524E] hover:text-[#0D0D0D] font-medium"
                       }`}
                     >
@@ -185,7 +185,7 @@ export const ExpertSettingsDrawer: React.FC<ExpertSettingsDrawerProps> = ({
 
             <div className="space-y-1.5">
               <div className="text-[11px] text-[#52524E]">Loại da (tối ưu độ lì / bắt sáng)</div>
-              <div className="grid grid-cols-3 border-2 border-[#0D0D0D] divide-x-2 divide-[#0D0D0D] bg-white">
+              <div className="grid grid-cols-3 border border-[#0D0D0D]/30 divide-x divide-[#0D0D0D]/20 bg-white">
                 {TEXTURE_OPTIONS.map((opt) => {
                   const active = texture === opt.id;
                   return (
@@ -196,9 +196,9 @@ export const ExpertSettingsDrawer: React.FC<ExpertSettingsDrawerProps> = ({
                         triggerHaptic("soft");
                         onTextureChange(opt.id);
                       }}
-                      className={`min-h-[36px] px-2 text-xs whitespace-nowrap transition-colors cursor-pointer ${
+                      className={`min-h-[34px] px-2 text-xs whitespace-nowrap transition-colors cursor-pointer ${
                         active
-                          ? "bg-[#0D0D0D] text-white font-bold"
+                          ? "bg-[#0D0D0D] text-white font-semibold"
                           : "bg-white text-[#52524E] hover:text-[#0D0D0D] font-medium"
                       }`}
                     >
@@ -211,15 +211,15 @@ export const ExpertSettingsDrawer: React.FC<ExpertSettingsDrawerProps> = ({
           </section>
 
           {/* Section 2: Lighting & Color Science */}
-          <section className="bg-white border-2 border-[#0D0D0D] zine-shadow-md p-4 space-y-3.5">
-            <div className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[#0D0D0D]">
-              02 / Cân bằng sáng &amp; chuẩn màu
+          <section className="bg-white border border-[#0D0D0D]/25 p-4 space-y-3.5">
+            <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-[#0D0D0D]">
+              Cân bằng sáng &amp; chuẩn màu
             </div>
 
             {hasReport && (
               <div className="space-y-1.5">
                 <div className="text-[11px] text-[#52524E]">Hiển thị ảnh phân tích</div>
-                <div className="grid grid-cols-2 border-2 border-[#0D0D0D] divide-x-2 divide-[#0D0D0D] bg-white">
+                <div className="grid grid-cols-2 border border-[#0D0D0D]/30 divide-x divide-[#0D0D0D]/20 bg-white">
                   {(
                     [
                       { id: "corrected" as const, label: "Đã cân sáng" },
@@ -235,9 +235,9 @@ export const ExpertSettingsDrawer: React.FC<ExpertSettingsDrawerProps> = ({
                           triggerHaptic("soft");
                           onViewportModeChange(opt.id);
                         }}
-                        className={`min-h-[36px] px-2 text-xs whitespace-nowrap transition-colors cursor-pointer ${
+                        className={`min-h-[34px] px-2 text-xs whitespace-nowrap transition-colors cursor-pointer ${
                           active
-                            ? "bg-[#0D0D0D] text-white font-bold"
+                            ? "bg-[#0D0D0D] text-white font-semibold"
                             : "bg-white text-[#52524E] hover:text-[#0D0D0D] font-medium"
                         }`}
                       >
@@ -262,10 +262,10 @@ export const ExpertSettingsDrawer: React.FC<ExpertSettingsDrawerProps> = ({
                         triggerHaptic("soft");
                         onWbMethodChange(opt.id);
                       }}
-                      className={`min-h-[38px] px-3.5 border-2 text-left text-xs flex items-center justify-between transition-colors cursor-pointer ${
+                      className={`min-h-[36px] px-3.5 border text-left text-xs flex items-center justify-between transition-colors cursor-pointer ${
                         active
-                          ? "bg-[#0D0D0D] border-[#0D0D0D] text-white font-bold"
-                          : "bg-white border-[#0D0D0D]/40 text-[#52524E] hover:border-[#0D0D0D] hover:text-[#0D0D0D] font-medium"
+                          ? "bg-[#0D0D0D] border-[#0D0D0D] text-white font-semibold"
+                          : "bg-white border-[#0D0D0D]/25 text-[#52524E] hover:border-[#0D0D0D] hover:text-[#0D0D0D] font-medium"
                       }`}
                     >
                       <span>{opt.label}</span>
@@ -278,7 +278,7 @@ export const ExpertSettingsDrawer: React.FC<ExpertSettingsDrawerProps> = ({
 
             <div className="space-y-1.5">
               <div className="text-[11px] text-[#52524E]">Chuẩn chiếu sáng bảng màu</div>
-              <div className="grid grid-cols-2 border-2 border-[#0D0D0D] divide-x-2 divide-[#0D0D0D] bg-white">
+              <div className="grid grid-cols-2 border border-[#0D0D0D]/30 divide-x divide-[#0D0D0D]/20 bg-white">
                 {ILLUMINANT_OPTIONS.map((opt) => {
                   const active = catalogIlluminant === opt.id;
                   return (
@@ -289,9 +289,9 @@ export const ExpertSettingsDrawer: React.FC<ExpertSettingsDrawerProps> = ({
                         triggerHaptic("soft");
                         onCatalogIlluminantChange(opt.id);
                       }}
-                      className={`min-h-[36px] px-2 text-xs whitespace-nowrap transition-colors cursor-pointer ${
+                      className={`min-h-[34px] px-2 text-xs whitespace-nowrap transition-colors cursor-pointer ${
                         active
-                          ? "bg-[#0D0D0D] text-white font-bold"
+                          ? "bg-[#0D0D0D] text-white font-semibold"
                           : "bg-white text-[#52524E] hover:text-[#0D0D0D] font-medium"
                       }`}
                     >
@@ -304,9 +304,9 @@ export const ExpertSettingsDrawer: React.FC<ExpertSettingsDrawerProps> = ({
           </section>
 
           {/* Section 3: Portrait & Face Landmark Tools */}
-          <section className="bg-white border-2 border-[#0D0D0D] zine-shadow-md p-4 space-y-2.5">
-            <div className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[#0D0D0D]">
-              03 / Ảnh &amp; khung định vị
+          <section className="bg-white border border-[#0D0D0D]/25 p-4 space-y-2.5">
+            <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-[#0D0D0D]">
+              Ảnh &amp; khung định vị
             </div>
 
             <div className="grid grid-cols-2 gap-2">
@@ -316,9 +316,9 @@ export const ExpertSettingsDrawer: React.FC<ExpertSettingsDrawerProps> = ({
                   onClose();
                   onPickCamera();
                 }}
-                className="min-h-[40px] px-3 border-2 border-[#0D0D0D] bg-[#F5F4F0] hover:bg-[#0D0D0D] hover:text-white text-xs font-bold text-[#0D0D0D] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="min-h-[38px] px-3 border border-[#0D0D0D]/30 hover:border-[#0D0D0D] bg-[#FAF9F6] hover:bg-[#0D0D0D] hover:text-white text-xs font-semibold text-[#0D0D0D] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
-                <Camera className="w-3.5 h-3.5 text-[#E11D2E]" />
+                <Camera className="w-3.5 h-3.5 text-[#C81D2E]" />
                 <span>Chụp ảnh mới</span>
               </button>
 
@@ -328,7 +328,7 @@ export const ExpertSettingsDrawer: React.FC<ExpertSettingsDrawerProps> = ({
                   onClose();
                   onPickGallery();
                 }}
-                className="min-h-[40px] px-3 border-2 border-[#0D0D0D] bg-[#F5F4F0] hover:bg-[#0D0D0D] hover:text-white text-xs font-bold text-[#0D0D0D] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="min-h-[38px] px-3 border border-[#0D0D0D]/30 hover:border-[#0D0D0D] bg-[#FAF9F6] hover:bg-[#0D0D0D] hover:text-white text-xs font-semibold text-[#0D0D0D] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <ImagePlus className="w-3.5 h-3.5" />
                 <span>Từ thư viện</span>
@@ -343,10 +343,10 @@ export const ExpertSettingsDrawer: React.FC<ExpertSettingsDrawerProps> = ({
                     triggerHaptic("soft");
                     onToggleMeshPreview();
                   }}
-                  className={`min-h-[40px] px-3 border-2 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                  className={`min-h-[38px] px-3 border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                     showMeshPreview
-                      ? "bg-[#FFF1F2] border-[#E11D2E] text-[#E11D2E]"
-                      : "bg-white border-[#0D0D0D] text-[#0D0D0D] hover:bg-[#ECEAE4]"
+                      ? "bg-[#FFF1F2] border-[#C81D2E] text-[#C81D2E]"
+                      : "bg-white border-[#0D0D0D]/30 hover:border-[#0D0D0D] text-[#0D0D0D] hover:bg-[#ECEAE4]"
                   }`}
                 >
                   <Grid2x2 className="w-3.5 h-3.5" />
@@ -359,7 +359,7 @@ export const ExpertSettingsDrawer: React.FC<ExpertSettingsDrawerProps> = ({
                     triggerHaptic("soft");
                     onResetFaceBox();
                   }}
-                  className="min-h-[40px] px-3 border-2 border-[#0D0D0D] bg-white hover:bg-[#ECEAE4] text-xs font-bold text-[#0D0D0D] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  className="min-h-[38px] px-3 border border-[#0D0D0D]/30 hover:border-[#0D0D0D] bg-white hover:bg-[#ECEAE4] text-xs font-semibold text-[#0D0D0D] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Đặt lại khung</span>
@@ -376,7 +376,7 @@ export const ExpertSettingsDrawer: React.FC<ExpertSettingsDrawerProps> = ({
                       triggerHaptic("soft");
                       onCycleDemoPortrait();
                     }}
-                    className="text-xs font-bold text-[#E11D2E] hover:underline inline-flex items-center gap-1.5 cursor-pointer"
+                    className="text-xs font-semibold text-[#C81D2E] hover:underline inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                     <span>Đổi ảnh mẫu</span>
@@ -388,7 +388,7 @@ export const ExpertSettingsDrawer: React.FC<ExpertSettingsDrawerProps> = ({
                       onClose();
                       onClearPortrait();
                     }}
-                    className="text-xs font-medium text-[#52524E] hover:text-[#E11D2E] inline-flex items-center gap-1.5 cursor-pointer"
+                    className="text-xs font-medium text-[#52524E] hover:text-[#C81D2E] inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>Xóa ảnh này</span>
@@ -402,9 +402,9 @@ export const ExpertSettingsDrawer: React.FC<ExpertSettingsDrawerProps> = ({
                     triggerHaptic("success");
                     onSavePalette();
                   }}
-                  className="text-xs font-bold text-[#0D0D0D] hover:text-[#E11D2E] inline-flex items-center gap-1.5 cursor-pointer"
+                  className="text-xs font-semibold text-[#0D0D0D] hover:text-[#C81D2E] inline-flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Bookmark className="w-3.5 h-3.5 text-[#E11D2E]" />
+                  <Bookmark className="w-3.5 h-3.5 text-[#C81D2E]" />
                   <span>Lưu bảng màu</span>
                 </button>
               </div>
@@ -412,9 +412,9 @@ export const ExpertSettingsDrawer: React.FC<ExpertSettingsDrawerProps> = ({
           </section>
 
           {/* Section 4: Deep Diagnostics & Export */}
-          <section className="bg-white border-2 border-[#0D0D0D] zine-shadow-md p-4 space-y-2">
-            <div className="font-mono text-[11px] font-bold uppercase tracking-[0.06em] text-[#0D0D0D]">
-              04 / Phân tích sâu &amp; dữ liệu
+          <section className="bg-white border border-[#0D0D0D]/25 p-4 space-y-2">
+            <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-[#0D0D0D]">
+              Phân tích sâu &amp; dữ liệu
             </div>
 
             {hasReport && (
@@ -426,10 +426,10 @@ export const ExpertSettingsDrawer: React.FC<ExpertSettingsDrawerProps> = ({
                   onClose();
                   onOpenProInsights();
                 }}
-                className="w-full min-h-[42px] px-4 border-2 border-[#0D0D0D] bg-[#F5F4F0] hover:bg-[#0D0D0D] hover:text-white text-xs font-bold text-[#0D0D0D] flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                className="w-full min-h-[40px] px-4 border border-[#0D0D0D]/30 hover:border-[#0D0D0D] bg-[#FAF9F6] hover:bg-[#0D0D0D] hover:text-white text-xs font-semibold text-[#0D0D0D] flex items-center justify-between gap-2 transition-colors cursor-pointer"
               >
                 <span className="inline-flex items-center gap-2">
-                  <FlaskConical className="w-4 h-4 text-[#E11D2E]" />
+                  <FlaskConical className="w-4 h-4 text-[#C81D2E]" />
                   <span>Góc chuyên sâu (CIELAB, ITA° &amp; CCT)</span>
                 </span>
               </button>
@@ -443,7 +443,7 @@ export const ExpertSettingsDrawer: React.FC<ExpertSettingsDrawerProps> = ({
                   triggerHaptic("soft");
                   onExportJson();
                 }}
-                className="w-full min-h-[42px] px-4 border-2 border-[#0D0D0D] bg-white hover:bg-[#ECEAE4] text-xs font-bold text-[#0D0D0D] flex items-center gap-2 transition-colors cursor-pointer"
+                className="w-full min-h-[40px] px-4 border border-[#0D0D0D]/30 hover:border-[#0D0D0D] bg-white hover:bg-[#ECEAE4] text-xs font-semibold text-[#0D0D0D] flex items-center gap-2 transition-colors cursor-pointer"
               >
                 <Download className="w-4 h-4" />
                 <span>Xuất báo cáo kỹ thuật (JSON)</span>
@@ -458,7 +458,7 @@ export const ExpertSettingsDrawer: React.FC<ExpertSettingsDrawerProps> = ({
                 onClose();
                 onOpenDevConsole();
               }}
-              className="w-full min-h-[42px] px-4 border-2 border-[#0D0D0D]/40 bg-white hover:border-[#0D0D0D] text-xs font-semibold text-[#52524E] hover:text-[#0D0D0D] flex items-center gap-2 transition-colors cursor-pointer"
+              className="w-full min-h-[40px] px-4 border border-[#0D0D0D]/20 bg-white hover:border-[#0D0D0D] text-xs font-medium text-[#52524E] hover:text-[#0D0D0D] flex items-center gap-2 transition-colors cursor-pointer"
             >
               <Terminal className="w-4 h-4" />
               <span>Bảng kiểm thử thuật toán (Dev Console)</span>
@@ -467,8 +467,9 @@ export const ExpertSettingsDrawer: React.FC<ExpertSettingsDrawerProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3 bg-white border-t-2 border-[#0D0D0D] font-mono text-[10px] uppercase tracking-[0.06em] text-[#52524E] shrink-0 pb-safe">
-          Áp dụng tức thì · Không gửi ảnh lên máy chủ
+        <div className="px-5 py-3 bg-white border-t border-[#0D0D0D]/20 font-mono text-[10px] tracking-[0.04em] text-[#52524E] shrink-0 pb-safe flex items-center justify-between">
+          <span>Áp dụng tức thì trên thiết bị</span>
+          <span>Huynh Nhat Huy</span>
         </div>
       </div>
     </div>

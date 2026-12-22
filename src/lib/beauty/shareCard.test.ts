@@ -116,11 +116,28 @@ test("buildShareCardSpec creates exact 9:16 and 4:5 editorial specs with style c
 
   assert.equal(story.width, SHARE_CARD_DIMENSIONS.story_9_16.width);
   assert.equal(story.height, SHARE_CARD_DIMENSIONS.story_9_16.height);
-  assert.equal(story.filename, "beauty-ai-soft-autumn-story.png");
+  assert.equal(story.filename, "sac-tong-soft-autumn-story.png");
   assert.equal(story.swatches.length, 3);
   assert.ok(story.hairCue.length > 0);
   assert.ok(story.jewelryCue.length > 0);
-  assert.equal(/ΔE|ITA°|L\*/.test(story.headline + story.oneLiner), false);
+  assert.match(story.skinTone.hex, /^#[0-9A-F]{6}$/i);
+  assert.ok(story.skinTone.labelVi.length > 2);
+  assert.ok(story.skinTone.undertoneVi.length > 2);
+  assert.ok(story.skinTone.seasonVi.length > 2);
+  assert.match(story.lipHighlight.hex, /^#[0-9A-F]{6}$/i);
+  assert.match(story.lipHighlight.baseHex, /^#[0-9A-F]{6}$/i);
+  assert.ok(story.lipHighlight.shadeLabel.length > 2);
+  assert.ok(story.lipHighlight.finishVi.length > 2);
+  assert.ok(story.lipHighlight.detailVi.length > 2);
+  assert.equal(
+    /ΔE|ITA°|L\*/.test(
+      story.headline +
+        story.oneLiner +
+        story.skinTone.labelVi +
+        story.lipHighlight.detailVi
+    ),
+    false
+  );
 
   const post = buildShareCardSpec({
     report,
@@ -133,7 +150,9 @@ test("buildShareCardSpec creates exact 9:16 and 4:5 editorial specs with style c
   assert.equal(post.width, 1080);
   assert.equal(post.height, 1350);
   assert.equal(post.includePortrait, false);
-  assert.equal(post.filename, "beauty-ai-soft-autumn-post.png");
+  assert.equal(post.filename, "sac-tong-soft-autumn-post.png");
+  assert.match(post.skinTone.hex, /^#[0-9A-F]{6}$/i);
+  assert.match(post.lipHighlight.hex, /^#[0-9A-F]{6}$/i);
 
   const roastCard = buildShareCardSpec({
     report,

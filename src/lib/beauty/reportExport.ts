@@ -224,7 +224,7 @@ export function buildBeautyReportPayload(
   const payload: BeautyReportPayload = {
     generatedAtIso: now.toISOString(),
     generatedDateVi: formatViDate(now),
-    fileBaseName: `beauty-ai-bao-cao-${seasonSlug}-${dateStamp}`,
+    fileBaseName: `sac-tong-bao-cao-${seasonSlug}-${dateStamp}`,
     skinTone: {
       seasonName: report.season.season,
       seasonViTitle: seasonVi.title,
@@ -746,7 +746,7 @@ function drawPageMasthead(
   ctx.font = `700 28px ${FONT_SANS}`;
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
-  ctx.fillText("Beauty AI", margin, y + 6);
+  ctx.fillText("Sắc Tông", margin, y + 6);
 
   ctx.fillStyle = INK_MUTED;
   ctx.font = `500 13px ${FONT_SANS}`;
@@ -791,7 +791,7 @@ function drawPageFooter(
   ctx.fillStyle = INK_MUTED;
   ctx.font = `500 12px ${FONT_SANS}`;
   ctx.textAlign = "left";
-  ctx.fillText("Beauty AI Consultant · Phân tích sắc tố CIELAB & 478 điểm khuôn mặt", margin, footerY);
+  ctx.fillText("Sắc Tông · Huynh Nhat Huy · Phân tích sắc tố CIELAB & 478 điểm khuôn mặt", margin, footerY);
 
   ctx.textAlign = "right";
   ctx.font = `500 12px ${FONT_MONO}`;
