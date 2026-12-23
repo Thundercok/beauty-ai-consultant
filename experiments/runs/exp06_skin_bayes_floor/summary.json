@@ -1,12 +1,55 @@
 {
   "experiment": "exp06_skin_bayes_floor",
-  "status": "prereg_and_amendment_committed_pre_run",
-  "commit": "UNKNOWN",
+  "status": "completed_with_prereg_deviations",
+  "commit": "62b7f23",
   "commitment_timestamp_utc": "2026-12-22T08:30:14Z",
   "prereg_path": "docs/EXP06_PREREG.md",
   "prereg_sha256": "1c6c0f20ea2272fd05546ea150db5ab3a61576e53c4bcca913a214c588ac476b",
   "amendment_file_path": "ANTIAGREE.md",
   "amendment_file_sha256": "58e6935bc82fb6b10ad44b5d8568c11bd2a49b13939962f0923400c660698c1b",
   "amendment_draft_path": "docs/EXP06_ANTIAGREE_AMENDMENT_DRAFT.md",
-  "amendment_draft_sha256": "bf9033bc78ba8c4ed4e733d88952d5a5018c826163f8f7d05c69593ca4692793"
+  "amendment_draft_sha256": "bf9033bc78ba8c4ed4e733d88952d5a5018c826163f8f7d05c69593ca4692793",
+  "results": {
+    "source": "experiments/runs/exp06_skin_bayes_floor/local_run/",
+    "implementation": "local_run/exp06.py (independent of experiments/exp06_skin_bayes_floor.py, which has not been run on ISSA)",
+    "regime": "20 phones, leave-subject-out, 1% noise, exposure prior +-1 stop",
+    "mean_dE00": {
+      "B0": 6.019,
+      "S1": 3.846,
+      "S5": 2.864,
+      "S2": 1.659,
+      "S4": 1.092
+    },
+    "D_light": {
+      "mean": 0.982,
+      "ci95": [
+        0.934,
+        1.029
+      ],
+      "decision": "INCONCLUSIVE"
+    },
+    "D_exposure": {
+      "mean": 2.187,
+      "ci95": [
+        2.108,
+        2.261
+      ],
+      "decision": "GO"
+    }
+  },
+  "prereg_deviations": [
+    "Exposure g integrated over a continuous log-uniform prior instead of the 21-point grid",
+    "One random cheek/forehead record per subject instead of all records",
+    "Camera channels each scaled to D65 white = 1 instead of one scalar per camera (affects S0 only, per CONFIG_FROZEN.md)",
+    "Noise is multiplicative Gaussian in log signal instead of additive Gaussian scaled by the signal norm",
+    "S3 likelihood exp(-angle^2/delta^2) instead of exp(-angle^2/(2 theta^2)) (secondary level)",
+    "Bayes estimate restricted to Lab values in the prior; no local refinement",
+    "Committed loader filters by body site only; an SCI/SCE filter is not visible in the code"
+  ],
+  "not_run": [
+    "Jiang 2013 cameras",
+    "Indoor-only light prior A+FL+LED (D+LED was run instead)",
+    "S0 and S3 on all 20 cameras (3 cameras per subject)"
+  ],
+  "open_check": "exp06_grid21_check.py (21-point grid vs continuous g): result not in the repository"
 }
