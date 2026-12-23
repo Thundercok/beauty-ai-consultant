@@ -30,5 +30,13 @@ Commitments from adversarial reviews. Append new entries; only edit an entry's s
   - `D_exposure = mean(S1) − mean(S2)` (known exposure `g`, unknown illuminant) to decide the exposure-reference direction.
   - For each direction independently: **GO** if the difference is `≥ 1.0 ΔE00` and the 95% CI lower bound is `> 0.5 ΔE00`; **KILL** if the difference is `< 0.5 ΔE00`; otherwise **INCONCLUSIVE**.
 - Scope preserved: The Phase 3 real-capture evaluation commitment, its lipstick top-3 metrics, and its GO/KILL criteria remain completely unchanged and open.
-- Status: open
+- Status: closed 2026-12-24 (D_exposure GO, D_light INCONCLUSIVE; see the close-out entry below)
 
+## 2026-12-24 - Close-out: exp06 skin-reflectance Bayes risk audit
+- Result (20 phones, leave-subject-out, 1% noise): `D_exposure` = 2.187 ΔE00 [2.108, 2.261] → **GO**. `D_light` = 0.982 ΔE00 [0.934, 1.029] → **INCONCLUSIVE** (threshold 1.0). It is not rounded up, although some secondary settings pass.
+- Sensitivity: with a ±0.25 stop exposure prior, `D_exposure` falls to 0.792 [0.764, 0.820], which is INCONCLUSIVE. The GO depends on exposure being uncertain by more than that.
+- Deviations from `docs/EXP06_PREREG.md`: continuous exposure instead of the 21-point grid, one random record per subject, per-channel camera scaling, log-signal noise, and others. Full list and items not run: `experiments/runs/exp06_skin_bayes_floor/summary.json`. The 21-point grid check has no result in the repo yet.
+- Provenance: `CONFIG_FROZEN.md` carries a self-recorded timestamp (2026-12-22T09:00:06Z) but was first committed on 2026-12-24 together with the results, so git history does not independently prove the freeze.
+- Limits: Bayes risk under a simulator prior with a linear sensor and exactly known exposure. Not accuracy on real users.
+- Scope: exp06 was a one-off. This GO does not authorize more simulation or change Phase 3, which stays open.
+- Status: closed

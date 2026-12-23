@@ -19,7 +19,7 @@ from typing import Any
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parent
 
-ISSA_CSV = REPO_ROOT / "public" / "assets" / "aistudio" / "ISSA_17_Jan_2025_Yan_Lu-ISSA_3b5245d9.csv"
+ISSA_CSV = REPO_ROOT / "data" / "private" / "spectral" / "issa" / "ISSA_17_Jan_2025_Yan_Lu-ISSA_3b5245d9.csv"
 CIE_DIR = REPO_ROOT / "data" / "private" / "spectral" / "cie"
 PHONES_DIR = REPO_ROOT / "data" / "private" / "spectral" / "pmc8347217"
 OUT_DIR = REPO_ROOT / "experiments" / "runs" / "exp06_skin_bayes_floor"
