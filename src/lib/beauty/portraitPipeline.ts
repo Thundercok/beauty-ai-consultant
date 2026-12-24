@@ -21,6 +21,11 @@ import {
   estimateSkinChannelRatios,
   reconstructClippedPixel,
 } from "./highlightRecovery";
+import {
+  runAdaptiveLightingEngine,
+  selectLitSkinIndicesAdaptive,
+  stabilizeLipLabUnderLowBlue,
+} from "./lightingEngine";
 
 export { analyzeNaturalHairColor };
 import {
@@ -681,7 +686,9 @@ function sampleSkinFromImage(
     brighterSide: "left" | "right" | "even";
     faceCenterX: number;
     meanLuma?: number;
-  }
+  },
+  /** When true ("adaptive" method only), uses 2D directional shadow-plane filtering. */
+  useAdaptiveShadowFilter = false
 ) {
   const n = width * height;
   const skinMask = new Uint8Array(n);
@@ -843,7 +850,22 @@ function sampleSkinFromImage(
   // (non-glare, non-clipped) hemisphere recovers true skin tone without bleaching evenly lit
   // deep/tan complexions (which have low left/right asymmetry).
   let shadowSideFiltered = false;
-  if (
+  if (useAdaptiveShadowFilter && cleanL.length >= 120) {
+    const litSel = selectLitSkinIndicesAdaptive({
+      cleanL,
+      cleanIndices,
+      width,
+      height,
+      sideShadowAsymmetry: sideLighting?.asymmetry ?? 0,
+    });
+    if (litSel.shadowFiltered) {
+      cleanL = litSel.selectedPositions.map((p) => cleanL[p]);
+      cleanA = litSel.selectedPositions.map((p) => cleanA[p]);
+      cleanB = litSel.selectedPositions.map((p) => cleanB[p]);
+      cleanIndices = litSel.selectedPositions.map((p) => cleanIndices[p]);
+      shadowSideFiltered = true;
+    }
+  } else if (
     sideLighting &&
     sideLighting.asymmetry >= 0.24 &&
     sideLighting.brighterSide !== "even" &&
@@ -997,6 +1019,23 @@ export function runPortraitAnalysisPipeline(
       neutralPixelRatio: 0,
       activeMeanSaturation: 0,
     };
+  } else if (options.wbMethod === "adaptive") {
+    const margin = Math.round(ILLUMINANT_EXCLUSION_MARGIN * maskBoundsWidth(faceHullMask, width));
+    const illuminantExcludeMask = dilateMask(faceHullMask, width, height, margin);
+    const adaptiveResult = runAdaptiveLightingEngine({
+      originalRgba,
+      width,
+      height,
+      faceHullMask,
+      illuminantExcludeMask,
+      hairMask,
+      neuralLandmarks: canonicalNeural,
+    });
+    correctedRgba = adaptiveResult.correctedRgba;
+    colorimetricRgba = adaptiveResult.colorimetricRgba;
+    colorimetricMatrix = adaptiveResult.colorimetricMatrix;
+    wbDiagnostics = adaptiveResult.wbDiagnostics;
+    illuminantDiagnostics = adaptiveResult.illuminantDiagnostics;
   } else {
     const rawMethod = options.wbMethod === "planckian_grey_edge" ? "grey_edge" : "sog";
     // Ears, neck and the jaw edge sit just outside the face hull. They are skin, not a neutral
@@ -1055,7 +1094,8 @@ export function runPortraitAnalysisPipeline(
     featureExclusionMask,
     originalRgba,
     colorimetricMatrix,
-    sideLighting
+    sideLighting,
+    options.wbMethod === "adaptive"
   );
 
   wbDiagnostics = {
@@ -1101,6 +1141,44 @@ export function runPortraitAnalysisPipeline(
   let lipBSum = 0;
   let lipCount = 0;
 
+  // Under adaptive mode + strong side shadow, compute lip horizontal center so we can
+  // sample the illuminated lip half consistently with the illuminated cheek/forehead skin.
+  const filterLipByLitSide =
+    options.wbMethod === "adaptive" &&
+    skinSample.shadowSideFiltered &&
+    sideLighting.brighterSide !== "even";
+  let lipMidX = width * 0.5;
+  if (filterLipByLitSide) {
+    let minLx = width;
+    let maxLx = 0;
+    for (let i = 0; i < n; i++) {
+      if (innerLipMask[i]) {
+        const x = i % width;
+        if (x < minLx) minLx = x;
+        if (x > maxLx) maxLx = x;
+      }
+    }
+    if (maxLx > minLx) {
+      lipMidX = 0.5 * (minLx + maxLx);
+    }
+  }
+
+  const rawLipR: number[] = [];
+  const rawLipG: number[] = [];
+  const rawLipB: number[] = [];
+  const litRawLipR: number[] = [];
+  const litRawLipG: number[] = [];
+  const litRawLipB: number[] = [];
+
+  const litInnerL: number[] = [];
+  const litInnerA: number[] = [];
+  const litInnerB: number[] = [];
+  const litOuterL: number[] = [];
+  let litLipRSum = 0;
+  let litLipGSum = 0;
+  let litLipBSum = 0;
+  let litLipCount = 0;
+
   for (let i = 0; i < n; i++) {
     if (innerLipMask[i]) {
       const idx = i * 4;
@@ -1111,14 +1189,66 @@ export function runPortraitAnalysisPipeline(
       innerL.push(l);
       innerA.push(a);
       innerB.push(bVal);
+      rawLipR.push(originalRgba[idx]);
+      rawLipG.push(originalRgba[idx + 1]);
+      rawLipB.push(originalRgba[idx + 2]);
       lipRSum += r;
       lipGSum += g;
       lipBSum += b;
       lipCount++;
+
+      if (filterLipByLitSide) {
+        const x = i % width;
+        const onLitSide =
+          sideLighting.brighterSide === "left" ? x <= lipMidX : x >= lipMidX;
+        if (onLitSide) {
+          litInnerL.push(l);
+          litInnerA.push(a);
+          litInnerB.push(bVal);
+          litRawLipR.push(originalRgba[idx]);
+          litRawLipG.push(originalRgba[idx + 1]);
+          litRawLipB.push(originalRgba[idx + 2]);
+          litLipRSum += r;
+          litLipGSum += g;
+          litLipBSum += b;
+          litLipCount++;
+        }
+      }
     } else if (outerLipMask[i]) {
       const idx = i * 4;
       const [l] = rgbToLab([colorimetricRgba[idx], colorimetricRgba[idx + 1], colorimetricRgba[idx + 2]]);
       outerL.push(l);
+      if (filterLipByLitSide) {
+        const x = i % width;
+        const onLitSide =
+          sideLighting.brighterSide === "left" ? x <= lipMidX : x >= lipMidX;
+        if (onLitSide) {
+          litOuterL.push(l);
+        }
+      }
+    }
+  }
+
+  if (filterLipByLitSide && litLipCount >= 12) {
+    innerL.length = 0;
+    innerA.length = 0;
+    innerB.length = 0;
+    innerL.push(...litInnerL);
+    innerA.push(...litInnerA);
+    innerB.push(...litInnerB);
+    rawLipR.length = 0;
+    rawLipG.length = 0;
+    rawLipB.length = 0;
+    rawLipR.push(...litRawLipR);
+    rawLipG.push(...litRawLipG);
+    rawLipB.push(...litRawLipB);
+    lipRSum = litLipRSum;
+    lipGSum = litLipGSum;
+    lipBSum = litLipBSum;
+    lipCount = litLipCount;
+    if (litOuterL.length >= 8) {
+      outerL.length = 0;
+      outerL.push(...litOuterL);
     }
   }
 
@@ -1126,29 +1256,59 @@ export function runPortraitAnalysisPipeline(
   let validLipL = innerL;
   let validLipA = innerA;
   let validLipB = innerB;
+  let validRawLipR = rawLipR;
+  let validRawLipG = rawLipG;
+  let validRawLipB = rawLipB;
   if (innerL.length >= 20) {
     const fL: number[] = [];
     const fA: number[] = [];
     const fB: number[] = [];
+    const fRR: number[] = [];
+    const fRG: number[] = [];
+    const fRB: number[] = [];
     for (let i = 0; i < innerL.length; i++) {
       if (innerL[i] >= 18) {
         fL.push(innerL[i]);
         fA.push(innerA[i]);
         fB.push(innerB[i]);
+        fRR.push(rawLipR[i]);
+        fRG.push(rawLipG[i]);
+        fRB.push(rawLipB[i]);
       }
     }
     if (fL.length >= 12) {
       validLipL = fL;
       validLipA = fA;
       validLipB = fB;
+      validRawLipR = fRR;
+      validRawLipG = fRG;
+      validRawLipB = fRB;
     }
   }
 
-  const lipBaseLab: [number, number, number] = [
+  const measuredLipBaseLab: [number, number, number] = [
     validLipL.length ? median(validLipL) : 52,
     validLipA.length ? median(validLipA) : 18,
     validLipB.length ? median(validLipB) : 10,
   ];
+  let lipBaseLab: [number, number, number] = measuredLipBaseLab;
+  let lipStabilized = false;
+
+  if (options.wbMethod === "adaptive" && colorimetricMatrix && validRawLipB.length > 0) {
+    const blueGain = Math.max(
+      0.2,
+      colorimetricMatrix[2][0] + colorimetricMatrix[2][1] + colorimetricMatrix[2][2]
+    );
+    const stabilized = stabilizeLipLabUnderLowBlue({
+      measuredLipLab: measuredLipBaseLab,
+      rawMedianLipSrgb: [median(validRawLipR), median(validRawLipG), median(validRawLipB)],
+      skinLab: [skinMetrics.L_star, skinMetrics.a_star, skinMetrics.b_star],
+      blueChannelGain: blueGain,
+    });
+    lipBaseLab = stabilized.lipLab;
+    lipStabilized = stabilized.adjusted;
+  }
+
   const validOuterL = outerL.filter((l) => l >= 18);
   const borderL = validOuterL.length
     ? median(validOuterL)
@@ -1157,8 +1317,9 @@ export function runPortraitAnalysisPipeline(
       : lipBaseLab[0] - 2;
   const lipDarkness = Math.max(0, lipBaseLab[0] - borderL);
   const hasDarkLipBorder = borderL < 43 || lipDarkness > 5.2;
-  const lipBaseHex =
-    lipCount > 0
+  const lipBaseHex = lipStabilized
+    ? rgbToHex(labToRgb(lipBaseLab))
+    : lipCount > 0
       ? rgbToHex([lipRSum / lipCount, lipGSum / lipCount, lipBSum / lipCount])
       : "#B47A78";
 
@@ -1186,8 +1347,24 @@ export function runPortraitAnalysisPipeline(
     skinSample.skinL,
     skinSample.skinA,
     skinSample.skinB,
-    wbDiagnostics.estimatedCctK
+    wbDiagnostics.estimatedCctK,
+    wbDiagnostics.brightness
+      ? {
+          brightnessUncertaintyL: wbDiagnostics.brightness.brightnessUncertaintyL,
+          showWhitePaperRetakeTip: wbDiagnostics.brightness.showWhitePaperRetakeTip,
+          retakeTipVi: wbDiagnostics.brightness.retakeTipVi,
+        }
+      : undefined
   );
+  if (wbDiagnostics.brightness && season.skinDepthRange) {
+    wbDiagnostics = {
+      ...wbDiagnostics,
+      brightness: {
+        ...wbDiagnostics.brightness,
+        skinDepthRange: season.skinDepthRange,
+      },
+    };
+  }
   const blendedTargets = blendTargetColorsLab(season.probabilities);
   const advice = resolveGlowupProfile(
     faceShape.primary,

@@ -1,0 +1,78 @@
+# EXP06 Step 2: Continuous-g vs Preregistered 21-point g-grid comparison
+UTC: 2026-12-23T19:38:45Z
+ISSA: N=4603 cheek+forehead records, n_sub=2102 subjects, shared_recs=32, K=20 phones, L=41 CIE lights, noise=1%, stop=+-1.0
+B0 loo    mean 5.988 [5.801,6.195] med 4.85 p90 10.52
+B0 oracle mean 5.988 [5.801,6.195]
+
+## continuous_both (72.8s) -- g_true ~ Uniform[-R,+R] continuous; infer = continuous erff (matches user exp06)
+   fallback_loo: {}
+loo    S1   mean 3.791 [3.715,3.867] med 3.00 p90 7.29 dL 3.37 da 1.25 db 1.72
+loo    S2   mean 1.642 [1.603,1.678] med 1.24 p90 3.36 dL 0.42 da 1.15 db 1.47
+loo    S4   mean 1.074 [1.056,1.092] med 0.90 p90 2.04 dL 0.24 da 0.75 db 0.90
+loo    S5   mean 2.795 [2.725,2.869] med 2.19 p90 5.24 dL 2.63 da 0.80 db 1.04
+   loo    D_light    0.996 [0.950,1.040] INCONCLUSIVE
+   loo    D_exposure 2.149 [2.075,2.224] GO
+   loo    S1-S4      2.717 [2.643,2.792] 
+   ITA_loo: band    n     S1     S5     S2     S4   D_light  D_exp
+            Dark     96   7.32   5.98   1.06   0.85     1.33   6.26
+            Brown   389   5.58   3.85   1.58   1.03     1.74   4.00
+            Tan     684   3.00   2.56   1.61   1.04     0.45   1.39
+            Inter   598   2.90   2.25   1.71   1.11     0.65   1.19
+            Light   317   3.83   2.11   1.80   1.19     1.72   2.03
+            VLight   18   5.08   2.17   2.12   1.30     2.91   2.97
+oracle S1   mean 3.761 [3.686,3.836] med 2.97 p90 7.25 dL 3.34 da 1.24 db 1.71
+oracle S2   mean 1.408 [1.377,1.437] med 1.05 p90 3.07 dL 0.37 da 0.99 db 1.25
+oracle S4   mean 0.802 [0.788,0.817] med 0.67 p90 1.79 dL 0.18 da 0.56 db 0.66
+oracle S5   mean 2.731 [2.663,2.803] med 2.14 p90 5.16 dL 2.57 da 0.79 db 1.01
+   oracle D_light    1.030 [0.982,1.076] GO
+   oracle D_exposure 2.353 [2.275,2.432] GO
+   oracle S1-S4      2.959 [2.876,3.041] 
+
+## prereg_grid21_both (140.1s) -- g_true ~ Uniform(21-pt grid); infer = 21-pt discrete grid (exact prereg §3.1)
+   fallback_loo: {}
+loo    S1   mean 3.883 [3.804,3.967] med 3.07 p90 7.52 dL 3.46 da 1.26 db 1.75
+loo    S2   mean 1.642 [1.603,1.678] med 1.24 p90 3.36 dL 0.42 da 1.15 db 1.47
+loo    S4   mean 1.074 [1.056,1.092] med 0.90 p90 2.04 dL 0.24 da 0.75 db 0.90
+loo    S5   mean 2.887 [2.813,2.964] med 2.20 p90 5.42 dL 2.71 da 0.82 db 1.07
+   loo    D_light    0.996 [0.948,1.041] INCONCLUSIVE
+   loo    D_exposure 2.241 [2.164,2.321] GO
+   loo    S1-S4      2.809 [2.732,2.890] 
+   ITA_loo: band    n     S1     S5     S2     S4   D_light  D_exp
+            Dark     96   8.23   6.69   1.06   0.85     1.53   7.17
+            Brown   389   5.72   3.96   1.58   1.03     1.75   4.13
+            Tan     684   3.03   2.60   1.61   1.04     0.42   1.42
+            Inter   598   2.95   2.31   1.71   1.11     0.65   1.24
+            Light   317   3.85   2.16   1.80   1.19     1.69   2.05
+            VLight   18   5.20   2.26   2.12   1.30     2.95   3.09
+oracle S1   mean 3.803 [3.727,3.882] med 3.00 p90 7.44 dL 3.39 da 1.23 db 1.70
+oracle S2   mean 1.408 [1.377,1.437] med 1.05 p90 3.07 dL 0.37 da 0.99 db 1.25
+oracle S4   mean 0.802 [0.788,0.817] med 0.67 p90 1.79 dL 0.18 da 0.56 db 0.66
+oracle S5   mean 2.722 [2.650,2.796] med 2.07 p90 5.20 dL 2.56 da 0.78 db 1.00
+   oracle D_light    1.081 [1.029,1.129] GO
+   oracle D_exposure 2.395 [2.313,2.478] GO
+   oracle S1-S4      3.001 [2.917,3.089] 
+
+## mismatch_cont_true_grid21_infer (140.6s) -- g_true ~ Uniform[-R,+R] continuous; infer = 21-pt discrete quadrature
+   fallback_loo: {}
+loo    S1   mean 3.811 [3.734,3.890] med 3.00 p90 7.35 dL 3.38 da 1.25 db 1.73
+loo    S2   mean 1.642 [1.603,1.678] med 1.24 p90 3.36 dL 0.42 da 1.15 db 1.47
+loo    S4   mean 1.074 [1.056,1.092] med 0.90 p90 2.04 dL 0.24 da 0.75 db 0.90
+loo    S5   mean 2.845 [2.772,2.921] med 2.21 p90 5.34 dL 2.67 da 0.82 db 1.05
+   loo    D_light    0.965 [0.918,1.011] INCONCLUSIVE
+   loo    D_exposure 2.169 [2.092,2.247] GO
+   loo    S1-S4      2.737 [2.661,2.815] 
+   ITA_loo: band    n     S1     S5     S2     S4   D_light  D_exp
+            Dark     96   7.74   6.39   1.06   0.85     1.35   6.68
+            Brown   389   5.60   3.89   1.58   1.03     1.71   4.02
+            Tan     684   2.96   2.57   1.61   1.04     0.38   1.35
+            Inter   598   2.90   2.28   1.71   1.11     0.62   1.20
+            Light   317   3.89   2.16   1.80   1.19     1.73   2.09
+            VLight   18   5.23   2.28   2.12   1.30     2.95   3.11
+oracle S1   mean 3.784 [3.707,3.862] med 2.98 p90 7.33 dL 3.36 da 1.24 db 1.72
+oracle S2   mean 1.408 [1.377,1.437] med 1.05 p90 3.07 dL 0.37 da 0.99 db 1.25
+oracle S4   mean 0.802 [0.788,0.817] med 0.67 p90 1.79 dL 0.18 da 0.56 db 0.66
+oracle S5   mean 2.790 [2.719,2.864] med 2.16 p90 5.28 dL 2.62 da 0.80 db 1.03
+   oracle D_light    0.994 [0.945,1.040] INCONCLUSIVE
+   oracle D_exposure 2.376 [2.294,2.458] GO
+   oracle S1-S4      2.981 [2.897,3.066] 
+

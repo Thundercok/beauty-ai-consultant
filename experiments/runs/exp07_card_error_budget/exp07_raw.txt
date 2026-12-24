@@ -1,0 +1,78 @@
+# EXP07 Reference-Card Error Budget — Raw Output Summary
+UTC: 2026-12-24T09:31:06Z | SEED=20260701 | N=4603 recs, 2102 subjects, 20 phones, 41 CIE lights, noise=1%, LSO + B=2000 subject bootstrap
+S1 (no card): loo=3.770 [3.696,3.841] | oracle=3.741
+
+## 1. Ideal Card & Individual Error Sweeps (LOO mean dE00 and gain vs S1)
+  C0_ideal_gray18: aware=1.106 [1.087,1.124] gain=+2.665 [+2.591,+2.736]
+
+### (a) Exposure mismatch sigma_stop (stops)
+  stop=0.05 | aware=1.284 [1.269,1.299] gain=+2.486 [+2.413,+2.560] GO           | naive=1.359 gain=+2.411 fb=0.0000
+  stop=0.10 | aware=1.602 [1.586,1.619] gain=+2.168 [+2.096,+2.240] GO           | naive=1.819 gain=+1.951 fb=0.0000
+  stop=0.15 | aware=1.861 [1.841,1.882] gain=+1.909 [+1.841,+1.977] GO           | naive=2.336 gain=+1.435 fb=0.0000
+  stop=0.20 | aware=2.053 [2.026,2.079] gain=+1.718 [+1.654,+1.784] GO           | naive=2.869 gain=+0.901 fb=0.0000
+  stop=0.25 | aware=2.195 [2.161,2.226] gain=+1.576 [+1.516,+1.639] GO           | naive=3.390 gain=+0.380 fb=0.0000
+  stop=0.30 | aware=2.303 [2.264,2.339] gain=+1.467 [+1.410,+1.528] GO           | naive=3.894 gain=-0.124 fb=0.0001
+  stop=0.40 | aware=2.458 [2.411,2.502] gain=+1.313 [+1.260,+1.368] GO           | naive=4.818 gain=-1.047 fb=0.0001
+  stop=0.50 | aware=2.561 [2.508,2.611] gain=+1.209 [+1.159,+1.260] GO           | naive=5.632 gain=-1.862 fb=0.0001
+  stop=0.75 | aware=2.693 [2.632,2.751] gain=+1.077 [+1.030,+1.126] GO           | naive=7.199 gain=-3.428 fb=0.0001
+  stop=1.00 | aware=2.752 [2.687,2.813] gain=+1.018 [+0.974,+1.066] GO           | naive=8.210 gain=-4.440 fb=0.0001
+
+### (b) Two-illuminant spill alpha
+  alpha=0.10 | aware=1.220 [1.201,1.240] gain=+2.550 [+2.479,+2.621] | naive=1.970 gain=+1.800 fb=0.0000
+  alpha=0.20 | aware=1.297 [1.276,1.320] gain=+2.473 [+2.402,+2.543] | naive=2.809 gain=+0.961 fb=0.0000
+  alpha=0.25 | aware=1.330 [1.308,1.353] gain=+2.440 [+2.368,+2.510] | naive=3.136 gain=+0.635 fb=0.0000
+  alpha=0.35 | aware=1.387 [1.363,1.411] gain=+2.384 [+2.311,+2.453] | naive=3.590 gain=+0.180 fb=0.0000
+  alpha=0.50 | aware=1.444 [1.418,1.472] gain=+2.326 [+2.253,+2.397] | naive=4.066 gain=-0.296 fb=0.0000
+  alpha=0.75 | aware=1.511 [1.482,1.540] gain=+2.260 [+2.188,+2.330] | naive=4.692 gain=-0.922 fb=0.0000
+  alpha=1.00 | aware=1.664 [1.628,1.700] gain=+2.106 [+2.036,+2.175] | naive=5.228 gain=-1.458 fb=0.0000
+
+### (c) Card reflectance uncertainty
+  c_cal_gray18    | aware=1.173 [1.157,1.189] gain=+2.598 [+2.523,+2.671] | naive=1.218 gain=+2.552 fb=0.0000
+  c_aged_card     | aware=1.516 [1.499,1.534] gain=+2.255 [+2.180,+2.327] | naive=1.687 gain=+2.084 fb=0.0000
+  c_paper_cons    | aware=2.115 [2.092,2.140] gain=+1.655 [+1.586,+1.723] | naive=2.992 gain=+0.778 fb=0.0000
+  c_paper_wide    | aware=2.559 [2.528,2.590] gain=+1.212 [+1.150,+1.273] | naive=4.348 gain=-0.578 fb=0.0000
+
+### (d) Unknown ISP tone curve
+  d_mild_gray18     | aware=1.196 [1.178,1.213] gain=+2.575 [+2.502,+2.646] | naive=1.485 gain=+2.285 fb=0.0000
+  d_mod_gray18      | aware=1.404 [1.385,1.423] gain=+2.366 [+2.294,+2.438] | naive=2.437 gain=+1.333 fb=0.0000
+  d_strong_gray18   | aware=1.625 [1.605,1.644] gain=+2.146 [+2.073,+2.218] | naive=3.135 gain=+0.635 fb=0.0000
+  d_mild_white85    | aware=1.282 [1.265,1.298] gain=+2.489 [+2.417,+2.560] | naive=1.630 gain=+2.140 fb=0.0000
+  d_mod_white85     | aware=1.771 [1.751,1.789] gain=+2.000 [+1.928,+2.070] | naive=3.215 gain=+0.555 fb=0.0000
+  d_strong_white85  | aware=2.419 [2.392,2.445] gain=+1.352 [+1.287,+1.417] | naive=4.747 gain=-0.977 fb=0.0000
+
+### (e) Skin specular sheen beta_max
+  beta_max=0.02 | aware=1.194 [1.179,1.210] gain=+2.576 [+2.503,+2.647] | naive=1.472 gain=+2.299 fb=0.0000
+  beta_max=0.04 | aware=1.396 [1.380,1.413] gain=+2.374 [+2.302,+2.444] | naive=2.056 gain=+1.714 fb=0.0000
+  beta_max=0.05 | aware=1.503 [1.486,1.520] gain=+2.268 [+2.196,+2.336] | naive=2.367 gain=+1.403 fb=0.0000
+  beta_max=0.08 | aware=1.797 [1.775,1.817] gain=+1.974 [+1.902,+2.041] | naive=3.316 gain=+0.455 fb=0.0000
+  beta_max=0.12 | aware=2.099 [2.071,2.127] gain=+1.671 [+1.602,+1.738] | naive=4.536 gain=-0.766 fb=0.0000
+  beta_max=0.15 | aware=2.280 [2.247,2.312] gain=+1.491 [+1.421,+1.557] | naive=5.409 gain=-1.638 fb=0.0000
+
+## 2. Cumulative Stack, Primary Decisions (R_CAL / R_PAPER) & Sensitivity
+  cum_1_a      | aware=2.195 [2.161,2.226] (orc=2.130) gain=+1.576 [+1.516,+1.639] GO           | naive=3.390 gain=+0.380 fb=0.0000
+  cum_2_ab     | aware=2.467 [2.436,2.496] (orc=2.419) gain=+1.304 [+1.243,+1.364] GO           | naive=4.595 gain=-0.825 fb=0.0000
+  cum_3_abc    | aware=2.489 [2.457,2.517] (orc=2.441) gain=+1.282 [+1.221,+1.342] GO           | naive=4.612 gain=-0.842 fb=0.0000
+  cum_4_abcd   | aware=2.857 [2.829,2.885] (orc=2.841) gain=+0.913 [+0.854,+0.974] INCONCLUSIVE | naive=4.838 gain=-1.068 fb=0.0000
+  R_CAL        | aware=3.126 [3.095,3.157] (orc=3.114) gain=+0.644 [+0.587,+0.701] INCONCLUSIVE | naive=5.237 gain=-1.466 fb=0.0001
+  R_PAPER      | aware=3.538 [3.498,3.577] (orc=3.529) gain=+0.232 [+0.181,+0.282] KILL         | naive=5.944 gain=-2.174 fb=0.0000
+  R_CAL_OPT    | aware=2.200 [2.180,2.219] (orc=2.175) gain=+1.571 [+1.502,+1.639] GO           | naive=3.267 gain=+0.504 fb=0.0000
+  R_CAL_HARSH  | aware=4.157 [4.101,4.212] (orc=4.150) gain=-0.387 [-0.426,-0.348] KILL         | naive=7.191 gain=-3.420 fb=0.0001
+
+## 3. Break-Even Exposure Error (sigma_stop* in stops)
+  exposure_only_aware_lt_1.0      : NOT REACHED in sweep
+  exposure_only_aware_lt_0.5      : NOT REACHED in sweep
+  exposure_only_naive_lt_1.0      : 0.1908 stop
+  exposure_only_naive_lt_0.5      : 0.2385 stop
+  with_bcde_aware_lt_1.0          : 0.1679 stop
+  with_bcde_aware_lt_0.5          : 0.3024 stop
+  with_bcde_naive_lt_1.0          : NOT REACHED in sweep
+  with_bcde_naive_lt_0.5          : NOT REACHED in sweep
+
+## 4. ITA-Band Stratification (LOO mean dE00)
+  Band    n     S1     C0   (a)0.25 (b)0.25 (d)mod (e)0.05  R_CAL_aw R_CAL_nv  R_PAP_aw R_PAP_nv
+  Dark     99   7.21   0.84    1.77    0.93   0.98   1.22      2.80     5.29      3.52     6.22
+  Brown   366   5.58   1.02    2.77    1.23   1.28   1.65      3.98     5.43      4.68     6.36
+  Tan     702   3.01   1.07    2.18    1.31   1.39   1.50      3.02     5.36      3.27     6.12
+  Inter   568   2.85   1.16    2.03    1.41   1.48   1.48      2.75     5.16      3.01     5.81
+  Light   346   3.82   1.22    2.02    1.45   1.55   1.47      3.11     4.94      3.66     5.34
+  VLight   21   5.43   1.41    2.05    1.60   1.59   1.56      3.97     4.54      4.76     4.87

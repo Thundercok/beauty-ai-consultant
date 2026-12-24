@@ -7,9 +7,11 @@ import type {
   SeasonFamily,
   SeasonName,
   SeasonResolution,
+  SkinDepthRange,
   SkinMetrics,
   SkinTextureType,
 } from "./types";
+import { translateItaCategory } from "./viLabels";
 
 export const SEASON_GAUSSIAN_PROTOTYPES: Record<SeasonName, [number, number, number]> = {
   "Light Spring": [72.0, 60.0, 20.0],
@@ -173,21 +175,85 @@ export function resolveSeasonClaim(
   return { level, family, familyProbability, warm };
 }
 
+export interface AdaptiveSeasonUncertaintyInput {
+  brightnessUncertaintyL: number;
+  showWhitePaperRetakeTip?: boolean;
+  retakeTipVi?: string | null;
+}
+
+/**
+ * Compute a plausible skin-depth interval around the measured L* given 1-sigma brightness
+ * uncertainty, formatted in Vietnamese for display when lighting brightness is uncertain.
+ */
+export function buildSkinDepthRange(
+  lStar: number,
+  bStar: number,
+  brightnessUncertaintyL: number
+): SkinDepthRange {
+  const halfSpan = Math.max(2.0, brightnessUncertaintyL * 1.45);
+  const minLStar = Number(Math.max(18, lStar - halfSpan).toFixed(1));
+  const maxLStar = Number(Math.min(92, lStar + halfSpan).toFixed(1));
+  const minCat = classifyItaCategory(minLStar, bStar).category;
+  const maxCat = classifyItaCategory(maxLStar, bStar).category;
+  const minVi = translateItaCategory(minCat);
+  const maxVi = translateItaCategory(maxCat);
+  const labelVi =
+    minVi === maxVi
+      ? `${minVi} (L* ${minLStar.toFixed(0)}–${maxLStar.toFixed(0)})`
+      : `${minVi} – ${maxVi} (L* ${minLStar.toFixed(0)}–${maxLStar.toFixed(0)})`;
+  return {
+    minLStar,
+    maxLStar,
+    minItaCategory: minCat,
+    maxItaCategory: maxCat,
+    labelVi,
+  };
+}
+
 /**
  * @param illuminantCctK colour temperature of the light the photo was taken under, as estimated
  *   before white balance. The further it is from daylight, the less the measured colour is
  *   trusted. Leave it out for colours that were not measured from a photo.
+ * @param adaptiveUncertainty optional brightness uncertainty from the "adaptive" lighting engine.
+ *   Omitted by legacy methods ("planckian_grey_edge", "planckian_sog", "none") so their outputs
+ *   remain bit-identical.
  */
 export function classifySeason(
   lStar: number,
   aStar: number,
   bStar: number,
-  illuminantCctK?: number | null
+  illuminantCctK?: number | null,
+  adaptiveUncertainty?: AdaptiveSeasonUncertaintyInput
 ): SeasonClassification {
   const hueDeg = (Math.atan2(bStar, Math.max(aStar, 1e-5)) * 180) / Math.PI;
   const chroma = Math.hypot(aStar, bStar);
   const features: [number, number, number] = [lStar, hueDeg, chroma];
-  const sigma = illuminantCctK === undefined ? SEASON_SIGMA : seasonSigmaForLight(illuminantCctK);
+
+  let sigma: [number, number, number];
+  if (adaptiveUncertainty) {
+    // Under adaptive lighting, Bradford cone-space correction removes most CCT drift.
+    // Keep hue/chroma uncertainty modest when non-skin cues are reliable so warm 2700K
+    // mired distance does not over-flatten season probabilities and drift blended lipstick targets;
+    // propagate brightnessUncertaintyL explicitly into L*.
+    const miredShift =
+      illuminantCctK && illuminantCctK > 0
+        ? Math.min(250, Math.abs(1e6 / illuminantCctK - 1e6 / 6504))
+        : 0;
+    const isHighUncertainty = adaptiveUncertainty.brightnessUncertaintyL >= 6.0;
+    const cctRate = isHighUncertainty ? 0.12 : 0.015;
+    const cctScale = 1 + (cctRate * miredShift) / 100;
+    const baseL = SEASON_SIGMA[0] * cctScale;
+    const baseH = SEASON_SIGMA[1] * cctScale;
+    const baseC = SEASON_SIGMA[2] * cctScale;
+    const extraL = Math.max(0, adaptiveUncertainty.brightnessUncertaintyL - 1.5);
+    sigma = [
+      Math.hypot(baseL, extraL),
+      Math.hypot(baseH, 1.4),
+      Math.hypot(baseC, 0.9),
+    ];
+  } else {
+    sigma = illuminantCctK === undefined ? SEASON_SIGMA : seasonSigmaForLight(illuminantCctK);
+  }
 
   const logScores = {} as Record<SeasonName, number>;
   let maxLog = -Infinity;
@@ -232,17 +298,43 @@ export function classifySeason(
 
   const resolution = resolveSeasonClaim(probabilities[primary], probabilities, warmProb);
 
+  if (!adaptiveUncertainty) {
+    return {
+      season: primary,
+      secondarySeason: secondary,
+      confidence: Number(probabilities[primary].toFixed(4)),
+      isBorderline: resolution.level !== "season",
+      resolution,
+      warmProbability: Number(warmProb.toFixed(4)),
+      probabilities,
+      undertone,
+      skinHueDeg: Number(hueDeg.toFixed(2)),
+      skinChroma: Number(chroma.toFixed(2)),
+    };
+  }
+
+  const skinDepthRange = buildSkinDepthRange(
+    lStar,
+    bStar,
+    adaptiveUncertainty.brightnessUncertaintyL
+  );
+
   return {
     season: primary,
     secondarySeason: secondary,
     confidence: Number(probabilities[primary].toFixed(4)),
-    isBorderline: resolution.level !== "season",
+    isBorderline: resolution.level !== "season" || Boolean(adaptiveUncertainty.showWhitePaperRetakeTip),
     resolution,
     warmProbability: Number(warmProb.toFixed(4)),
     probabilities,
     undertone,
     skinHueDeg: Number(hueDeg.toFixed(2)),
     skinChroma: Number(chroma.toFixed(2)),
+    brightnessUncertaintyL: adaptiveUncertainty.brightnessUncertaintyL,
+    skinDepthRange,
+    retakeTipVi: adaptiveUncertainty.showWhitePaperRetakeTip
+      ? (adaptiveUncertainty.retakeTipVi ?? null)
+      : null,
   };
 }
 

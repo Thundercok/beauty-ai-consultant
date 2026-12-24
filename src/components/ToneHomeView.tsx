@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeftRight,
   ArrowRight,
+  Camera,
   ChevronLeft,
   ChevronRight,
   Heart,
@@ -87,6 +88,7 @@ interface ToneHomeViewProps {
   onToggleSave: (id: number) => void;
   onInspectProduct: (product: MatchedProduct) => void;
   onOpenPhotoPicker: () => void;
+  onRetakePhoto?: () => void;
   onTryLipstick: (product: MatchedProduct | null) => void;
   onTryBeautyStyle?: (styleId: VnBeautyStyleId) => void;
   onTryHairstyle?: (colorHex?: string, hairstyleId?: HairstyleId) => void;
@@ -134,6 +136,7 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
   onToggleSave,
   onInspectProduct,
   onOpenPhotoPicker,
+  onRetakePhoto,
   onTryLipstick,
   onTryBeautyStyle,
   onTryHairstyle,
@@ -752,6 +755,38 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
                     ))}
                   </div>
                 )}
+
+                {report.whiteBalance.brightness?.showWhitePaperRetakeTip &&
+                  report.season.skinDepthRange && (
+                    <div
+                      data-testid="verdict-brightness-uncertainty-tip"
+                      className="mt-2 px-3 py-2 border border-[#0D0D0D]/20 bg-[#FAF9F6] text-[11px] text-[#3F3E3B] space-y-1.5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.05em] text-[#92400E]">
+                          Khoảng độ sáng da
+                        </span>
+                        <span className="font-semibold text-[#0D0D0D]">
+                          {report.season.skinDepthRange.labelVi}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2.5">
+                        <p className="leading-snug text-[#52524E]">
+                          {report.season.retakeTipVi ??
+                            "Ánh sáng chưa rõ — thử chụp lại khi cầm tờ giấy trắng cạnh mặt để đo độ sáng da chuẩn hơn."}
+                        </p>
+                        <button
+                          type="button"
+                          data-testid="verdict-retake-btn"
+                          onClick={() => (onRetakePhoto ?? onOpenPhotoPicker)()}
+                          className="shrink-0 min-h-[30px] px-2.5 py-1 border border-[#0D0D0D] bg-white hover:bg-[#0D0D0D] text-[#0D0D0D] hover:text-white text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+                        >
+                          <Camera className="w-3 h-3" />
+                          <span>Chụp lại</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
               </div>
 
               {/* Clean Flat Editorial Action Bar */}

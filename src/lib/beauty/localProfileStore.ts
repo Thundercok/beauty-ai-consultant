@@ -55,14 +55,17 @@ export interface UserBeautyPreferences {
   texture: SkinTextureType;
   wbMethod: WhiteBalanceMethod;
   catalogIlluminant: IlluminantName;
+  /** Internal one-time migration marker: upgrades legacy default "planckian_grey_edge" to "adaptive" once. */
+  wbDefaultMigratedToAdaptive?: boolean;
 }
 
 export const DEFAULT_USER_PREFERENCES: UserBeautyPreferences = {
   displayName: "",
   occasion: "daily",
   texture: "combination",
-  wbMethod: "planckian_grey_edge",
+  wbMethod: "adaptive",
   catalogIlluminant: "D65",
+  wbDefaultMigratedToAdaptive: true,
 };
 
 export type StorageBackendKind = "indexeddb" | "localstorage" | "memory";
@@ -181,6 +184,7 @@ function sanitizePreferences(raw: unknown): UserBeautyPreferences {
         ? r.texture
         : DEFAULT_USER_PREFERENCES.texture,
     wbMethod:
+      r.wbMethod === "adaptive" ||
       r.wbMethod === "planckian_grey_edge" ||
       r.wbMethod === "planckian_sog" ||
       r.wbMethod === "none"
@@ -190,6 +194,33 @@ function sanitizePreferences(raw: unknown): UserBeautyPreferences {
       r.catalogIlluminant === "D65" || r.catalogIlluminant === "D50"
         ? r.catalogIlluminant
         : DEFAULT_USER_PREFERENCES.catalogIlluminant,
+    wbDefaultMigratedToAdaptive:
+      typeof r.wbDefaultMigratedToAdaptive === "boolean"
+        ? r.wbDefaultMigratedToAdaptive
+        : undefined,
+  };
+}
+
+function migratePreferencesIfNeeded(raw: unknown): {
+  preferences: UserBeautyPreferences;
+  migrated: boolean;
+} {
+  if (!raw || typeof raw !== "object") {
+    return { preferences: { ...DEFAULT_USER_PREFERENCES }, migrated: false };
+  }
+  const sanitized = sanitizePreferences(raw);
+  if (sanitized.wbDefaultMigratedToAdaptive === true) {
+    return { preferences: sanitized, migrated: false };
+  }
+  const upgradedMethod: WhiteBalanceMethod =
+    sanitized.wbMethod === "planckian_grey_edge" ? "adaptive" : sanitized.wbMethod;
+  return {
+    preferences: {
+      ...sanitized,
+      wbMethod: upgradedMethod,
+      wbDefaultMigratedToAdaptive: true,
+    },
+    migrated: true,
   };
 }
 
@@ -395,19 +426,21 @@ export function createLocalProfileStore(options?: {
         const mergedIds = Array.from(
           new Set([...sanitizeIdArray(savedIds), ...legacyIds])
         );
+        const { preferences: migratedPrefs, migrated: prefsMigrated } =
+          migratePreferencesIfNeeded(preferences);
         const snap = sanitizeSnapshot(
           {
             analyses,
             palettes,
             savedProductIds: mergedIds,
-            preferences,
+            preferences: migratedPrefs,
             onboardingCompleted,
           },
           "indexeddb"
         );
         memorySnapshot = snap;
-        // Persist migrated legacy IDs if needed
-        if (legacyIds.length > 0 && sanitizeIdArray(savedIds).length === 0) {
+        // Persist migrated legacy IDs or one-time default WB migration
+        if (prefsMigrated || (legacyIds.length > 0 && sanitizeIdArray(savedIds).length === 0)) {
           await persistSnapshot(snap);
         }
         return snap;
@@ -419,8 +452,13 @@ export function createLocalProfileStore(options?: {
     if (kvStorage) {
       try {
         const raw = kvStorage.getItem(FALLBACK_SNAPSHOT_KEY);
-        const parsed = raw ? JSON.parse(raw) : null;
-        const base = sanitizeSnapshot(parsed, "localstorage");
+        const parsed = raw ? (JSON.parse(raw) as Record<string, unknown>) : null;
+        const { preferences: migratedPrefs, migrated: prefsMigrated } =
+          migratePreferencesIfNeeded(parsed?.preferences);
+        const base = sanitizeSnapshot(
+          parsed ? { ...parsed, preferences: migratedPrefs } : null,
+          "localstorage"
+        );
         const mergedIds = Array.from(new Set([...base.savedProductIds, ...legacyIds]));
         const snap: LocalProfileSnapshot = {
           ...base,
@@ -428,6 +466,9 @@ export function createLocalProfileStore(options?: {
           storageBackend: "localstorage",
         };
         memorySnapshot = snap;
+        if (prefsMigrated && raw) {
+          await persistSnapshot(snap);
+        }
         return snap;
       } catch {
         // Corrupted JSON in localStorage -> reset gracefully to clean snapshot with legacy IDs if readable
@@ -488,7 +529,11 @@ export function createLocalProfileStore(options?: {
 
     async setPreferences(partial: Partial<UserBeautyPreferences>): Promise<LocalProfileSnapshot> {
       const current = await loadSnapshot();
-      const merged = sanitizePreferences({ ...current.preferences, ...partial });
+      const merged = sanitizePreferences({
+        ...current.preferences,
+        ...partial,
+        wbDefaultMigratedToAdaptive: true,
+      });
       return persistSnapshot({ ...current, preferences: merged });
     },
 

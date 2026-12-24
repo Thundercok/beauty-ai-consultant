@@ -151,3 +151,61 @@ test("localProfileStore degrades cleanly to in-memory session when both IndexedD
   const cleared = await store.clearAll();
   assert.equal(cleared.analyses.length, 0);
 });
+
+test("localProfileStore migrates legacy default planckian_grey_edge to adaptive once, while preserving subsequent explicit choices", async () => {
+  // 1. Legacy saved snapshot created before adaptive became the default (no migration flag)
+  const legacyStorage = createMockStorage({
+    [FALLBACK_SNAPSHOT_KEY]: JSON.stringify({
+      schemaVersion: 1,
+      analyses: [],
+      palettes: [],
+      savedProductIds: [],
+      onboardingCompleted: true,
+      preferences: {
+        displayName: "Lan",
+        occasion: "daily",
+        texture: "combination",
+        wbMethod: "planckian_grey_edge",
+        catalogIlluminant: "D65",
+      },
+    }),
+  });
+
+  const store1 = createLocalProfileStore({ indexedDB: null, storage: legacyStorage });
+  const migrated = await store1.loadSnapshot();
+  assert.equal(migrated.preferences.wbMethod, "adaptive");
+  assert.equal(migrated.preferences.wbDefaultMigratedToAdaptive, true);
+  assert.equal(migrated.preferences.displayName, "Lan");
+
+  // 2. User intentionally picks planckian_grey_edge AFTER migration -> choice must stick across reloads
+  await store1.setPreferences({ wbMethod: "planckian_grey_edge" });
+  const store2 = createLocalProfileStore({ indexedDB: null, storage: legacyStorage });
+  const afterExplicitPick = await store2.loadSnapshot();
+  assert.equal(afterExplicitPick.preferences.wbMethod, "planckian_grey_edge");
+  assert.equal(afterExplicitPick.preferences.wbDefaultMigratedToAdaptive, true);
+
+  // 3. Existing user who explicitly had planckian_sog or none saved before migration keeps their choice
+  for (const legacyChoice of ["planckian_sog", "none"] as const) {
+    const customStorage = createMockStorage({
+      [FALLBACK_SNAPSHOT_KEY]: JSON.stringify({
+        schemaVersion: 1,
+        analyses: [],
+        palettes: [],
+        savedProductIds: [],
+        onboardingCompleted: true,
+        preferences: {
+          displayName: "",
+          occasion: "office",
+          texture: "dry",
+          wbMethod: legacyChoice,
+          catalogIlluminant: "D65",
+        },
+      }),
+    });
+    const storeCustom = createLocalProfileStore({ indexedDB: null, storage: customStorage });
+    const loaded = await storeCustom.loadSnapshot();
+    assert.equal(loaded.preferences.wbMethod, legacyChoice);
+    assert.equal(loaded.preferences.wbDefaultMigratedToAdaptive, true);
+  }
+});
+

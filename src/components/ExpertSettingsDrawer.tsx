@@ -51,7 +51,8 @@ interface ExpertSettingsDrawerProps {
 }
 
 const WB_METHOD_OPTIONS: Array<{ id: WhiteBalanceMethod; label: string }> = [
-  { id: "planckian_grey_edge", label: "Tự động (Planckian)" },
+  { id: "adaptive", label: "Thích ứng · Mắt & nền (Mặc định)" },
+  { id: "planckian_grey_edge", label: "Planckian Grey-Edge" },
   { id: "planckian_sog", label: "Shades-of-Gray" },
   { id: "none", label: "Tắt cân sáng" },
 ];

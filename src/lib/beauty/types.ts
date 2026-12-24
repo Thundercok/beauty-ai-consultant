@@ -1,5 +1,5 @@
 export type IlluminantName = "D50" | "D65";
-export type WhiteBalanceMethod = "planckian_grey_edge" | "planckian_sog" | "none";
+export type WhiteBalanceMethod = "adaptive" | "planckian_grey_edge" | "planckian_sog" | "none";
 export type OccasionType = "daily" | "office" | "glam";
 export type SkinTextureType = "combination" | "oily" | "dry";
 
@@ -104,6 +104,34 @@ export type LightingConditionLabel =
   | "side_lit"
   | "dim";
 
+export interface SkinDepthRange {
+  minLStar: number;
+  maxLStar: number;
+  minItaCategory: string;
+  maxItaCategory: string;
+  labelVi: string;
+}
+
+export interface BrightnessEstimateDiagnostics {
+  exposureGain: number;
+  logExposureGain: number;
+  scleraLuma: number | null;
+  scleraPixelCount: number;
+  scleraWeight: number;
+  backgroundLuma: number | null;
+  backgroundCellCount: number;
+  backgroundWeight: number;
+  /** Estimated 1-sigma uncertainty in measured skin L* due to exposure ambiguity. */
+  brightnessUncertaintyL: number;
+  uncertaintyLevel: "low" | "moderate" | "high";
+  /** True when brightness uncertainty is high enough to suggest retaking with white paper. */
+  showWhitePaperRetakeTip: boolean;
+  /** Optional Vietnamese tip shown when brightness uncertainty is high. */
+  retakeTipVi: string | null;
+  /** Plausible skin-depth interval given brightness uncertainty. */
+  skinDepthRange?: SkinDepthRange;
+}
+
 export interface WhiteBalanceDiagnostics {
   method: WhiteBalanceMethod;
   estimatedCctK: number | null;
@@ -121,6 +149,8 @@ export interface WhiteBalanceDiagnostics {
   shadowSideFiltered?: boolean;
   /** Classified real-world lighting environment for diagnostics and confidence guidance. */
   lightingCondition?: LightingConditionLabel;
+  /** Exposure gain and brightness uncertainty diagnostics (populated by the "adaptive" method). */
+  brightness?: BrightnessEstimateDiagnostics;
 }
 
 export interface VnBeautyTransformResult {
@@ -179,6 +209,12 @@ export interface SeasonClassification {
   skinChroma: number;
   /** The most specific result the evidence supports; show this, not `season`, to people. */
   resolution: SeasonResolution;
+  /** Optional 1-sigma skin L* uncertainty from the adaptive lighting engine. */
+  brightnessUncertaintyL?: number;
+  /** Optional plausible skin-depth range when brightness uncertainty is propagated. */
+  skinDepthRange?: SkinDepthRange;
+  /** Optional Vietnamese tip suggesting a retake with white paper when uncertainty is high. */
+  retakeTipVi?: string | null;
 }
 
 export type SeasonFamily = "Spring" | "Summer" | "Autumn" | "Winter";
@@ -263,8 +299,8 @@ export type IlluminantFallbackReason =
 
 /** Instrumentation-only telemetry for illuminant estimation (no uncalibrated reliability tier). */
 export interface IlluminantEstimationDiagnostics {
-  requestedMethod: "grey_edge" | "sog" | "none";
-  effectiveMethod: "grey_edge" | "sog" | "neutral_fallback" | "none";
+  requestedMethod: "adaptive" | "grey_edge" | "sog" | "none";
+  effectiveMethod: "adaptive" | "grey_edge" | "sog" | "neutral_fallback" | "none";
   selectedPool: IlluminantPixelPool;
   fallbackReason: IlluminantFallbackReason;
   nonExcludedPixels: number;
