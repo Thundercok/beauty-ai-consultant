@@ -244,7 +244,7 @@ export default function App() {
   const [shareCardLookNote, setShareCardLookNote] = useState<string | null>(null);
   const [detailProduct, setDetailProduct] = useState<MatchedProduct | null>(null);
 
-  const [wbMethod, setWbMethod] = useState<WhiteBalanceMethod>("planckian_grey_edge");
+  const [wbMethod, setWbMethod] = useState<WhiteBalanceMethod>(DEFAULT_USER_PREFERENCES.wbMethod);
   const [occasion, setOccasion] = useState<OccasionType>(DEFAULT_USER_PREFERENCES.occasion);
   const [texture, setTexture] = useState<SkinTextureType>("combination");
   const [catalogIlluminant, setCatalogIlluminant] = useState<IlluminantName>("D65");
@@ -410,6 +410,7 @@ export default function App() {
     (next: WhiteBalanceMethod) => {
       handleUpdatePreferences({ wbMethod: next });
       const labels: Record<WhiteBalanceMethod, string> = {
+        adaptive: "Thích ứng (Mặc định)",
         planckian_grey_edge: "Planckian Grey-Edge",
         planckian_sog: "Shades-of-Gray",
         none: "Giữ ánh sáng gốc",
@@ -1546,6 +1547,7 @@ export default function App() {
               onToggleSave={handleToggleSave}
               onInspectProduct={setDetailProduct}
               onOpenPhotoPicker={() => setPhotoSheetOpen(true)}
+              onRetakePhoto={openLiveCamera}
               onTryLipstick={handleOpenProductInStudio}
               onTryBeautyStyle={(styleId) => {
                 setInitialBeautyStyleId(styleId);
@@ -1760,6 +1762,7 @@ export default function App() {
                   activeDemoId={activeDemoId}
                   onSelectDemo={loadDemoPreset}
                   onOpenPhotoPicker={() => setPhotoSheetOpen(true)}
+                  onRetakePhoto={openLiveCamera}
                   onNotify={(msg) => showToast(msg, "success")}
                   isDemoPortrait={activeDemoId !== null}
                 />

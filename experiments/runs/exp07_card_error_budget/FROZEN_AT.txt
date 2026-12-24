@@ -1,0 +1,6 @@
+UTC: 2026-12-23T19:56:12Z
+2ee80e5c91459b7c1c43f2dacdba0de5b8fdded482263fc79a8b52bcde50d237  docs/EXP07_PREREG.md
+df41dd9d2b6f573ba116a68f526ffff8339a9e067b5e67d0781f9ac85abbf677  ANTIAGREE.md
+fd8ea8435bc9bccc2833a4dbd1abb5afd7a4b2b84518f5d723f56c65fb820afc  experiments/post_exp07.c
+e3b82b89edcb4f8c4723a545cc95bb366d61ca410241a6371e7563b899cd4fa3  experiments/run_exp07.py
+24e55bfd843b3cb314d876ca0be717599aaece853ff950fc1ee398f955234b8d  experiments/test_exp07.py

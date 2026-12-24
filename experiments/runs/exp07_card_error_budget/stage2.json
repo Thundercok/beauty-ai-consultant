@@ -1,0 +1,1470 @@
+{
+  "sweep_d": {
+    "d_mild_gray18": {
+      "params": {
+        "rho0": 0.18,
+        "d_gamma": 0.05,
+        "k_max": 0.1,
+        "n_g": 5,
+        "n_k": 3
+      },
+      "aware": {
+        "elapsed_sec": 22.45,
+        "loo": {
+          "mean": 1.1957,
+          "ci95": [
+            1.178,
+            1.213
+          ],
+          "median": 1.02,
+          "p90": 2.18,
+          "fallback_rate": 0.0
+        },
+        "ita_loo": {
+          "Dark": {
+            "n": 99,
+            "mean": 0.865
+          },
+          "Brown": {
+            "n": 366,
+            "mean": 1.083
+          },
+          "Tan": {
+            "n": 702,
+            "mean": 1.172
+          },
+          "Inter": {
+            "n": 568,
+            "mean": 1.261
+          },
+          "Light": {
+            "n": 346,
+            "mean": 1.334
+          },
+          "VLight": {
+            "n": 21,
+            "mean": 1.435
+          }
+        },
+        "oracle": {
+          "mean": 1.0496,
+          "ci95": [
+            1.0347,
+            1.0633
+          ],
+          "median": 0.9112,
+          "p90": 2.0597,
+          "fallback_rate": 0.0
+        },
+        "gain_loo": {
+          "gain_vs_S1": 2.5747,
+          "ci95": [
+            2.5022,
+            2.6463
+          ],
+          "verdict": "GO"
+        }
+      },
+      "naive": {
+        "elapsed_sec": 4.49,
+        "loo": {
+          "mean": 1.4853,
+          "ci95": [
+            1.4675,
+            1.5033
+          ],
+          "median": 1.2659,
+          "p90": 2.6819,
+          "fallback_rate": 2e-05
+        },
+        "ita_loo": {
+          "Dark": {
+            "n": 99,
+            "mean": 1.055
+          },
+          "Brown": {
+            "n": 366,
+            "mean": 1.352
+          },
+          "Tan": {
+            "n": 702,
+            "mean": 1.48
+          },
+          "Inter": {
+            "n": 568,
+            "mean": 1.547
+          },
+          "Light": {
+            "n": 346,
+            "mean": 1.637
+          },
+          "VLight": {
+            "n": 21,
+            "mean": 1.856
+          }
+        },
+        "oracle": {
+          "mean": 1.3723,
+          "ci95": [
+            1.3568,
+            1.3873
+          ],
+          "median": 1.189,
+          "p90": 2.5924,
+          "fallback_rate": 0.0
+        },
+        "gain_loo": {
+          "gain_vs_S1": 2.285,
+          "ci95": [
+            2.2097,
+            2.3579
+          ],
+          "verdict": "GO"
+        }
+      }
+    },
+    "d_mod_gray18": {
+      "params": {
+        "rho0": 0.18,
+        "d_gamma": 0.15,
+        "k_max": 0.2,
+        "n_g": 5,
+        "n_k": 3
+      },
+      "aware": {
+        "elapsed_sec": 19.09,
+        "loo": {
+          "mean": 1.4042,
+          "ci95": [
+            1.3854,
+            1.4229
+          ],
+          "median": 1.2164,
+          "p90": 2.5359,
+          "fallback_rate": 0.0
+        },
+        "ita_loo": {
+          "Dark": {
+            "n": 99,
+            "mean": 0.984
+          },
+          "Brown": {
+            "n": 366,
+            "mean": 1.277
+          },
+          "Tan": {
+            "n": 702,
+            "mean": 1.388
+          },
+          "Inter": {
+            "n": 568,
+            "mean": 1.482
+          },
+          "Light": {
+            "n": 346,
+            "mean": 1.553
+          },
+          "VLight": {
+            "n": 21,
+            "mean": 1.586
+          }
+        },
+        "oracle": {
+          "mean": 1.2964,
+          "ci95": [
+            1.2806,
+            1.3126
+          ],
+          "median": 1.1376,
+          "p90": 2.4404,
+          "fallback_rate": 0.0
+        },
+        "gain_loo": {
+          "gain_vs_S1": 2.3662,
+          "ci95": [
+            2.2939,
+            2.4376
+          ],
+          "verdict": "GO"
+        }
+      },
+      "naive": {
+        "elapsed_sec": 4.0,
+        "loo": {
+          "mean": 2.4369,
+          "ci95": [
+            2.414,
+            2.4582
+          ],
+          "median": 2.0664,
+          "p90": 4.543,
+          "fallback_rate": 2e-05
+        },
+        "ita_loo": {
+          "Dark": {
+            "n": 99,
+            "mean": 1.684
+          },
+          "Brown": {
+            "n": 366,
+            "mean": 2.236
+          },
+          "Tan": {
+            "n": 702,
+            "mean": 2.55
+          },
+          "Inter": {
+            "n": 568,
+            "mean": 2.513
+          },
+          "Light": {
+            "n": 346,
+            "mean": 2.494
+          },
+          "VLight": {
+            "n": 21,
+            "mean": 2.705
+          }
+        },
+        "oracle": {
+          "mean": 2.3866,
+          "ci95": [
+            2.3644,
+            2.4068
+          ],
+          "median": 2.0385,
+          "p90": 4.5267,
+          "fallback_rate": 0.0
+        },
+        "gain_loo": {
+          "gain_vs_S1": 1.3334,
+          "ci95": [
+            1.253,
+            1.4126
+          ],
+          "verdict": "GO"
+        }
+      }
+    },
+    "d_strong_gray18": {
+      "params": {
+        "rho0": 0.18,
+        "d_gamma": 0.25,
+        "k_max": 0.35,
+        "n_g": 5,
+        "n_k": 3
+      },
+      "aware": {
+        "elapsed_sec": 18.25,
+        "loo": {
+          "mean": 1.6245,
+          "ci95": [
+            1.6045,
+            1.6439
+          ],
+          "median": 1.3834,
+          "p90": 2.9828,
+          "fallback_rate": 0.0
+        },
+        "ita_loo": {
+          "Dark": {
+            "n": 99,
+            "mean": 1.163
+          },
+          "Brown": {
+            "n": 366,
+            "mean": 1.471
+          },
+          "Tan": {
+            "n": 702,
+            "mean": 1.598
+          },
+          "Inter": {
+            "n": 568,
+            "mean": 1.712
+          },
+          "Light": {
+            "n": 346,
+            "mean": 1.808
+          },
+          "VLight": {
+            "n": 21,
+            "mean": 1.944
+          }
+        },
+        "oracle": {
+          "mean": 1.5392,
+          "ci95": [
+            1.5215,
+            1.5561
+          ],
+          "median": 1.3253,
+          "p90": 2.9125,
+          "fallback_rate": 0.0
+        },
+        "gain_loo": {
+          "gain_vs_S1": 2.1459,
+          "ci95": [
+            2.0726,
+            2.2182
+          ],
+          "verdict": "GO"
+        }
+      },
+      "naive": {
+        "elapsed_sec": 3.73,
+        "loo": {
+          "mean": 3.1354,
+          "ci95": [
+            3.1114,
+            3.1589
+          ],
+          "median": 2.8057,
+          "p90": 5.6324,
+          "fallback_rate": 2e-05
+        },
+        "ita_loo": {
+          "Dark": {
+            "n": 99,
+            "mean": 2.316
+          },
+          "Brown": {
+            "n": 366,
+            "mean": 2.876
+          },
+          "Tan": {
+            "n": 702,
+            "mean": 3.277
+          },
+          "Inter": {
+            "n": 568,
+            "mean": 3.189
+          },
+          "Light": {
+            "n": 346,
+            "mean": 3.25
+          },
+          "VLight": {
+            "n": 21,
+            "mean": 3.458
+          }
+        },
+        "oracle": {
+          "mean": 3.1045,
+          "ci95": [
+            3.0798,
+            3.1281
+          ],
+          "median": 2.7931,
+          "p90": 5.6291,
+          "fallback_rate": 0.0
+        },
+        "gain_loo": {
+          "gain_vs_S1": 0.6349,
+          "ci95": [
+            0.5527,
+            0.7173
+          ],
+          "verdict": "INCONCLUSIVE"
+        }
+      }
+    },
+    "d_mild_white85": {
+      "params": {
+        "rho0": 0.85,
+        "d_gamma": 0.05,
+        "k_max": 0.1,
+        "n_g": 5,
+        "n_k": 3
+      },
+      "aware": {
+        "elapsed_sec": 23.76,
+        "loo": {
+          "mean": 1.2815,
+          "ci95": [
+            1.2654,
+            1.2981
+          ],
+          "median": 1.1235,
+          "p90": 2.2724,
+          "fallback_rate": 0.0
+        },
+        "ita_loo": {
+          "Dark": {
+            "n": 99,
+            "mean": 0.933
+          },
+          "Brown": {
+            "n": 366,
+            "mean": 1.247
+          },
+          "Tan": {
+            "n": 702,
+            "mean": 1.264
+          },
+          "Inter": {
+            "n": 568,
+            "mean": 1.322
+          },
+          "Light": {
+            "n": 346,
+            "mean": 1.372
+          },
+          "VLight": {
+            "n": 21,
+            "mean": 1.503
+          }
+        },
+        "oracle": {
+          "mean": 1.1728,
+          "ci95": [
+            1.1595,
+            1.1863
+          ],
+          "median": 1.0471,
+          "p90": 2.1702,
+          "fallback_rate": 0.0
+        },
+        "gain_loo": {
+          "gain_vs_S1": 2.4888,
+          "ci95": [
+            2.4168,
+            2.5602
+          ],
+          "verdict": "GO"
+        }
+      },
+      "naive": {
+        "elapsed_sec": 4.89,
+        "loo": {
+          "mean": 1.6304,
+          "ci95": [
+            1.6151,
+            1.6449
+          ],
+          "median": 1.4377,
+          "p90": 2.7922,
+          "fallback_rate": 2e-05
+        },
+        "ita_loo": {
+          "Dark": {
+            "n": 99,
+            "mean": 1.398
+          },
+          "Brown": {
+            "n": 366,
+            "mean": 1.624
+          },
+          "Tan": {
+            "n": 702,
+            "mean": 1.632
+          },
+          "Inter": {
+            "n": 568,
+            "mean": 1.645
+          },
+          "Light": {
+            "n": 346,
+            "mean": 1.666
+          },
+          "VLight": {
+            "n": 21,
+            "mean": 1.787
+          }
+        },
+        "oracle": {
+          "mean": 1.5719,
+          "ci95": [
+            1.5581,
+            1.5852
+          ],
+          "median": 1.404,
+          "p90": 2.7462,
+          "fallback_rate": 0.0
+        },
+        "gain_loo": {
+          "gain_vs_S1": 2.14,
+          "ci95": [
+            2.0664,
+            2.2111
+          ],
+          "verdict": "GO"
+        }
+      }
+    },
+    "d_mod_white85": {
+      "params": {
+        "rho0": 0.85,
+        "d_gamma": 0.15,
+        "k_max": 0.2,
+        "n_g": 5,
+        "n_k": 3
+      },
+      "aware": {
+        "elapsed_sec": 24.41,
+        "loo": {
+          "mean": 1.7707,
+          "ci95": [
+            1.7511,
+            1.7889
+          ],
+          "median": 1.4953,
+          "p90": 3.27,
+          "fallback_rate": 0.0
+        },
+        "ita_loo": {
+          "Dark": {
+            "n": 99,
+            "mean": 1.255
+          },
+          "Brown": {
+            "n": 366,
+            "mean": 1.912
+          },
+          "Tan": {
+            "n": 702,
+            "mean": 1.767
+          },
+          "Inter": {
+            "n": 568,
+            "mean": 1.742
+          },
+          "Light": {
+            "n": 346,
+            "mean": 1.806
+          },
+          "VLight": {
+            "n": 21,
+            "mean": 2.036
+          }
+        },
+        "oracle": {
+          "mean": 1.7005,
+          "ci95": [
+            1.6838,
+            1.717
+          ],
+          "median": 1.4519,
+          "p90": 3.2067,
+          "fallback_rate": 0.0
+        },
+        "gain_loo": {
+          "gain_vs_S1": 1.9997,
+          "ci95": [
+            1.9281,
+            2.0698
+          ],
+          "verdict": "GO"
+        }
+      },
+      "naive": {
+        "elapsed_sec": 5.02,
+        "loo": {
+          "mean": 3.2153,
+          "ci95": [
+            3.1935,
+            3.2376
+          ],
+          "median": 2.9372,
+          "p90": 5.7144,
+          "fallback_rate": 2e-05
+        },
+        "ita_loo": {
+          "Dark": {
+            "n": 99,
+            "mean": 3.11
+          },
+          "Brown": {
+            "n": 366,
+            "mean": 3.487
+          },
+          "Tan": {
+            "n": 702,
+            "mean": 3.367
+          },
+          "Inter": {
+            "n": 568,
+            "mean": 3.082
+          },
+          "Light": {
+            "n": 346,
+            "mean": 2.893
+          },
+          "VLight": {
+            "n": 21,
+            "mean": 2.818
+          }
+        },
+        "oracle": {
+          "mean": 3.1969,
+          "ci95": [
+            3.1753,
+            3.2192
+          ],
+          "median": 2.9304,
+          "p90": 5.7143,
+          "fallback_rate": 0.0
+        },
+        "gain_loo": {
+          "gain_vs_S1": 0.555,
+          "ci95": [
+            0.482,
+            0.6277
+          ],
+          "verdict": "INCONCLUSIVE"
+        }
+      }
+    },
+    "d_strong_white85": {
+      "params": {
+        "rho0": 0.85,
+        "d_gamma": 0.25,
+        "k_max": 0.35,
+        "n_g": 5,
+        "n_k": 3
+      },
+      "aware": {
+        "elapsed_sec": 24.78,
+        "loo": {
+          "mean": 2.4186,
+          "ci95": [
+            2.3917,
+            2.4451
+          ],
+          "median": 1.9358,
+          "p90": 4.6185,
+          "fallback_rate": 0.0
+        },
+        "ita_loo": {
+          "Dark": {
+            "n": 99,
+            "mean": 2.036
+          },
+          "Brown": {
+            "n": 366,
+            "mean": 2.914
+          },
+          "Tan": {
+            "n": 702,
+            "mean": 2.353
+          },
+          "Inter": {
+            "n": 568,
+            "mean": 2.241
+          },
+          "Light": {
+            "n": 346,
+            "mean": 2.4
+          },
+          "VLight": {
+            "n": 21,
+            "mean": 2.871
+          }
+        },
+        "oracle": {
+          "mean": 2.3708,
+          "ci95": [
+            2.3457,
+            2.3955
+          ],
+          "median": 1.905,
+          "p90": 4.5808,
+          "fallback_rate": 0.0
+        },
+        "gain_loo": {
+          "gain_vs_S1": 1.3518,
+          "ci95": [
+            1.2866,
+            1.4167
+          ],
+          "verdict": "GO"
+        }
+      },
+      "naive": {
+        "elapsed_sec": 4.97,
+        "loo": {
+          "mean": 4.7468,
+          "ci95": [
+            4.7136,
+            4.7801
+          ],
+          "median": 4.4986,
+          "p90": 8.2079,
+          "fallback_rate": 0.0
+        },
+        "ita_loo": {
+          "Dark": {
+            "n": 99,
+            "mean": 4.946
+          },
+          "Brown": {
+            "n": 366,
+            "mean": 5.341
+          },
+          "Tan": {
+            "n": 702,
+            "mean": 4.985
+          },
+          "Inter": {
+            "n": 568,
+            "mean": 4.478
+          },
+          "Light": {
+            "n": 346,
+            "mean": 4.078
+          },
+          "VLight": {
+            "n": 21,
+            "mean": 3.793
+          }
+        },
+        "oracle": {
+          "mean": 4.7378,
+          "ci95": [
+            4.7049,
+            4.771
+          ],
+          "median": 4.4965,
+          "p90": 8.2079,
+          "fallback_rate": 0.0
+        },
+        "gain_loo": {
+          "gain_vs_S1": -0.9765,
+          "ci95": [
+            -1.0483,
+            -0.9027
+          ],
+          "verdict": "KILL"
+        }
+      }
+    }
+  },
+  "sweep_e": {
+    "0.02": {
+      "params": {
+        "rho0": 0.18,
+        "beta_max": 0.02,
+        "n_b": 5
+      },
+      "aware": {
+        "elapsed_sec": 11.59,
+        "loo": {
+          "mean": 1.1944,
+          "ci95": [
+            1.1787,
+            1.2105
+          ],
+          "median": 1.0388,
+          "p90": 2.13,
+          "fallback_rate": 0.0
+        },
+        "ita_loo": {
+          "Dark": {
+            "n": 99,
+            "mean": 0.961
+          },
+          "Brown": {
+            "n": 366,
+            "mean": 1.179
+          },
+          "Tan": {
+            "n": 702,
+            "mean": 1.169
+          },
+          "Inter": {
+            "n": 568,
+            "mean": 1.224
+          },
+          "Light": {
+            "n": 346,
+            "mean": 1.269
+          },
+          "VLight": {
+            "n": 21,
+            "mean": 1.394
+          }
+        },
+        "oracle": {
+          "mean": 1.0851,
+          "ci95": [
+            1.0729,
+            1.0969
+          ],
+          "median": 0.9623,
+          "p90": 2.0333,
+          "fallback_rate": 0.0
+        },
+        "gain_loo": {
+          "gain_vs_S1": 2.576,
+          "ci95": [
+            2.503,
+            2.6467
+          ],
+          "verdict": "GO"
+        }
+      },
+      "naive": {
+        "elapsed_sec": 4.28,
+        "loo": {
+          "mean": 1.4717,
+          "ci95": [
+            1.4552,
+            1.4883
+          ],
+          "median": 1.331,
+          "p90": 2.4882,
+          "fallback_rate": 0.0
+        },
+        "ita_loo": {
+          "Dark": {
+            "n": 99,
+            "mean": 2.004
+          },
+          "Brown": {
+            "n": 366,
+            "mean": 1.641
+          },
+          "Tan": {
+            "n": 702,
+            "mean": 1.414
+          },
+          "Inter": {
+            "n": 568,
+            "mean": 1.38
+          },
+          "Light": {
+            "n": 346,
+            "mean": 1.402
+          },
+          "VLight": {
+            "n": 21,
+            "mean": 1.551
+          }
+        },
+        "oracle": {
+          "mean": 1.4171,
+          "ci95": [
+            1.4027,
+            1.4318
+          ],
+          "median": 1.3045,
+          "p90": 2.4513,
+          "fallback_rate": 0.0
+        },
+        "gain_loo": {
+          "gain_vs_S1": 2.2986,
+          "ci95": [
+            2.2305,
+            2.3626
+          ],
+          "verdict": "GO"
+        }
+      }
+    },
+    "0.04": {
+      "params": {
+        "rho0": 0.18,
+        "beta_max": 0.04,
+        "n_b": 5
+      },
+      "aware": {
+        "elapsed_sec": 13.14,
+        "loo": {
+          "mean": 1.396,
+          "ci95": [
+            1.3802,
+            1.4127
+          ],
+          "median": 1.265,
+          "p90": 2.3797,
+          "fallback_rate": 0.0
+        },
+        "ita_loo": {
+          "Dark": {
+            "n": 99,
+            "mean": 1.12
+          },
+          "Brown": {
+            "n": 366,
+            "mean": 1.497
+          },
+          "Tan": {
+            "n": 702,
+            "mean": 1.39
+          },
+          "Inter": {
+            "n": 568,
+            "mean": 1.387
+          },
+          "Light": {
+            "n": 346,
+            "mean": 1.388
+          },
+          "VLight": {
+            "n": 21,
+            "mean": 1.485
+          }
+        },
+        "oracle": {
+          "mean": 1.3187,
+          "ci95": [
+            1.3055,
+            1.3316
+          ],
+          "median": 1.2119,
+          "p90": 2.3133,
+          "fallback_rate": 0.0
+        },
+        "gain_loo": {
+          "gain_vs_S1": 2.3744,
+          "ci95": [
+            2.3016,
+            2.4437
+          ],
+          "verdict": "GO"
+        }
+      },
+      "naive": {
+        "elapsed_sec": 4.78,
+        "loo": {
+          "mean": 2.0558,
+          "ci95": [
+            2.0332,
+            2.0794
+          ],
+          "median": 1.9033,
+          "p90": 3.4419,
+          "fallback_rate": 0.0
+        },
+        "ita_loo": {
+          "Dark": {
+            "n": 99,
+            "mean": 3.395
+          },
+          "Brown": {
+            "n": 366,
+            "mean": 2.553
+          },
+          "Tan": {
+            "n": 702,
+            "mean": 1.985
+          },
+          "Inter": {
+            "n": 568,
+            "mean": 1.8
+          },
+          "Light": {
+            "n": 346,
+            "mean": 1.729
+          },
+          "VLight": {
+            "n": 21,
+            "mean": 1.771
+          }
+        },
+        "oracle": {
+          "mean": 2.0268,
+          "ci95": [
+            2.0045,
+            2.0497
+          ],
+          "median": 1.8903,
+          "p90": 3.4322,
+          "fallback_rate": 0.0
+        },
+        "gain_loo": {
+          "gain_vs_S1": 1.7145,
+          "ci95": [
+            1.6523,
+            1.7717
+          ],
+          "verdict": "GO"
+        }
+      }
+    },
+    "0.05": {
+      "params": {
+        "rho0": 0.18,
+        "beta_max": 0.05,
+        "n_b": 5
+      },
+      "aware": {
+        "elapsed_sec": 14.06,
+        "loo": {
+          "mean": 1.5026,
+          "ci95": [
+            1.4859,
+            1.52
+          ],
+          "median": 1.3747,
+          "p90": 2.5487,
+          "fallback_rate": 0.0
+        },
+        "ita_loo": {
+          "Dark": {
+            "n": 99,
+            "mean": 1.216
+          },
+          "Brown": {
+            "n": 366,
+            "mean": 1.647
+          },
+          "Tan": {
+            "n": 702,
+            "mean": 1.502
+          },
+          "Inter": {
+            "n": 568,
+            "mean": 1.479
+          },
+          "Light": {
+            "n": 346,
+            "mean": 1.469
+          },
+          "VLight": {
+            "n": 21,
+            "mean": 1.559
+          }
+        },
+        "oracle": {
+          "mean": 1.4379,
+          "ci95": [
+            1.4236,
+            1.4524
+          ],
+          "median": 1.3288,
+          "p90": 2.4907,
+          "fallback_rate": 0.0
+        },
+        "gain_loo": {
+          "gain_vs_S1": 2.2677,
+          "ci95": [
+            2.196,
+            2.3364
+          ],
+          "verdict": "GO"
+        }
+      },
+      "naive": {
+        "elapsed_sec": 4.42,
+        "loo": {
+          "mean": 2.3674,
+          "ci95": [
+            2.3397,
+            2.3962
+          ],
+          "median": 2.1999,
+          "p90": 3.9979,
+          "fallback_rate": 0.0
+        },
+        "ita_loo": {
+          "Dark": {
+            "n": 99,
+            "mean": 4.091
+          },
+          "Brown": {
+            "n": 366,
+            "mean": 3.018
+          },
+          "Tan": {
+            "n": 702,
+            "mean": 2.293
+          },
+          "Inter": {
+            "n": 568,
+            "mean": 2.03
+          },
+          "Light": {
+            "n": 346,
+            "mean": 1.92
+          },
+          "VLight": {
+            "n": 21,
+            "mean": 1.888
+          }
+        },
+        "oracle": {
+          "mean": 2.3437,
+          "ci95": [
+            2.3172,
+            2.3728
+          ],
+          "median": 2.1882,
+          "p90": 3.9903,
+          "fallback_rate": 0.0
+        },
+        "gain_loo": {
+          "gain_vs_S1": 1.403,
+          "ci95": [
+            1.3426,
+            1.4589
+          ],
+          "verdict": "GO"
+        }
+      }
+    },
+    "0.08": {
+      "params": {
+        "rho0": 0.18,
+        "beta_max": 0.08,
+        "n_b": 5
+      },
+      "aware": {
+        "elapsed_sec": 15.47,
+        "loo": {
+          "mean": 1.7966,
+          "ci95": [
+            1.7746,
+            1.8175
+          ],
+          "median": 1.6491,
+          "p90": 3.0843,
+          "fallback_rate": 0.0
+        },
+        "ita_loo": {
+          "Dark": {
+            "n": 99,
+            "mean": 1.478
+          },
+          "Brown": {
+            "n": 366,
+            "mean": 1.999
+          },
+          "Tan": {
+            "n": 702,
+            "mean": 1.799
+          },
+          "Inter": {
+            "n": 568,
+            "mean": 1.739
+          },
+          "Light": {
+            "n": 346,
+            "mean": 1.76
+          },
+          "VLight": {
+            "n": 21,
+            "mean": 1.871
+          }
+        },
+        "oracle": {
+          "mean": 1.7458,
+          "ci95": [
+            1.7263,
+            1.765
+          ],
+          "median": 1.6087,
+          "p90": 3.0401,
+          "fallback_rate": 0.0
+        },
+        "gain_loo": {
+          "gain_vs_S1": 1.9737,
+          "ci95": [
+            1.9023,
+            2.041
+          ],
+          "verdict": "GO"
+        }
+      },
+      "naive": {
+        "elapsed_sec": 4.81,
+        "loo": {
+          "mean": 3.3156,
+          "ci95": [
+            3.2733,
+            3.3612
+          ],
+          "median": 3.0576,
+          "p90": 5.7095,
+          "fallback_rate": 0.0
+        },
+        "ita_loo": {
+          "Dark": {
+            "n": 99,
+            "mean": 6.19
+          },
+          "Brown": {
+            "n": 366,
+            "mean": 4.389
+          },
+          "Tan": {
+            "n": 702,
+            "mean": 3.216
+          },
+          "Inter": {
+            "n": 568,
+            "mean": 2.765
+          },
+          "Light": {
+            "n": 346,
+            "mean": 2.518
+          },
+          "VLight": {
+            "n": 21,
+            "mean": 2.429
+          }
+        },
+        "oracle": {
+          "mean": 3.3004,
+          "ci95": [
+            3.2583,
+            3.3458
+          ],
+          "median": 3.0525,
+          "p90": 5.7088,
+          "fallback_rate": 0.0
+        },
+        "gain_loo": {
+          "gain_vs_S1": 0.4547,
+          "ci95": [
+            0.3988,
+            0.5085
+          ],
+          "verdict": "KILL"
+        }
+      }
+    },
+    "0.12": {
+      "params": {
+        "rho0": 0.18,
+        "beta_max": 0.12,
+        "n_b": 5
+      },
+      "aware": {
+        "elapsed_sec": 16.99,
+        "loo": {
+          "mean": 2.0992,
+          "ci95": [
+            2.0707,
+            2.127
+          ],
+          "median": 1.8863,
+          "p90": 3.6804,
+          "fallback_rate": 0.0
+        },
+        "ita_loo": {
+          "Dark": {
+            "n": 99,
+            "mean": 1.818
+          },
+          "Brown": {
+            "n": 366,
+            "mean": 2.325
+          },
+          "Tan": {
+            "n": 702,
+            "mean": 2.071
+          },
+          "Inter": {
+            "n": 568,
+            "mean": 1.972
+          },
+          "Light": {
+            "n": 346,
+            "mean": 2.178
+          },
+          "VLight": {
+            "n": 21,
+            "mean": 2.568
+          }
+        },
+        "oracle": {
+          "mean": 2.0598,
+          "ci95": [
+            2.0332,
+            2.0855
+          ],
+          "median": 1.8532,
+          "p90": 3.6512,
+          "fallback_rate": 0.0
+        },
+        "gain_loo": {
+          "gain_vs_S1": 1.6712,
+          "ci95": [
+            1.6017,
+            1.7375
+          ],
+          "verdict": "GO"
+        }
+      },
+      "naive": {
+        "elapsed_sec": 4.17,
+        "loo": {
+          "mean": 4.5364,
+          "ci95": [
+            4.4756,
+            4.6015
+          ],
+          "median": 4.1942,
+          "p90": 7.9576,
+          "fallback_rate": 0.0
+        },
+        "ita_loo": {
+          "Dark": {
+            "n": 99,
+            "mean": 8.506
+          },
+          "Brown": {
+            "n": 366,
+            "mean": 6.111
+          },
+          "Tan": {
+            "n": 702,
+            "mean": 4.444
+          },
+          "Inter": {
+            "n": 568,
+            "mean": 3.753
+          },
+          "Light": {
+            "n": 346,
+            "mean": 3.299
+          },
+          "VLight": {
+            "n": 21,
+            "mean": 3.046
+          }
+        },
+        "oracle": {
+          "mean": 4.5261,
+          "ci95": [
+            4.4653,
+            4.5916
+          ],
+          "median": 4.1919,
+          "p90": 7.9576,
+          "fallback_rate": 0.0
+        },
+        "gain_loo": {
+          "gain_vs_S1": -0.7661,
+          "ci95": [
+            -0.8248,
+            -0.7084
+          ],
+          "verdict": "KILL"
+        }
+      }
+    },
+    "0.15": {
+      "params": {
+        "rho0": 0.18,
+        "beta_max": 0.15,
+        "n_b": 5
+      },
+      "aware": {
+        "elapsed_sec": 18.48,
+        "loo": {
+          "mean": 2.2798,
+          "ci95": [
+            2.2469,
+            2.3123
+          ],
+          "median": 2.0228,
+          "p90": 4.0471,
+          "fallback_rate": 0.0
+        },
+        "ita_loo": {
+          "Dark": {
+            "n": 99,
+            "mean": 2.138
+          },
+          "Brown": {
+            "n": 366,
+            "mean": 2.53
+          },
+          "Tan": {
+            "n": 702,
+            "mean": 2.222
+          },
+          "Inter": {
+            "n": 568,
+            "mean": 2.087
+          },
+          "Light": {
+            "n": 346,
+            "mean": 2.439
+          },
+          "VLight": {
+            "n": 21,
+            "mean": 3.119
+          }
+        },
+        "oracle": {
+          "mean": 2.244,
+          "ci95": [
+            2.2121,
+            2.2744
+          ],
+          "median": 1.9966,
+          "p90": 4.0198,
+          "fallback_rate": 0.0
+        },
+        "gain_loo": {
+          "gain_vs_S1": 1.4906,
+          "ci95": [
+            1.4206,
+            1.5574
+          ],
+          "verdict": "GO"
+        }
+      },
+      "naive": {
+        "elapsed_sec": 3.92,
+        "loo": {
+          "mean": 5.4088,
+          "ci95": [
+            5.3371,
+            5.487
+          ],
+          "median": 5.0073,
+          "p90": 9.5484,
+          "fallback_rate": 0.0
+        },
+        "ita_loo": {
+          "Dark": {
+            "n": 99,
+            "mean": 10.147
+          },
+          "Brown": {
+            "n": 366,
+            "mean": 7.31
+          },
+          "Tan": {
+            "n": 702,
+            "mean": 5.327
+          },
+          "Inter": {
+            "n": 568,
+            "mean": 4.462
+          },
+          "Light": {
+            "n": 346,
+            "mean": 3.883
+          },
+          "VLight": {
+            "n": 21,
+            "mean": 3.425
+          }
+        },
+        "oracle": {
+          "mean": 5.4011,
+          "ci95": [
+            5.3301,
+            5.4797
+          ],
+          "median": 5.0066,
+          "p90": 9.5484,
+          "fallback_rate": 0.0
+        },
+        "gain_loo": {
+          "gain_vs_S1": -1.6384,
+          "ci95": [
+            -1.7042,
+            -1.5743
+          ],
+          "verdict": "KILL"
+        }
+      }
+    }
+  }
+}

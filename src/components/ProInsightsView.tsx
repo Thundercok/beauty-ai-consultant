@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { ChevronDown, Download, RotateCcw, SlidersHorizontal } from "lucide-react";
+import { Camera, ChevronDown, Download, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { AutoFaceShapeCard } from "./AutoFaceShapeCard";
 import { BeautyReportExportModal } from "./BeautyReportExportModal";
 import { FacialAsymmetryHeatmap } from "./FacialAsymmetryHeatmap";
@@ -54,6 +54,7 @@ interface ProInsightsViewProps {
   activeDemoId: string | null;
   onSelectDemo: (preset: DemoPortraitPreset) => void;
   onOpenPhotoPicker: () => void;
+  onRetakePhoto?: () => void;
   onNotify?: (message: string) => void;
   isDemoPortrait?: boolean;
 }
@@ -87,6 +88,7 @@ export const ProInsightsView: React.FC<ProInsightsViewProps> = ({
   activeDemoId,
   onSelectDemo,
   onOpenPhotoPicker,
+  onRetakePhoto,
   onNotify,
   isDemoPortrait = false,
 }) => {
@@ -543,6 +545,39 @@ export const ProInsightsView: React.FC<ProInsightsViewProps> = ({
                 </div>
               </div>
 
+              {/* Brightness Uncertainty Range & Optional White-Paper Retake Tip */}
+              {report.whiteBalance.brightness?.showWhitePaperRetakeTip &&
+                report.season.skinDepthRange && (
+                  <div
+                    data-testid="pro-brightness-uncertainty-note"
+                    className="px-4 sm:px-5 py-3 bg-[#FFFBEB] text-xs text-[#3F3E3B] space-y-1.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[#92400E]">
+                        Khoảng độ sáng da ước lượng
+                      </span>
+                      <span className="font-semibold text-[#0A0A0A]">
+                        {report.season.skinDepthRange.labelVi}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="text-[11px] leading-relaxed text-[#52524E]">
+                        {report.season.retakeTipVi ??
+                          "Ánh sáng chưa rõ — thử chụp lại khi cầm tờ giấy trắng cạnh mặt để đo độ sáng da chuẩn hơn."}
+                      </p>
+                      <button
+                        type="button"
+                        data-testid="pro-retake-btn"
+                        onClick={() => (onRetakePhoto ?? onOpenPhotoPicker)()}
+                        className="shrink-0 min-h-[30px] px-2.5 py-1 border border-[#0A0A0A] bg-white hover:bg-[#0A0A0A] text-[#0A0A0A] hover:text-white text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+                      >
+                        <Camera className="w-3 h-3" />
+                        <span>Chụp lại</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+
               {/* Season Probabilities */}
               <div className="p-4 sm:p-5 space-y-3 flex-1">
                 <div className="flex items-center justify-between gap-2">
@@ -656,7 +691,8 @@ export const ProInsightsView: React.FC<ProInsightsViewProps> = ({
                           }
                           className="w-full min-h-[38px] text-xs bg-white border border-[#D4D4D4] rounded-[4px] px-2.5 py-1.5 text-[#0A0A0A]"
                         >
-                          <option value="planckian_grey_edge">Tự động chuẩn ánh sáng (Mặc định)</option>
+                          <option value="adaptive">Thích ứng · Mắt &amp; nền (Mặc định)</option>
+                          <option value="planckian_grey_edge">Planckian Grey-Edge</option>
                           <option value="planckian_sog">Cân bằng dịu (Shades-of-Gray)</option>
                           <option value="none">Giữ nguyên ánh sáng ảnh gốc</option>
                         </select>
