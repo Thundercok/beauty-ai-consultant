@@ -118,11 +118,34 @@ const MOCK_CATALOG: CatalogProduct[] = [
   },
 ];
 
+/** A realistic brightness block, as every real report has. */
+function makeBrightness(overrides: Record<string, unknown> = {}) {
+  return {
+    exposureGain: 1.05,
+    logExposureGain: Math.log(1.05),
+    scleraLuma: 0.8,
+    scleraPixelCount: 220,
+    scleraWeight: 1.6,
+    backgroundLuma: 0.6,
+    backgroundCellCount: 24,
+    backgroundWeight: 1.0,
+    whitePaper: { detected: false, side: null, luma: null, confidence: 0, clipped: false },
+    brightnessUncertaintyL: 2.1,
+    exposureGainClamped: false,
+    exposureGainClampSide: null,
+    unrecoveredLogGain: 0,
+    uncertaintyLevel: "low",
+    showWhitePaperRetakeTip: false,
+    retakeTipVi: null,
+    ...overrides,
+  };
+}
+
 function makeCoolSummerReport(): ConsultationReport {
   return {
     skinMetrics: {
       L_star: 66.5,
-      a_star: 10.2,
+      a_star: 13, // central in Soft/Cool Summer, so a* +-3 does not cross a season border
       b_star: 12.1,
       ITA_deg: 53.2,
       ITA_category: "Light",
@@ -180,6 +203,7 @@ function makeCoolSummerReport(): ConsultationReport {
       estimatedCctK: 5800,
       offLocusDeg: 1.2,
       illuminantLinear: [1, 1, 1],
+      brightness: makeBrightness(),
     },
     faceShape: {
       primary: "Oval",
@@ -309,72 +333,102 @@ test("evaluatePrePurchaseShade works in photo-swatch mode both before and after 
   assert.equal(withPortrait.closestCatalogMatches[0].product.id, 1);
 });
 
-function makeDimReport(): ConsultationReport {
+function makeDimReport(overrides: Record<string, unknown> = {}): ConsultationReport {
   const base = makeCoolSummerReport();
   return {
     ...base,
     whiteBalance: {
       ...base.whiteBalance,
-      brightness: {
+      brightness: makeBrightness({
         exposureGain: 4.6,
         logExposureGain: Math.log(4.6),
-        scleraLuma: null,
-        scleraPixelCount: 0,
-        scleraWeight: 0,
-        backgroundLuma: null,
-        backgroundCellCount: 0,
-        backgroundWeight: 0,
-        brightnessUncertaintyL: 2.1,
         exposureGainClamped: true,
         exposureGainClampSide: "dark",
         unrecoveredLogGain: 0.2,
-        uncertaintyLevel: "low",
-        showWhitePaperRetakeTip: false,
-        retakeTipVi: null,
-      },
+        ...overrides,
+      }),
     },
   } as ConsultationReport;
 }
 
-test("shade checker withholds tier, score and safer alternatives when the photo is not certain", () => {
-  const verdict = evaluatePrePurchaseShade({
+test("a photo that is not certain gives a held verdict or Chưa rõ, never a score without a held verdict", () => {
+  const dim = makeDimReport();
+  const items = [MOCK_CATALOG[0], MOCK_CATALOG[6]];
+  let sawUnclear = false;
+  for (const product of items) {
+    const verdict = evaluatePrePurchaseShade({ mode: "catalog", product, report: dim, catalog: MOCK_CATALOG });
+    assert.equal(verdict.withheld ?? null, null, "not certain no longer hides everything");
+    if (verdict.unclear) {
+      sawUnclear = true;
+      assert.equal(verdict.verdictTier, null);
+      assert.equal(verdict.score, null);
+      assert.equal(verdict.verdictBadgeVi, "Chưa rõ");
+      assert.ok(verdict.unclear.reasonVi.length > 0 && verdict.unclear.reasonVi.length < 120);
+      assert.equal(verdict.checkedMatchedProduct?.deltaE ?? null, null);
+    } else {
+      assert.ok(verdict.verdictTier !== null && verdict.score !== null);
+    }
+    assert.ok(verdict.undertoneSummaryVi.length > 0, "shade description still shown");
+    assert.ok(verdict.closestCatalogMatches.length > 0, "closest catalog colours still shown");
+  }
+  assert.ok(sawUnclear, "a clamped-exposure photo is shifted by 28 L*, so at least one shade is unclear");
+});
+
+test("a held verdict from a not-certain photo lists only alternatives whose verdict holds", () => {
+  const dim = makeDimReport();
+  const v = evaluatePrePurchaseShade({
     mode: "catalog",
     product: MOCK_CATALOG[6],
-    report: makeDimReport(),
+    report: dim,
     catalog: MOCK_CATALOG,
   });
-  assert.equal(verdict.verdictTier, null);
-  assert.equal(verdict.score, null);
-  assert.equal(verdict.saferAlternatives.length, 0);
-  assert.equal(verdict.checkedMatchedProduct?.deltaE ?? null, null);
-  assert.equal(verdict.checkedMatchedProduct?.isPersonalized, false);
-  assert.ok(verdict.withheld, "must explain why nothing was decided");
-  assert.equal(verdict.withheld!.blockingReason, "dim_light");
-  assert.ok(verdict.withheld!.reasonVi.length > 0 && verdict.withheld!.nextStepVi.length > 0);
-  assert.ok(verdict.undertoneSummaryVi.length > 0, "shade description still shown");
-  assert.ok(verdict.closestCatalogMatches.length > 0, "closest catalog colours still shown");
-  for (const b of ["Nên mua", "Cân nhắc", "Nên né"]) {
-    assert.ok(!verdict.verdictBadgeVi.includes(b) && !verdict.headlineVi.includes(b));
+  for (const alt of v.saferAlternatives) {
+    const own = evaluatePrePurchaseShade({
+      mode: "catalog",
+      product: MOCK_CATALOG.find((c) => c.id === alt.product.id)!,
+      report: dim,
+      catalog: MOCK_CATALOG,
+    });
+    assert.equal(own.unclear ?? null, null, `alternative ${alt.product.id} must hold`);
+    assert.notEqual(own.verdictTier, null);
   }
 });
 
-test("shade checker withholds the verdict when analysis validity is not ok, and decides when it is ok", () => {
+test("shade checker gives no verdict for reject or when no real skin was measured, and does not hide on warn", () => {
   const report = makeCoolSummerReport();
   const args = { mode: "catalog" as const, product: MOCK_CATALOG[0], report, catalog: MOCK_CATALOG };
-  for (const status of ["warn", "reject"] as const) {
+
+  const rejected = evaluatePrePurchaseShade({
+    ...args,
+    analysisValidity: { status: "reject", reason: "few_skin_pixels", message: "Vùng da quá nhỏ" },
+  });
+  assert.equal(rejected.verdictTier, null);
+  assert.equal(rejected.score, null);
+  assert.equal(rejected.saferAlternatives.length, 0);
+  assert.equal(rejected.withheld!.blockingReason, "validity");
+  assert.ok(rejected.withheld!.reasonVi.includes("Vùng da quá nhỏ"));
+
+  const noSkin = evaluatePrePurchaseShade({
+    ...args,
+    report: {
+      ...report,
+      skinEvidence: { ...(report.skinEvidence ?? {}), usedRegionFallback: true },
+    } as ConsultationReport,
+  });
+  assert.equal(noSkin.verdictTier, null);
+  assert.equal(noSkin.score, null);
+  assert.equal(noSkin.withheld!.blockingReason, "no_skin");
+
+  for (const status of ["warn", "ok"] as const) {
     const v = evaluatePrePurchaseShade({
       ...args,
-      analysisValidity: { status, reason: "few_skin_pixels", message: "Vùng da quá nhỏ" },
+      analysisValidity:
+        status === "warn"
+          ? { status, reason: "few_skin_pixels", message: "Vùng da hơi nhỏ" }
+          : { status, reason: null, message: null },
     });
-    assert.equal(v.verdictTier, null);
-    assert.equal(v.score, null);
-    assert.equal(v.saferAlternatives.length, 0);
-    assert.ok(v.withheld!.reasonVi.includes("Vùng da quá nhỏ"));
+    assert.equal(v.verdictTier, "buy", `${status} must not hide the verdict`);
+    assert.equal(v.withheld ?? null, null);
+    assert.equal(v.unclear ?? null, null);
   }
-  const ok = evaluatePrePurchaseShade({
-    ...args,
-    analysisValidity: { status: "ok", reason: null, message: null },
-  });
-  assert.equal(ok.verdictTier, "buy");
-  assert.equal(ok.withheld ?? null, null);
 });

@@ -83,8 +83,8 @@ test("unusable photos are never mixed into the colour", () => {
 });
 
 test("usable photos merge in CIELAB weighted by 1 / uncertainty squared (skin and lips)", () => {
-  const a = makeSyntheticReport({ skinLab: [60, 10, 12], lipLab: [50, 20, 8], brightnessUncertaintyL: 2 });
-  const b = makeSyntheticReport({ skinLab: [64, 12, 14], lipLab: [54, 22, 10], brightnessUncertaintyL: 4, ...OTHER_LIGHT });
+  const a = makeSyntheticReport({ skinLab: [60, 10, 12], lipLab: [50, 20, 8], brightnessUncertaintyL: 1.5 });
+  const b = makeSyntheticReport({ skinLab: [64, 12, 14], lipLab: [54, 22, 10], brightnessUncertaintyL: 3, ...OTHER_LIGHT });
   const pool = mergePhotoPool([a, b], OPTS);
   // weights 1/4 : 1/16 = 0.8 : 0.2
   const m = pool.merged!;
@@ -116,8 +116,8 @@ test("an outlier is only left out while at least 2 photos remain", () => {
 });
 
 test("state is good when 2 usable photos are each within 4 dE00 of the merged colour", () => {
-  const a = makeSyntheticReport({ skinLab: [64, 11, 14], sideShadowAsymmetry: 0.3, brightnessUncertaintyL: 5 });
-  const b = makeSyntheticReport({ skinLab: [65.5, 11.5, 14.8], brightnessUncertaintyL: 5, ...OTHER_LIGHT });
+  const a = makeSyntheticReport({ skinLab: [64, 11, 14], sideShadowAsymmetry: 0.3, brightnessUncertaintyL: 3 });
+  const b = makeSyntheticReport({ skinLab: [65.5, 11.5, 14.8], brightnessUncertaintyL: 3, ...OTHER_LIGHT });
   assert.equal(computeAnalysisConfidence(a).isCertain, false, "neither is certain alone");
   const pool = mergePhotoPool([a, b], OPTS);
   assert.equal(pool.state, "good");
@@ -132,14 +132,14 @@ test("a single photo certain by itself is good; a disagreeing usable photo makes
   const dark = clamped(makeSyntheticReport({ skinLab: [50, 16, 20], exposureGain: 4.6 }));
   assert.equal(mergePhotoPool([good, dark], OPTS).state, "good", "unusable photo cannot disagree");
 
-  const other = makeSyntheticReport({ skinLab: [56, 14, 19], brightnessUncertaintyL: 5, sideShadowAsymmetry: 0.3 });
+  const other = makeSyntheticReport({ skinLab: [56, 14, 19], brightnessUncertaintyL: 3, sideShadowAsymmetry: 0.3 });
   const pool = mergePhotoPool([good, other], OPTS);
   assert.equal(pool.state, "need_more");
   assert.equal(computeAnalysisConfidence(pool.merged!).isCertain, false);
 });
 
 test("a single photo that is usable but not certain is need_more", () => {
-  const shaded = makeSyntheticReport({ sideShadowAsymmetry: 0.32, brightnessUncertaintyL: 5 });
+  const shaded = makeSyntheticReport({ sideShadowAsymmetry: 0.32, brightnessUncertaintyL: 3 });
   assert.equal(computeAnalysisConfidence(shaded).isCertain, false);
   assert.equal(mergePhotoPool([shaded], OPTS).state, "need_more");
 });
@@ -157,7 +157,7 @@ test("the certainty gate follows the pool state", () => {
   const good = makeSyntheticReport({ skinLab: [65, 11, 14] });
   const g = mergePhotoPool([good], OPTS);
   assert.equal(computeAnalysisConfidence(g.merged!).isCertain, g.state === "good");
-  const n = mergePhotoPool([makeSyntheticReport({ sideShadowAsymmetry: 0.32, brightnessUncertaintyL: 5 })], OPTS);
+  const n = mergePhotoPool([makeSyntheticReport({ sideShadowAsymmetry: 0.32, brightnessUncertaintyL: 3 })], OPTS);
   assert.equal(computeAnalysisConfidence(n.merged!).isCertain, false);
   assert.ok(computeAnalysisConfidence(n.merged!).score < 75);
 });
@@ -172,7 +172,7 @@ test("need_more gives a tip, good gives none, and the tip changes as photos stay
   assert.ok(t1!.includes("cửa sổ"));
   assert.equal(mergePhotoPool([makeSyntheticReport({})], OPTS).nextTipVi, null);
 
-  const shadow = makeSyntheticReport({ sideShadowAsymmetry: 0.32, brightnessUncertaintyL: 5 });
+  const shadow = makeSyntheticReport({ sideShadowAsymmetry: 0.32, brightnessUncertaintyL: 3 });
   assert.ok(mergePhotoPool([shadow], OPTS).nextTipVi!.includes("xoay"));
 });
 
@@ -203,7 +203,7 @@ test("an empty pool has no merged report", () => {
 // ---- Same light counts as one vote ----
 
 const shaded = (extra: Parameters<typeof makeSyntheticReport>[0] = {}) =>
-  makeSyntheticReport({ skinLab: [64, 11, 14], sideShadowAsymmetry: 0.3, brightnessUncertaintyL: 5, ...extra });
+  makeSyntheticReport({ skinLab: [64, 11, 14], sideShadowAsymmetry: 0.3, brightnessUncertaintyL: 3, ...extra });
 
 test("the test lights really are different from each other (shared diversity measure)", () => {
   for (let i = 0; i < LIGHTS.length; i += 1) {
@@ -258,7 +258,7 @@ test("a repeated photo does not stop a later, different light from confirming", 
 });
 
 test("the photo with the lowest uncertainty represents a same-light group", () => {
-  const rough = shaded({ brightnessUncertaintyL: 5.5, skinLab: [63, 10.5, 13.5] });
+  const rough = shaded({ brightnessUncertaintyL: 3.5, skinLab: [63, 10.5, 13.5] });
   const fine = shaded({ brightnessUncertaintyL: 3, skinLab: [64, 11, 14] });
   const pool = mergePhotoPool([rough, fine], OPTS);
   assert.equal(pool.photos[0].used, false);
@@ -268,14 +268,14 @@ test("the photo with the lowest uncertainty represents a same-light group", () =
 
 test("a same-light photo that disagrees in colour still blocks 'good'", () => {
   const good = makeSyntheticReport({ skinLab: [65, 11, 14] });
-  const sameLightOff = makeSyntheticReport({ skinLab: [56, 14, 19], brightnessUncertaintyL: 5 });
+  const sameLightOff = makeSyntheticReport({ skinLab: [56, 14, 19], brightnessUncertaintyL: 3 });
   assert.equal(mergePhotoPool([good, sameLightOff], OPTS).state, "need_more");
 });
 
 // ---- Base photo index ----
 
 test("baseIndex tells which photo the merged picture comes from", () => {
-  const rough = makeSyntheticReport({ skinLab: [64, 11, 14], sideShadowAsymmetry: 0.3, brightnessUncertaintyL: 5.5 });
+  const rough = makeSyntheticReport({ skinLab: [64, 11, 14], sideShadowAsymmetry: 0.3, brightnessUncertaintyL: 3.5 });
   const clean = makeSyntheticReport({ skinLab: [64.5, 11.2, 14.2], brightnessUncertaintyL: 2.4, ...OTHER_LIGHT, sideShadowAsymmetry: 0.03 });
   const pool = mergePhotoPool([rough, clean], OPTS);
   assert.equal(pool.baseIndex, 1);

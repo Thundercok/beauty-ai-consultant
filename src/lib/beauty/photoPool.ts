@@ -1,4 +1,8 @@
-import { computeAnalysisConfidence, hasSevereMixedCast } from "./analysisConfidence";
+import {
+  computeAnalysisConfidence,
+  hasSevereMixedCast,
+  MODERATE_UNCERTAINTY_L,
+} from "./analysisConfidence";
 import { classifySeason, resolveGlowupProfile } from "./faceAnalysis";
 import { WHITE_PAPER_RETAKE_TIP_VI } from "./lightingEngine";
 import {
@@ -18,8 +22,8 @@ import type {
 
 /** After this many photos without "good" the app says it cannot judge. No limit is forced. */
 export const POOL_GIVE_UP_AFTER = 6;
-/** A photo with brightness uncertainty at or above this L* value is not used. */
-export const POOL_MAX_UNCERTAINTY_L = 6;
+/** A photo with brightness uncertainty at or above this L* value is not used (shared limit). */
+export const POOL_MAX_UNCERTAINTY_L = MODERATE_UNCERTAINTY_L;
 /** With 3 or more photos, photos farther than this from the median colour are left out. */
 export const POOL_OUTLIER_DE00 = 6;
 /** Two photos whose light differs by less than this (0-1 diversity) count as one vote. */
@@ -282,7 +286,7 @@ export function mergePhotoPool(
             ? {
                 ...baseBrightness,
                 brightnessUncertaintyL: sigma,
-                uncertaintyLevel: sigma >= 6 ? "high" : sigma >= 3.6 ? "moderate" : "low",
+                uncertaintyLevel: sigma >= 6 ? "high" : sigma >= MODERATE_UNCERTAINTY_L ? "moderate" : "low",
                 skinDepthRange: season.skinDepthRange,
               }
             : undefined,

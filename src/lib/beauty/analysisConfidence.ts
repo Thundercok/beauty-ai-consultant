@@ -2,6 +2,13 @@ import type { ConsultationReport } from "./types";
 
 export const CONFIDENCE_CERTAINTY_THRESHOLD = 75;
 
+/**
+ * Brightness uncertainty (L*) at or above this is "moderate" in the app. A photo at or above it
+ * is not certain alone and not used in the photo pool (simulated photos: 9 of 9 used photos at
+ * 3.6 or more were off by more than 10 dE00, none of 58 below it by more than 7).
+ */
+export const MODERATE_UNCERTAINTY_L = 3.6;
+
 export type ConfidenceBlockingReason =
   | "none"
   | "no_skin"
@@ -293,10 +300,16 @@ export function computeAnalysisConfidence(
   }
 
   // Brightness not recovered (gain wanted lay beyond the allowed range): never certain.
+  // A single photo whose brightness is too uncertain is not certain either, unless a white
+  // paper was found and not clipped.
+  const tooUncertainSingle =
+    !report.fusion && !hasWhitePaper && uncertaintyL >= MODERATE_UNCERTAINTY_L;
   const brightnessNotRecovered =
     !report.fusion && wb.brightness?.exposureGainClamped === true;
   if (brightnessNotRecovered && !noSkinEvidence) {
     score = Math.min(score, CONFIDENCE_CERTAINTY_THRESHOLD - 13);
+  } else if (tooUncertainSingle && !noSkinEvidence) {
+    score = Math.min(score, CONFIDENCE_CERTAINTY_THRESHOLD - 1);
   }
 
   // A fused result is certain only if at least one input photo was certain by itself.
@@ -321,6 +334,7 @@ export function computeAnalysisConfidence(
     ? !noSkinEvidence && report.pool.state === "good"
     : !noSkinEvidence &&
       !brightnessNotRecovered &&
+      !tooUncertainSingle &&
       !fusionNoCertainInput &&
       score >= CONFIDENCE_CERTAINTY_THRESHOLD &&
       report.fusion?.status !== "conflict_fallback";
@@ -335,7 +349,7 @@ export function computeAnalysisConfidence(
       blockingReason = wb.brightness?.exposureGainClampSide === "bright" ? "low_confidence" : "dim_light";
     } else if (!report.fusion && isStrongShadowSingle) {
       blockingReason = "side_shadow";
-    } else if (!report.fusion && isSevereDimSingle) {
+    } else if (!report.fusion && (isSevereDimSingle || tooUncertainSingle)) {
       blockingReason = "dim_light";
     } else if (!report.fusion && isSevereMixedCastSingle) {
       blockingReason = "mixed_cast";

@@ -1,9 +1,10 @@
 import { hexToLab, hexToRgb, rgbToHex, rgbToLab } from "./bradfordCat";
-import { computeAnalysisConfidence, type ConfidenceBlockingReason } from "./analysisConfidence";
+import type { ConfidenceBlockingReason } from "./analysisConfidence";
 import type { AnalysisValidity } from "./analysisValidity";
 import { evaluateHonestMakeupAudit, honestDeltaEToScore } from "./honestMakeupAudit";
 import { DEFAULT_KS, TEXTURE_KS_MAP, kubelkaMunkLipBlend } from "./kubelkaMunk";
 import { ciede2000 } from "./productMatcher";
+import { hardBlockReason, judgeShadeStabilityCached } from "./shadeStability";
 import { estimateProductPriceVn } from "./vnBeautyGuide";
 import type {
   CatalogProduct,
@@ -38,26 +39,11 @@ export interface WithheldVerdictInfo {
   nextStepVi: string;
 }
 
-const WITHHELD_REASON_VI: Record<ConfidenceBlockingReason, string> = {
-  none: "Ảnh chưa đạt ngưỡng chắc chắn.",
-  no_skin: "Không đo được vùng da trên ảnh.",
-  dim_light: "Ảnh quá tối nên độ sáng thật của da chưa khóa được.",
-  side_shadow: "Khuôn mặt đổ bóng một bên quá mạnh.",
-  mixed_cast: "Ánh sáng ám màu hỗn hợp nên sắc da bị lệch.",
-  fusion_conflict: "Hai ảnh lệch sắc da quá lớn để kết luận.",
-  low_confidence: "Độ chắc chắn của ảnh chưa đủ ngưỡng.",
-};
-
-const WITHHELD_NEXT_STEP_VI: Partial<Record<ConfidenceBlockingReason, string>> = {
-  dim_light: "Hãy chụp lại gần cửa sổ hoặc ngoài trời, mặt rõ và đủ sáng.",
-  side_shadow: "Hãy xoay thẳng mặt về phía nguồn sáng rồi chụp lại.",
-  mixed_cast: "Hãy chụp lại dưới một nguồn sáng duy nhất, tốt nhất là ánh sáng ban ngày.",
-  fusion_conflict: "Hãy chụp lại một ảnh ngoài trời, không bật filter.",
-};
-
 export interface PrePurchaseShadeVerdict {
-  /** Present when the verdict was held back because the photo is not good enough to decide. */
+  /** Present when no verdict is given at all (no skin measured, or the photo was rejected). */
   withheld?: WithheldVerdictInfo | null;
+  /** Present when the tier changes under small colour errors: show "Chưa rõ", no score. */
+  unclear?: { reasonVi: string } | null;
   mode: "catalog" | "swatch";
   hasPortrait: boolean;
   category: CheckerProductCategory;
@@ -611,6 +597,26 @@ function scoreCandidateForPortrait(
   };
 }
 
+type CandidateInput = Parameters<typeof scoreCandidateForPortrait>[0];
+
+/** Scored candidate plus the stability rule; unclearReasonVi is set when the tier does not hold. */
+function scoreCandidateStable(
+  candidate: CandidateInput,
+  report: ConsultationReport
+): ReturnType<typeof scoreCandidateForPortrait> & { unclearReasonVi: string | null } {
+  const base = scoreCandidateForPortrait(candidate, report);
+  const key = [
+    candidate.productType,
+    candidate.hex,
+    candidate.textureType,
+    candidate.undertone,
+  ].join("|");
+  const stability = judgeShadeStabilityCached(report, key, (r) =>
+    r === report ? base.verdictTier : scoreCandidateForPortrait(candidate, r).verdictTier
+  );
+  return { ...base, unclearReasonVi: stability.holds ? null : stability.reasonVi };
+}
+
 /**
  * Evaluate a lipstick, blush, or eyeshadow shade before purchasing on Shopee/TikTok/Hasaki.
  * Returns a plain-Vietnamese Buy / Consider / Skip verdict plus top 3 safer catalog alternatives.
@@ -689,20 +695,14 @@ export function evaluatePrePurchaseShade(params: {
     };
   }
 
-  // Certainty gate: never give a tier, a score or "safer" picks from a photo we are not sure about.
-  const confidence = computeAnalysisConfidence(report);
-  const validity = params.analysisValidity ?? null;
-  const validityBlocks = validity !== null && validity.status !== "ok";
-  if (!confidence.isCertain || validityBlocks) {
-    const blockingReason: WithheldVerdictInfo["blockingReason"] = validityBlocks
-      ? "validity"
-      : confidence.blockingReason;
-    const reasonVi = validityBlocks
-      ? validity.message ?? "Ảnh chưa đạt yêu cầu để phân tích."
-      : WITHHELD_REASON_VI[confidence.blockingReason];
-    const nextStepVi =
-      (!validityBlocks ? WITHHELD_NEXT_STEP_VI[confidence.blockingReason] : undefined) ??
-      "Hãy chụp hoặc chọn một ảnh mặt chính diện, rõ nét và đủ sáng.";
+  // Hard gate: no verdict when no real skin was measured or the photo is rejected
+  // (no face, several faces). Anything less certain is judged by shade stability instead.
+  const block = hardBlockReason(report, params.analysisValidity);
+  if (block) {
+    const blockingReason: WithheldVerdictInfo["blockingReason"] =
+      block.kind === "no_skin" ? "no_skin" : "validity";
+    const reasonVi = block.reasonVi;
+    const nextStepVi = "Hãy chụp hoặc chọn một ảnh mặt chính diện, rõ nét và đủ sáng.";
     return {
       mode,
       hasPortrait: true,
@@ -729,7 +729,7 @@ export function evaluatePrePurchaseShade(params: {
     };
   }
 
-  const primaryEval = scoreCandidateForPortrait(
+  const primaryEval = scoreCandidateStable(
     {
       id: product?.id ?? -1,
       brand: product?.brand ?? "Màu chấm từ ảnh",
@@ -742,6 +742,7 @@ export function evaluatePrePurchaseShade(params: {
     },
     report
   );
+  const primaryUnclearReason = primaryEval.unclearReasonVi;
 
   // Build top 3 safer alternatives from catalog (same category, high portrait compatibility,
   // biased toward similar vibe & accessible Vietnamese price tiers)
@@ -771,8 +772,28 @@ export function evaluatePrePurchaseShade(params: {
     );
 
     const minNeededScore =
-      primaryEval.verdictTier === "buy" ? 76 : Math.max(72, primaryEval.score + 8);
+      primaryUnclearReason !== null || primaryEval.verdictTier === "buy"
+        ? 76
+        : Math.max(72, primaryEval.score + 8);
     if (candEval.verdictTier !== "buy" && candEval.score < minNeededScore) continue;
+    // Only shades whose verdict holds under small colour errors may be offered.
+    if (
+      scoreCandidateStable(
+        {
+          id: cand.id,
+          brand: cand.brand,
+          name: cand.product_name,
+          shade: cand.shade_name,
+          productType: cand.product_type,
+          hex: cand.hex_color,
+          textureType: cand.texture_type,
+          undertone: cand.undertone,
+        },
+        report
+      ).unclearReasonVi !== null
+    ) {
+      continue;
+    }
 
     const deltaEToChecked = Number(ciede2000(checkedLab, hexToLab(cand.hex_color)).toFixed(2));
     const isVnPopular = VN_TRUSTED_BRANDS.has(normalizeText(cand.brand));
@@ -783,7 +804,9 @@ export function evaluatePrePurchaseShade(params: {
       candEval.score * 1.35 - deltaEToChecked * 0.65 + (isVnPopular ? 7 : 0) + budgetBonus;
 
     const whySaferVi =
-      primaryEval.verdictTier === "buy"
+      primaryUnclearReason !== null
+        ? `Kết luận ổn định trên ảnh của bạn, dễ đánh hằng ngày (${price.priceRangeLabel}).`
+        : primaryEval.verdictTier === "buy"
         ? `Cùng vibe dễ đánh, tệp tông da của bạn (${price.priceRangeLabel}).`
         : deltaEToChecked <= 16
           ? `Giữ gần sắc bạn thích nhưng đã điều chỉnh tông để tôn da hơn (${price.priceRangeLabel}).`
@@ -819,6 +842,33 @@ export function evaluatePrePurchaseShade(params: {
     seenBrands.set(bKey, count + 1);
     saferAlternatives.push(entry.item);
     if (saferAlternatives.length >= 3) break;
+  }
+
+  if (primaryUnclearReason !== null) {
+    return {
+      mode,
+      hasPortrait: true,
+      category,
+      texture,
+      checkedHex,
+      renderedHex: primaryEval.renderedHex,
+      checkedTitle,
+      checkedSubtitle,
+      checkedProduct: product,
+      checkedMatchedProduct: product ? catalogToMatchedProduct(product, null, null) : null,
+      verdictTier: null,
+      verdictBadgeVi: "Chưa rõ",
+      headlineVi: "Màu này chưa rõ hợp hay không với ảnh hiện tại.",
+      reasonVi: primaryUnclearReason,
+      tipVi: "Chụp thêm một ảnh ở ánh sáng khác để chốt chắc hơn.",
+      undertoneSummaryVi: shadeProfile.undertoneSummaryVi,
+      bestForVi: shadeProfile.bestForVi,
+      avoidIfVi: shadeProfile.avoidIfVi,
+      score: null,
+      saferAlternatives,
+      closestCatalogMatches,
+      unclear: { reasonVi: primaryUnclearReason },
+    };
   }
 
   const verdictBadgeVi =

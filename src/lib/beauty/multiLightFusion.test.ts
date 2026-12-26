@@ -194,7 +194,7 @@ test("diagnoseLightingComplement recommends specific complementary lighting for 
   const warmPhoto = makeSyntheticReport({
     cctK: 3100,
     illuminantLinear: [1.32, 0.96, 0.42],
-    brightnessUncertaintyL: 4.5,
+    brightnessUncertaintyL: 3.4,
   });
   const warmAdvice = diagnoseLightingComplement(warmPhoto);
   assert.equal(warmAdvice.shouldPrompt, true);
@@ -245,7 +245,7 @@ test("fusePortraitReports fuses warm indoor + daylight shots, tightens uncertain
     cctK: 2900,
     illuminantLinear: [1.36, 0.95, 0.38],
     exposureGain: 1.45,
-    brightnessUncertaintyL: 5.4,
+    brightnessUncertaintyL: 3.4,
     sideShadowAsymmetry: 0.18,
   });
 
@@ -402,7 +402,7 @@ test("fusePortraitReports balances indoor + outdoor skin while anchoring natural
     cctK: 3000,
     illuminantLinear: [1.34, 0.96, 0.42],
     exposureGain: 1.25,
-    brightnessUncertaintyL: 4.1,
+    brightnessUncertaintyL: 3.4,
     sideShadowAsymmetry: 0.1,
   });
 
