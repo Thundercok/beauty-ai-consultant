@@ -1,6 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyzeCameraFrame, computeCoverCrop, evaluateAmbientLux } from "./cameraAssistant";
+import {
+  WHITE_PAPER_GUIDE_BOX_RIGHT,
+  analyzeCameraFrame,
+  computeCoverCrop,
+  detectLiveWhitePaperInGuide,
+  evaluateAmbientLux,
+} from "./cameraAssistant";
 
 function makeSyntheticFrame(
   width: number,
@@ -129,3 +135,40 @@ test("computeCoverCrop center-crops wide 16:9 webcams to portrait 3:4 without sq
   assert.equal(portraitCrop.sh, 960);
   assert.equal(portraitCrop.sy, 160);
 });
+
+test("detectLiveWhitePaperInGuide detects matte white paper in cheek guide box and rejects colored/clipped frames", () => {
+  const w = 72;
+  const h = 96;
+  const inBox = (x: number, y: number) =>
+    x >= w * WHITE_PAPER_GUIDE_BOX_RIGHT.x &&
+    x <= w * (WHITE_PAPER_GUIDE_BOX_RIGHT.x + WHITE_PAPER_GUIDE_BOX_RIGHT.w) &&
+    y >= h * WHITE_PAPER_GUIDE_BOX_RIGHT.y &&
+    y <= h * (WHITE_PAPER_GUIDE_BOX_RIGHT.y + WHITE_PAPER_GUIDE_BOX_RIGHT.h);
+
+  // 1. Matte white paper under warm indoor lamp against darker room wall
+  const withPaper = makeSyntheticFrame(w, h, (x, y) =>
+    inBox(x, y) ? [222, 206, 178] : [64, 58, 56]
+  );
+  const det = detectLiveWhitePaperInGuide(withPaper, w, h);
+  assert.equal(det.detected, true);
+  assert.equal(det.status, "detected");
+  assert.equal(det.side, "right");
+
+  // 2. Saturated red curtain / colored object in guide box -> rejected
+  const redWall = makeSyntheticFrame(w, h, (x, y) =>
+    inBox(x, y) ? [210, 48, 52] : [60, 58, 60]
+  );
+  const redRes = detectLiveWhitePaperInGuide(redWall, w, h);
+  assert.equal(redRes.detected, false);
+  assert.equal(redRes.status, "searching");
+
+  // 3. Clipped blown-out paper -> flagged as clipped
+  const clippedPaper = makeSyntheticFrame(w, h, (x, y) =>
+    inBox(x, y) ? [255, 255, 255] : [70, 68, 68]
+  );
+  const clipRes = detectLiveWhitePaperInGuide(clippedPaper, w, h);
+  assert.equal(clipRes.detected, false);
+  assert.equal(clipRes.status, "clipped");
+  assert.equal(clipRes.clipped, true);
+});
+

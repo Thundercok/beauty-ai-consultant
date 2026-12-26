@@ -21,6 +21,7 @@ import type {
   BrightnessEstimateDiagnostics,
   IlluminantEstimationDiagnostics,
   WhiteBalanceDiagnostics,
+  WhitePaperCalibrationDiagnostics,
 } from "./types";
 
 /** Canonical MediaPipe 478 eye contour and iris landmark indices. */
@@ -41,6 +42,8 @@ export const RIGHT_IRIS_PERIMETER_INDICES = [474, 475, 476, 477] as const;
 export const REF_SCLERA_LUMA = 0.30;
 /** Reference linear D65 luminance of a well-exposed matte white/light neutral surface (~sRGB 207, L* 83). */
 export const REF_BG_WHITE_LUMA = 0.62;
+/** Reference linear D65 luminance of a matte white A4 paper held beside the face (~sRGB 229, L* 90.8). */
+export const REF_WHITE_PAPER_LUMA = 0.78;
 
 /** Short Vietnamese tip displayed when brightness uncertainty is high. */
 export const WHITE_PAPER_RETAKE_TIP_VI =
@@ -649,6 +652,459 @@ export function sampleBrightBackgroundCue(
   };
 }
 
+export interface WhitePaperCueResult {
+  detected: boolean;
+  side: "left" | "right" | null;
+  paperRgb: [number, number, number] | null;
+  paperLuma: number | null;
+  illuminantLinear: [number, number, number] | null;
+  offLocusDeg: number;
+  signedDuv: number;
+  confidence: number;
+  clipped: boolean;
+  bounds?: { x: number; y: number; w: number; h: number };
+}
+
+/**
+ * Detect a matte white paper card held beside the left or right cheek.
+ * Uses pure physical/geometric cues (planar homogeneity, Planckian/Green-LED neutrality,
+ * localized cheek-side placement, sharp card boundary, and anti-wall perimeter check) so
+ * uniform white/grey studio walls and skin pixels never false-trigger calibration.
+ */
+export function detectWhitePaperReference(
+  rgba: Uint8ClampedArray,
+  width: number,
+  height: number,
+  faceHullMask: Uint8Array,
+  hairMask?: Uint8Array
+): WhitePaperCueResult {
+  const none: WhitePaperCueResult = {
+    detected: false,
+    side: null,
+    paperRgb: null,
+    paperLuma: null,
+    illuminantLinear: null,
+    offLocusDeg: 0,
+    signedDuv: 0,
+    confidence: 0,
+    clipped: false,
+  };
+
+  if (width < 48 || height < 48 || rgba.length < width * height * 4) {
+    return none;
+  }
+
+  // 1. Locate face bounding box from faceHullMask
+  let faceMinX = width;
+  let faceMaxX = -1;
+  let faceMinY = height;
+  let faceMaxY = -1;
+  for (let y = 0; y < height; y++) {
+    const row = y * width;
+    for (let x = 0; x < width; x++) {
+      if (faceHullMask[row + x]) {
+        if (x < faceMinX) faceMinX = x;
+        if (x > faceMaxX) faceMaxX = x;
+        if (y < faceMinY) faceMinY = y;
+        if (y > faceMaxY) faceMaxY = y;
+      }
+    }
+  }
+  const faceW = faceMaxX - faceMinX;
+  const faceH = faceMaxY - faceMinY;
+  if (faceW < 16 || faceH < 16) return none;
+
+  // 2. Partition frame into a 24x24 patch grid (ignoring face hull + small 2px cheek rim & hair)
+  const gridCols = 24;
+  const gridRows = 24;
+
+  interface GridPatch {
+    gx: number;
+    gy: number;
+    valid: boolean;
+    isPaperCandidate: boolean;
+    rgb: [number, number, number];
+    delta: [number, number, number];
+    luma: number;
+    homogeneity: number;
+    offLocusDeg: number;
+    signedDuv: number;
+    clippedRatio: number;
+    touchesFace: boolean;
+  }
+
+  const grid: GridPatch[] = new Array(gridCols * gridRows);
+  const facePad = Math.max(2, Math.round(faceW * 0.025));
+
+  for (let gy = 0; gy < gridRows; gy++) {
+    const y0 = Math.floor((gy * height) / gridRows);
+    const y1 = Math.floor(((gy + 1) * height) / gridRows);
+    for (let gx = 0; gx < gridCols; gx++) {
+      const x0 = Math.floor((gx * width) / gridCols);
+      const x1 = Math.floor(((gx + 1) * width) / gridCols);
+      const cellW = Math.max(1, x1 - x0);
+      const cellH = Math.max(1, y1 - y0);
+      const step = cellW > 20 || cellH > 20 ? 2 : 1;
+
+      const rs: number[] = [];
+      const gs: number[] = [];
+      const bs: number[] = [];
+      const ys: number[] = [];
+      const allRs: number[] = [];
+      const allGs: number[] = [];
+      const allBs: number[] = [];
+      let totalNonFace = 0;
+      let hairPx = 0;
+      let clippedPx = 0;
+      let facePx = 0;
+
+      for (let y = y0; y < y1; y += step) {
+        const row = y * width;
+        for (let x = x0; x < x1; x += step) {
+          const i = row + x;
+          // Reject face pixels + tight rim around face hull so cheek skin never contaminates card
+          const nearFace =
+            faceHullMask[i] ||
+            (x >= facePad && faceHullMask[i - facePad]) ||
+            (x + facePad < width && faceHullMask[i + facePad]);
+          if (nearFace) {
+            facePx++;
+            continue;
+          }
+
+          const o = i * 4;
+          const sr = rgba[o];
+          const sg = rgba[o + 1];
+          const sb = rgba[o + 2];
+          const lr = srgbChannelToLinear(sr);
+          const lg = srgbChannelToLinear(sg);
+          const lb = srgbChannelToLinear(sb);
+          allRs.push(lr);
+          allGs.push(lg);
+          allBs.push(lb);
+
+          if (hairMask && hairMask[i]) {
+            hairPx++;
+            continue;
+          }
+
+          totalNonFace++;
+          if (sr >= 249 || sg >= 249 || sb >= 249) {
+            clippedPx++;
+          }
+          const yLin = linearLuma([lr, lg, lb]);
+          rs.push(lr);
+          gs.push(lg);
+          bs.push(lb);
+          ys.push(yLin);
+        }
+      }
+
+      const idx = gy * gridCols + gx;
+      const cellSamples = Math.max(1, Math.ceil(cellW / step) * Math.ceil(cellH / step));
+      const minValid = Math.max(6, Math.floor(cellSamples * 0.4));
+
+      if (rs.length < minValid) {
+        // Dark hair or dark side-room cells beside the cheek cannot be paper candidates,
+        // but they still provide real edge/background contrast around a held white card.
+        if (allRs.length >= minValid) {
+          const bgRgb: [number, number, number] = [median(allRs), median(allGs), median(allBs)];
+          grid[idx] = {
+            gx,
+            gy,
+            valid: true,
+            isPaperCandidate: false,
+            rgb: bgRgb,
+            delta: illuminantToBradfordLogOffset(bgRgb),
+            luma: linearLuma(bgRgb),
+            homogeneity: 0,
+            offLocusDeg: 90,
+            signedDuv: 0,
+            clippedRatio: 0,
+            touchesFace: facePx > 0,
+          };
+          continue;
+        }
+        grid[idx] = {
+          gx,
+          gy,
+          valid: false,
+          isPaperCandidate: false,
+          rgb: [0, 0, 0],
+          delta: [0, 0, 0],
+          luma: 0,
+          homogeneity: 0,
+          offLocusDeg: 90,
+          signedDuv: 0,
+          clippedRatio: 0,
+          touchesFace: facePx > 0,
+        };
+        continue;
+      }
+
+      const medRgb: [number, number, number] = [median(rs), median(gs), median(bs)];
+      const medLuma = linearLuma(medRgb);
+      const clippedRatio = totalNonFace > 0 ? clippedPx / totalNonFace : 0;
+      const hairRatio = allRs.length > 0 ? hairPx / allRs.length : 0;
+      const sortedY = [...ys].sort((a, b) => a - b);
+      const iqr = percentile(sortedY, 0.75) - percentile(sortedY, 0.25);
+      const relSpread = iqr / Math.max(medLuma, 0.02);
+      const homogeneity = clamp(1 - relSpread / 0.55, 0, 1);
+
+      const proj = projectToPlanckianLocus(medRgb, 2200, 11500, 241);
+      const signedDuv = computeSignedDuv(
+        proj.rawIlluminantLinear,
+        proj.illuminantLinear,
+        proj.cctKelvin
+      );
+      const isGreenLed = signedDuv > 0.001 && proj.cctKelvin >= 3200;
+      const maxOffLocus = isGreenLed ? 13.5 : 7.5;
+      const minSignedDuv = proj.cctKelvin < 3400 ? -0.009 : -0.005;
+
+      // Reject pinkish/reddish skin or hands, hair-heavy cells, and textured/dark surfaces
+      const isPaperCandidate =
+        hairRatio <= 0.25 &&
+        medLuma >= 0.045 &&
+        homogeneity >= 0.78 &&
+        proj.offLocusDeg <= maxOffLocus &&
+        signedDuv >= minSignedDuv;
+
+      grid[idx] = {
+        gx,
+        gy,
+        valid: true,
+        isPaperCandidate,
+        rgb: medRgb,
+        delta: illuminantToBradfordLogOffset(medRgb),
+        luma: medLuma,
+        homogeneity,
+        offLocusDeg: proj.offLocusDeg,
+        signedDuv,
+        clippedRatio,
+        touchesFace: facePx > 0,
+      };
+    }
+  }
+
+  // 3. Connected-component clustering across all flat neutral cells
+  const visited = new Uint8Array(gridCols * gridRows);
+  const faceCenterX = 0.5 * (faceMinX + faceMaxX);
+  const cheekBandTop = faceMinY + 0.06 * faceH;
+  const cheekBandBot = Math.min(height, faceMaxY + 0.34 * faceH);
+  const leftZoneMinX = Math.max(0, faceMinX - 0.98 * faceW);
+  const rightZoneMaxX = Math.min(width, faceMaxX + 0.98 * faceW);
+
+  let bestResult: WhitePaperCueResult = none;
+  let bestScore = 0;
+
+  for (let start = 0; start < grid.length; start++) {
+    const seed = grid[start];
+    if (!seed.isPaperCandidate || visited[start]) continue;
+
+    // BFS connected component of matching flat neutral patches
+    const queue: number[] = [start];
+    const component: GridPatch[] = [];
+    const compSet = new Set<number>();
+    visited[start] = 1;
+    compSet.add(start);
+
+    while (queue.length > 0) {
+      const curIdx = queue.shift()!;
+      const cur = grid[curIdx];
+      component.push(cur);
+
+      const neighbors = [
+        cur.gx > 0 ? curIdx - 1 : -1,
+        cur.gx + 1 < gridCols ? curIdx + 1 : -1,
+        cur.gy > 0 ? curIdx - gridCols : -1,
+        cur.gy + 1 < gridRows ? curIdx + gridCols : -1,
+      ];
+      for (const nIdx of neighbors) {
+        if (nIdx < 0 || visited[nIdx]) continue;
+        const nb = grid[nIdx];
+        if (!nb.isPaperCandidate) continue;
+        const lumaRatio = Math.max(cur.luma, nb.luma) / Math.max(1e-5, Math.min(cur.luma, nb.luma));
+        const coneDiff = logOffsetDiffNorm(cur.delta, nb.delta);
+        if (lumaRatio <= 1.24 && coneDiff <= 0.085) {
+          visited[nIdx] = 1;
+          compSet.add(nIdx);
+          queue.push(nIdx);
+        }
+      }
+    }
+
+    // Must be a localized card (not a tiny speck and not a giant full-frame wall)
+    const totalCells = gridCols * gridRows;
+    const areaFrac = component.length / totalCells;
+    if (component.length < 4 || areaFrac > 0.24) continue;
+
+    // Bounding box and side check
+    let minGx = gridCols;
+    let maxGx = -1;
+    let minGy = gridRows;
+    let maxGy = -1;
+    let leftCheekCells = 0;
+    let rightCheekCells = 0;
+    let leftOfCenterCells = 0;
+    let rightOfCenterCells = 0;
+
+    for (const c of component) {
+      if (c.gx < minGx) minGx = c.gx;
+      if (c.gx > maxGx) maxGx = c.gx;
+      if (c.gy < minGy) minGy = c.gy;
+      if (c.gy > maxGy) maxGy = c.gy;
+
+      const cxPx = ((c.gx + 0.5) / gridCols) * width;
+      const cyPx = ((c.gy + 0.5) / gridRows) * height;
+      if (cxPx < faceCenterX) leftOfCenterCells++;
+      else rightOfCenterCells++;
+
+      if (cyPx >= cheekBandTop && cyPx <= cheekBandBot) {
+        if (cxPx >= leftZoneMinX && cxPx <= faceMinX + 0.04 * faceW) {
+          leftCheekCells++;
+        } else if (cxPx >= faceMaxX - 0.04 * faceW && cxPx <= rightZoneMaxX) {
+          rightCheekCells++;
+        }
+      }
+    }
+
+    // A held white paper card sits on ONE side of the face (not wrapping continuously around the head)
+    if (leftOfCenterCells > 0 && rightOfCenterCells > 0) continue;
+    const cheekOverlap = Math.max(leftCheekCells, rightCheekCells);
+    if (cheekOverlap < 3) continue;
+    const side: "left" | "right" = leftCheekCells >= rightCheekCells ? "left" : "right";
+
+    // Card must be reasonably compact/planar (not a thin irregular wall sliver)
+    const bboxCells = (maxGx - minGx + 1) * (maxGy - minGy + 1);
+    const fillRatio = component.length / Math.max(1, bboxCells);
+    if (fillRatio < 0.5) continue;
+
+    // Aggregate cluster color & flatness
+    const compRgb: [number, number, number] = [
+      median(component.map((c) => c.rgb[0])),
+      median(component.map((c) => c.rgb[1])),
+      median(component.map((c) => c.rgb[2])),
+    ];
+    const compLuma = linearLuma(compRgb);
+    const compDelta = illuminantToBradfordLogOffset(compRgb);
+    const avgHomog = component.reduce((s, c) => s + c.homogeneity, 0) / component.length;
+    if (avgHomog < 0.82) continue;
+
+    // Internal luminance consistency across the card
+    const compLumas = component.map((c) => c.luma).sort((a, b) => a - b);
+    const cardSpread =
+      (percentile(compLumas, 0.85) - percentile(compLumas, 0.15)) / Math.max(compLuma, 0.02);
+    if (cardSpread > 0.24) continue;
+
+    // 4. Anti-wall check: compare against outer background cells outside this component
+    let outerValid = 0;
+    let outerMatching = 0;
+    const outerLumas: number[] = [];
+
+    for (let i = 0; i < grid.length; i++) {
+      if (compSet.has(i)) continue;
+      const cell = grid[i];
+      if (!cell.valid) continue;
+      outerValid++;
+      outerLumas.push(cell.luma);
+      const lRatio = Math.max(compLuma, cell.luma) / Math.max(1e-5, Math.min(compLuma, cell.luma));
+      const cDiff = logOffsetDiffNorm(compDelta, cell.delta);
+      if (lRatio <= 1.2 && cDiff <= 0.085) {
+        outerMatching++;
+      }
+    }
+
+    if (outerValid < 8) continue;
+    const outerMatchRatio = outerMatching / outerValid;
+    // Uniform white/grey wall matches >= 42% of the outer background -> reject!
+    if (outerMatchRatio >= 0.42) continue;
+
+    // White paper must not be darker than the room background median
+    const outerMedLuma = median(outerLumas);
+    if (compLuma < outerMedLuma * 0.96) continue;
+
+    // 5. Boundary edge contrast check: card must exhibit a distinct edge against adjacent background
+    let borderCount = 0;
+    let borderLumaDiffSum = 0;
+    let borderConeDiffSum = 0;
+    const seenBorder = new Set<number>();
+
+    for (const c of component) {
+      const idx = c.gy * gridCols + c.gx;
+      const nbs = [
+        c.gx > 0 ? idx - 1 : -1,
+        c.gx + 1 < gridCols ? idx + 1 : -1,
+        c.gy > 0 ? idx - gridCols : -1,
+        c.gy + 1 < gridRows ? idx + gridCols : -1,
+      ];
+      for (const nIdx of nbs) {
+        if (nIdx < 0 || compSet.has(nIdx) || seenBorder.has(nIdx)) continue;
+        seenBorder.add(nIdx);
+        const nb = grid[nIdx];
+        if (!nb.valid || nb.touchesFace) continue;
+        borderCount++;
+        borderLumaDiffSum += Math.abs(compLuma - nb.luma) / Math.max(compLuma, 0.02);
+        borderConeDiffSum += logOffsetDiffNorm(compDelta, nb.delta);
+      }
+    }
+
+    if (borderCount < 2) continue;
+    const meanBorderLumaContrast = borderLumaDiffSum / borderCount;
+    const meanBorderConeContrast = borderConeDiffSum / borderCount;
+    if (meanBorderLumaContrast < 0.16 && meanBorderConeContrast < 0.08) continue;
+
+    // Compute final confidence score
+    const projCard = projectToPlanckianLocus(compRgb, 2200, 11500, 301);
+    const cardDuv = computeSignedDuv(
+      projCard.rawIlluminantLinear,
+      projCard.illuminantLinear,
+      projCard.cctKelvin
+    );
+    const avgClipped = component.reduce((s, c) => s + c.clippedRatio, 0) / component.length;
+    const isClipped = avgClipped > 0.25 || Math.max(...compRgb) > 0.95;
+
+    const areaFactor = clamp((component.length - 3) / 14, 0.45, 1);
+    const wallSeparationFactor = clamp(1 - outerMatchRatio / 0.45, 0.35, 1);
+    const edgeFactor = clamp(
+      Math.max(meanBorderLumaContrast / 0.32, meanBorderConeContrast / 0.16),
+      0.5,
+      1
+    );
+    const neutralityFactor = clamp(1 - Math.max(0, projCard.offLocusDeg - 3) / 13, 0.45, 1);
+    const confidence = Number(
+      clamp(
+        areaFactor * avgHomog * wallSeparationFactor * edgeFactor * neutralityFactor * (isClipped ? 0.55 : 1),
+        0,
+        0.98
+      ).toFixed(4)
+    );
+
+    const score = confidence * Math.sqrt(cheekOverlap);
+    if (confidence >= 0.45 && score > bestScore) {
+      bestScore = score;
+      bestResult = {
+        detected: true,
+        side,
+        paperRgb: compRgb,
+        paperLuma: compLuma,
+        illuminantLinear: normalizeIlluminantLuma(compRgb),
+        offLocusDeg: projCard.offLocusDeg,
+        signedDuv: cardDuv,
+        confidence,
+        clipped: isClipped,
+        bounds: {
+          x: Number((minGx / gridCols).toFixed(3)),
+          y: Number((minGy / gridRows).toFixed(3)),
+          w: Number(((maxGx - minGx + 1) / gridCols).toFixed(3)),
+          h: Number(((maxGy - minGy + 1) / gridRows).toFixed(3)),
+        },
+      };
+    }
+  }
+
+  return bestResult;
+}
+
 export interface AdaptiveLightingResult {
   colorimetricRgba: Uint8ClampedArray;
   correctedRgba: Uint8ClampedArray;
@@ -689,7 +1145,16 @@ export function runAdaptiveLightingEngine(params: {
     neuralLandmarks,
   } = params;
 
-  // 1. Gather independent non-skin cues
+  // 1. Gather independent non-skin cues (white paper card beside face + eye sclera + background)
+  const paper = detectWhitePaperReference(
+    originalRgba,
+    width,
+    height,
+    faceHullMask,
+    hairMask
+  );
+  const paperUsable = paper.detected && !paper.clipped && paper.confidence >= 0.45 && paper.paperRgb !== null;
+
   const sclera = sampleScleraCue(originalRgba, width, height, neuralLandmarks);
   const bg = sampleBrightBackgroundCue(
     originalRgba,
@@ -708,6 +1173,10 @@ export function runAdaptiveLightingEngine(params: {
   );
 
   // 2. Fuse illuminant chromaticity in Bradford log-LMS cone space
+  const deltaPaper =
+    paperUsable && paper.illuminantLinear
+      ? illuminantToBradfordLogOffset(paper.illuminantLinear)
+      : null;
   const deltaSclera = sclera.illuminantLinear
     ? illuminantToBradfordLogOffset(sclera.illuminantLinear)
     : null;
@@ -723,6 +1192,7 @@ export function runAdaptiveLightingEngine(params: {
   const deltaGe = geHasRealSignal ? geRawDelta : null;
 
   // Base cue weights for chromaticity
+  const wPaper = deltaPaper ? paper.confidence * 4.2 : 0;
   let wSclera = deltaSclera ? sclera.reliability * 2.4 : 0;
   let wBg = deltaBg ? bg.reliability * 1.55 : 0;
   let wGe =
@@ -732,13 +1202,31 @@ export function runAdaptiveLightingEngine(params: {
         : 0.7
       : 0;
 
-  // Cross-check background & grey-edge against sclera in Bradford cone space:
-  // If sclera is reliable and strongly disagrees with distant background (colored wall or mixed light),
-  // trust the face's own sclera over the mismatched background.
-  // Crucially, if sclera AND bright neutral background agree, do NOT let an outlier Grey-Edge estimate
-  // (e.g. saturation-clipped warm 2700K edges or colored decor edges) inflate prior shrinkage!
+  // Cross-check cues in Bradford cone space:
+  // If a held white paper card is confirmed beside the cheek, it measures the EXACT incident
+  // light hitting the face — downweight mismatched distant background/grey-edge cues.
   let colorCueDisagreement = 0;
-  if (deltaSclera && sclera.reliability >= 0.3) {
+  if (deltaPaper) {
+    if (deltaBg) {
+      const dPB = logOffsetDiffNorm(deltaPaper, deltaBg);
+      if (dPB > 0.12) {
+        wBg *= Math.exp(-(((dPB - 0.12) / 0.12) ** 2));
+      }
+    }
+    if (deltaGe) {
+      const dPG = logOffsetDiffNorm(deltaPaper, deltaGe);
+      if (dPG > 0.12) {
+        wGe *= Math.exp(-(((dPG - 0.12) / 0.12) ** 2));
+      }
+    }
+    if (deltaSclera) {
+      const dPS = logOffsetDiffNorm(deltaPaper, deltaSclera);
+      colorCueDisagreement = Math.min(0.18, dPS * 0.5);
+      if (dPS > 0.18) {
+        wSclera *= Math.exp(-(((dPS - 0.18) / 0.18) ** 2));
+      }
+    }
+  } else if (deltaSclera && sclera.reliability >= 0.3) {
     let scleraBgAgree = false;
     if (deltaBg) {
       const dSB = logOffsetDiffNorm(deltaSclera, deltaBg);
@@ -768,9 +1256,10 @@ export function runAdaptiveLightingEngine(params: {
   }
 
   // Bayesian shrinkage toward D65 (delta = [0, 0, 0]): weak evidence -> little correction
-  const totalColorWeight = wSclera + wBg + wGe;
-  const colorPriorPrecision =
-    totalColorWeight > 1.2 && colorCueDisagreement < 0.18
+  const totalColorWeight = wPaper + wSclera + wBg + wGe;
+  const colorPriorPrecision = deltaPaper
+    ? 0.08
+    : totalColorWeight > 1.2 && colorCueDisagreement < 0.18
       ? 0.14
       : 0.42 + 1.4 * Math.max(0, colorCueDisagreement - 0.14);
 
@@ -779,7 +1268,8 @@ export function runAdaptiveLightingEngine(params: {
     const denom = totalColorWeight + colorPriorPrecision;
     for (let c = 0; c < 3; c++) {
       fusedDelta[c] =
-        ((deltaSclera ? deltaSclera[c] * wSclera : 0) +
+        ((deltaPaper ? deltaPaper[c] * wPaper : 0) +
+          (deltaSclera ? deltaSclera[c] * wSclera : 0) +
           (deltaBg ? deltaBg[c] * wBg : 0) +
           (deltaGe ? deltaGe[c] * wGe : 0)) /
         denom;
@@ -824,10 +1314,12 @@ export function runAdaptiveLightingEngine(params: {
     fusedDelta[2] - planckDelta[2],
   ];
 
+  const paperConfirmsGreen = paperUsable && paper.signedDuv >= 0.0025;
+
   let offLocusTrust = 0;
   if (proj.offLocusDeg >= 0.35 && proj.offLocusDeg <= 16.5) {
     if (duvTint === "green") {
-      if (scleraConfirmsGreen || bgAndGeConfirmGreen) {
+      if (paperConfirmsGreen || scleraConfirmsGreen || bgAndGeConfirmGreen) {
         offLocusTrust = proj.offLocusDeg <= 12.5 ? 0.94 : clamp(1 - (proj.offLocusDeg - 12.5) / 5, 0.2, 0.94);
       } else if (proj.offLocusDeg <= 6.5) {
         offLocusTrust = 0.55;
@@ -835,7 +1327,7 @@ export function runAdaptiveLightingEngine(params: {
         offLocusTrust = 0.18;
       }
     } else if (duvTint === "magenta") {
-      offLocusTrust = sclera.reliability >= 0.45 && proj.offLocusDeg <= 8 ? 0.65 : 0.2;
+      offLocusTrust = (paperUsable || sclera.reliability >= 0.45) && proj.offLocusDeg <= 8 ? 0.65 : 0.2;
     }
   }
 
@@ -856,10 +1348,23 @@ export function runAdaptiveLightingEngine(params: {
     Math.max(0, catMatrix[2][0] * rgb[0] + catMatrix[2][1] * rgb[1] + catMatrix[2][2] * rgb[2]),
   ];
 
+  const adaptedPaperLuma =
+    paper.paperRgb !== null ? linearLuma(adaptRgb(paper.paperRgb)) : null;
   const adaptedScleraLuma = sclera.exposureRgb
     ? linearLuma(adaptRgb(sclera.exposureRgb))
     : null;
   const adaptedBgLuma = bg.brightRgb ? linearLuma(adaptRgb(bg.brightRgb)) : null;
+
+  // Held white-paper exposure cue (highest precision reference when present & unclipped)
+  let gPaper = 0;
+  let wExpPaper = 0;
+  if (paperUsable && adaptedPaperLuma !== null && adaptedPaperLuma > 0.02) {
+    gPaper = Math.log(REF_WHITE_PAPER_LUMA / clamp(adaptedPaperLuma, 0.02, 0.96));
+    if (gPaper < 0) {
+      gPaper *= 0.65;
+    }
+    wExpPaper = paper.confidence * 4.0;
+  }
 
   // Sclera exposure cue
   let gSclera = 0;
@@ -880,7 +1385,10 @@ export function runAdaptiveLightingEngine(params: {
     gBg = Math.log(REF_BG_WHITE_LUMA / clamp(adaptedBgLuma, 0.02, 0.96));
     wExpBg = bg.reliability * 1.45;
 
-    if (adaptedScleraLuma !== null && sclera.reliability >= 0.25) {
+    if (wExpPaper >= 1.5) {
+      // A confirmed white paper card sits in the face's exact light plane; keep distant walls gentle
+      wExpBg *= 0.25;
+    } else if (adaptedScleraLuma !== null && sclera.reliability >= 0.25) {
       // Physical consistency rule: a matte white surface (rho ~0.62) under the same light
       // is noticeably brighter than recessed eye-socket sclera (rho ~0.30, nominal ratio ~2.05).
       // If background is barely brighter than (or darker than) sclera, there is NO white surface
@@ -917,7 +1425,16 @@ export function runAdaptiveLightingEngine(params: {
 
   // Check exposure cue agreement
   let expDisagreement = 0;
-  if (wExpSclera > 0.2 && wExpBg > 0.2) {
+  if (wExpPaper >= 1.5) {
+    if (wExpSclera > 0.3) {
+      // Eye sockets are naturally shaded under overhead room lamps relative to a cheek-held card;
+      // keep disagreement bounded so a confirmed matte white card delivers low brightness uncertainty.
+      expDisagreement = Math.min(0.16, Math.abs(gPaper - gSclera) * 0.14);
+      if (Math.abs(gPaper - gSclera) > 0.45) {
+        wExpSclera *= 0.32;
+      }
+    }
+  } else if (wExpSclera > 0.2 && wExpBg > 0.2) {
     expDisagreement = Math.abs(gSclera - gBg);
     // If BG wants to boost much harder than sclera (dim background wall), downweight BG further
     if (gBg > gSclera + 0.35) {
@@ -925,25 +1442,33 @@ export function runAdaptiveLightingEngine(params: {
     }
   }
 
-  const totalExpWeight = wExpSclera + wExpBg;
+  const totalExpWeight = wExpPaper + wExpSclera + wExpBg;
   const rawLogGain =
-    totalExpWeight > 1e-4 ? (gSclera * wExpSclera + gBg * wExpBg) / totalExpWeight : 0;
+    totalExpWeight > 1e-4
+      ? (gPaper * wExpPaper + gSclera * wExpSclera + gBg * wExpBg) / totalExpWeight
+      : 0;
 
   // Bayesian shrinkage toward logGain = 0 (gain = 1.0: assume most photos are already fine).
   // Natural eye-socket & wall-reflectance variation is ~±0.25 log units; shrink small deviations
   // gently so untouched photos barely move, while letting genuine underexposure (>=0.5 log units,
   // e.g. 1/2 or 1/4 brightness) recover cleanly when evidence is strong.
   const basePriorPrecision =
-    totalExpWeight >= 1.5 && expDisagreement < 0.38
-      ? 0.16
-      : 0.55 + 1.2 * expDisagreement;
+    wExpPaper >= 1.5
+      ? 0.08
+      : totalExpWeight >= 1.5 && expDisagreement < 0.38
+        ? 0.16
+        : 0.55 + 1.2 * expDisagreement;
   const normalPhotoPriorBoost =
-    0.72 * Math.exp(-((Math.abs(rawLogGain) / 0.32) ** 2));
+    wExpPaper >= 1.5
+      ? 0.12 * Math.exp(-((Math.abs(rawLogGain) / 0.24) ** 2))
+      : 0.72 * Math.exp(-((Math.abs(rawLogGain) / 0.32) ** 2));
   const expPriorPrecision = basePriorPrecision + normalPhotoPriorBoost;
 
   let logExposureGain = 0;
   if (totalExpWeight > 1e-4) {
-    logExposureGain = (gSclera * wExpSclera + gBg * wExpBg) / (totalExpWeight + expPriorPrecision);
+    logExposureGain =
+      (gPaper * wExpPaper + gSclera * wExpSclera + gBg * wExpBg) /
+      (totalExpWeight + expPriorPrecision);
   }
 
   logExposureGain = clamp(logExposureGain, Math.log(0.65), Math.log(4.6));
@@ -951,19 +1476,28 @@ export function runAdaptiveLightingEngine(params: {
 
   // 4. Compute calibrated brightness uncertainty in L* units
   // ~24 L* per unit natural-log exposure around midtone skin
-  const effectiveInfo = totalExpWeight + (sclera.reliability >= 0.4 && wExpBg >= 0.5 ? 0.8 : 0);
+  const effectiveInfo =
+    totalExpWeight +
+    (wExpPaper >= 1.5 ? 2.4 : 0) +
+    (sclera.reliability >= 0.4 && wExpBg >= 0.5 ? 0.8 : 0);
   const rawSigmaLogG = Math.sqrt(
     0.045 / Math.max(0.18, effectiveInfo) +
       0.22 * expDisagreement * expDisagreement +
-      (sclera.interEyeLumaRatio > 1.35 ? 0.015 * Math.min(2, sclera.interEyeLumaRatio - 1.35) : 0)
+      (wExpPaper >= 1.5
+        ? 0
+        : sclera.interEyeLumaRatio > 1.35
+          ? 0.015 * Math.min(2, sclera.interEyeLumaRatio - 1.35)
+          : 0)
   );
-  // Extra uncertainty when neither sclera nor a confirmed bright white background is present
+  // Extra uncertainty when neither white paper, sclera, nor a confirmed bright white background is present
   const noWhitePenaltyL =
-    wExpBg < 0.18 && wExpSclera < 0.6
-      ? 4.2
-      : wExpBg < 0.18 && adaptedBgLuma !== null && adaptedBgLuma < 0.24
-        ? 1.8
-        : 0;
+    wExpPaper >= 1.5
+      ? 0
+      : wExpBg < 0.18 && wExpSclera < 0.6
+        ? 4.2
+        : wExpBg < 0.18 && adaptedBgLuma !== null && adaptedBgLuma < 0.24
+          ? 1.8
+          : 0;
   const brightnessUncertaintyL = Number(
     clamp(rawSigmaLogG * 22 + noWhitePenaltyL, 1.4, 13.5).toFixed(2)
   );
@@ -974,7 +1508,8 @@ export function runAdaptiveLightingEngine(params: {
       : brightnessUncertaintyL >= 3.6
         ? "moderate"
         : "low";
-  const showWhitePaperRetakeTip = uncertaintyLevel === "high";
+  const showWhitePaperRetakeTip =
+    uncertaintyLevel === "high" && !(paper.detected && !paper.clipped);
 
   // 5. Build colorimetric image (Bradford CAT + exposure gain; optional split-light adaptation)
   const colorimetricMatrix: number[][] = catMatrix.map((row) =>
@@ -1090,6 +1625,15 @@ export function runAdaptiveLightingEngine(params: {
     faceHullMask,
   });
 
+  const whitePaperDiag: WhitePaperCalibrationDiagnostics = {
+    detected: paper.detected,
+    side: paper.side,
+    luma: adaptedPaperLuma !== null ? Number(adaptedPaperLuma.toFixed(4)) : null,
+    confidence: paper.confidence,
+    clipped: paper.clipped,
+    bounds: paper.bounds,
+  };
+
   const brightness: BrightnessEstimateDiagnostics = {
     exposureGain: Number(exposureGain.toFixed(3)),
     logExposureGain: Number(logExposureGain.toFixed(4)),
@@ -1099,6 +1643,7 @@ export function runAdaptiveLightingEngine(params: {
     backgroundLuma: adaptedBgLuma !== null ? Number(adaptedBgLuma.toFixed(4)) : null,
     backgroundCellCount: bg.brightClusterCellCount,
     backgroundWeight: Number(wExpBg.toFixed(3)),
+    whitePaper: whitePaperDiag,
     brightnessUncertaintyL,
     uncertaintyLevel,
     showWhitePaperRetakeTip,

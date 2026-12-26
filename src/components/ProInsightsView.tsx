@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Camera, ChevronDown, Download, RotateCcw, SlidersHorizontal } from "lucide-react";
+import { Camera, CheckCircle2, ChevronDown, Download, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { AutoFaceShapeCard } from "./AutoFaceShapeCard";
 import { BeautyReportExportModal } from "./BeautyReportExportModal";
 import { FacialAsymmetryHeatmap } from "./FacialAsymmetryHeatmap";
@@ -55,6 +55,7 @@ interface ProInsightsViewProps {
   onSelectDemo: (preset: DemoPortraitPreset) => void;
   onOpenPhotoPicker: () => void;
   onRetakePhoto?: () => void;
+  onRetakeWithWhitePaper?: () => void;
   onNotify?: (message: string) => void;
   isDemoPortrait?: boolean;
 }
@@ -89,6 +90,7 @@ export const ProInsightsView: React.FC<ProInsightsViewProps> = ({
   onSelectDemo,
   onOpenPhotoPicker,
   onRetakePhoto,
+  onRetakeWithWhitePaper,
   onNotify,
   isDemoPortrait = false,
 }) => {
@@ -545,6 +547,23 @@ export const ProInsightsView: React.FC<ProInsightsViewProps> = ({
                 </div>
               </div>
 
+              {/* White-Paper Calibration Confirmation */}
+              {report.whiteBalance.brightness?.whitePaper?.detected &&
+                !report.whiteBalance.brightness.whitePaper.clipped && (
+                  <div
+                    data-testid="pro-white-paper-calibrated"
+                    className="px-4 sm:px-5 py-2.5 bg-[#ECFDF5] text-xs text-[#065F46] flex items-center justify-between gap-2"
+                  >
+                    <span className="inline-flex items-center gap-1.5 font-semibold">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#059669] shrink-0" />
+                      <span>Đã chuẩn sáng bằng giấy trắng cạnh mặt</span>
+                    </span>
+                    <span className="font-mono text-[11px] tabular-nums shrink-0">
+                      Độ tin cậy {Math.round(report.whiteBalance.brightness.whitePaper.confidence * 100)}%
+                    </span>
+                  </div>
+                )}
+
               {/* Brightness Uncertainty Range & Optional White-Paper Retake Tip */}
               {report.whiteBalance.brightness?.showWhitePaperRetakeTip &&
                 report.season.skinDepthRange && (
@@ -568,7 +587,7 @@ export const ProInsightsView: React.FC<ProInsightsViewProps> = ({
                       <button
                         type="button"
                         data-testid="pro-retake-btn"
-                        onClick={() => (onRetakePhoto ?? onOpenPhotoPicker)()}
+                        onClick={() => (onRetakeWithWhitePaper ?? onRetakePhoto ?? onOpenPhotoPicker)()}
                         className="shrink-0 min-h-[30px] px-2.5 py-1 border border-[#0A0A0A] bg-white hover:bg-[#0A0A0A] text-[#0A0A0A] hover:text-white text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
                       >
                         <Camera className="w-3 h-3" />

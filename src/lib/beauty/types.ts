@@ -112,6 +112,16 @@ export interface SkinDepthRange {
   labelVi: string;
 }
 
+export interface WhitePaperCalibrationDiagnostics {
+  detected: boolean;
+  side: "left" | "right" | null;
+  luma: number | null;
+  confidence: number;
+  clipped: boolean;
+  /** Normalized [0..1] bounding box of the detected white paper card beside the cheek. */
+  bounds?: { x: number; y: number; w: number; h: number };
+}
+
 export interface BrightnessEstimateDiagnostics {
   exposureGain: number;
   logExposureGain: number;
@@ -121,6 +131,8 @@ export interface BrightnessEstimateDiagnostics {
   backgroundLuma: number | null;
   backgroundCellCount: number;
   backgroundWeight: number;
+  /** Optional detected white paper card held beside the face for calibration. */
+  whitePaper?: WhitePaperCalibrationDiagnostics;
   /** Estimated 1-sigma uncertainty in measured skin L* due to exposure ambiguity. */
   brightnessUncertaintyL: number;
   uncertaintyLevel: "low" | "moderate" | "high";

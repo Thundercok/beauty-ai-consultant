@@ -11,6 +11,7 @@ export interface DemoPortraitPreset {
 
 interface PhotoPickerSheetProps {
   open: boolean;
+  mode?: "primary" | "second_check";
   demoPresets: DemoPortraitPreset[];
   activeDemoId: string | null;
   hasPortrait?: boolean;
@@ -23,6 +24,7 @@ interface PhotoPickerSheetProps {
 
 export const PhotoPickerSheet: React.FC<PhotoPickerSheetProps> = ({
   open,
+  mode = "primary",
   demoPresets,
   activeDemoId,
   hasPortrait = false,
@@ -58,16 +60,18 @@ export const PhotoPickerSheet: React.FC<PhotoPickerSheetProps> = ({
         <div className="flex items-start justify-between gap-3 border-b border-[#0D0D0D]/20 pb-3">
           <div>
             <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[#C81D2E]">
-              Đổi ảnh
+              {mode === "second_check" ? "Đối chiếu 2 ảnh" : "Đổi ảnh"}
             </div>
             <h2
               id="photo-sheet-title"
               className="font-display text-xl font-bold text-[#0D0D0D]"
             >
-              Chọn ảnh chân dung
+              {mode === "second_check" ? "Chọn ảnh thứ 2 để kiểm tra" : "Chọn ảnh chân dung"}
             </h2>
             <p className="text-xs text-[#52524E] mt-0.5">
-              Xử lý 100% trên máy bạn, không gửi đi đâu.
+              {mode === "second_check"
+                ? "Chụp ở góc sáng khác hoặc cầm giấy trắng cạnh má để kiểm tra độ ổn định."
+                : "Xử lý 100% trên máy bạn, không gửi đi đâu."}
             </p>
           </div>
           <button
@@ -167,7 +171,7 @@ export const PhotoPickerSheet: React.FC<PhotoPickerSheetProps> = ({
           Mẹo: Chụp thẳng mặt nơi đủ sáng, không bật filter cà da thì đo màu chuẩn nhất.
         </p>
 
-        {hasPortrait && onClearPortrait && (
+        {mode === "primary" && hasPortrait && onClearPortrait && (
           <div className="pt-2 border-t border-[#0D0D0D]/15 flex justify-end">
             <button
               type="button"

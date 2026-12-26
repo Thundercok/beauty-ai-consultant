@@ -12,6 +12,7 @@ interface GettingStartedEmptyStateProps {
   onPickGallery: () => void;
   onPickCamera: () => void;
   onSelectDemo: (preset: DemoPortraitPreset) => void;
+  onOpenShadeChecker?: () => void;
   onBrowseDupes?: () => void;
   onBrowseCatalog?: () => void;
 }
@@ -54,6 +55,7 @@ export const GettingStartedEmptyState: React.FC<GettingStartedEmptyStateProps> =
   onPickGallery,
   onPickCamera,
   onSelectDemo,
+  onOpenShadeChecker,
   onBrowseDupes,
   onBrowseCatalog,
 }) => {
@@ -124,8 +126,18 @@ export const GettingStartedEmptyState: React.FC<GettingStartedEmptyStateProps> =
               </div>
             )}
 
-            {(onBrowseDupes || onBrowseCatalog) && (
-              <div className="pt-0.5 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-xs text-[#52524E]">
+            {(onOpenShadeChecker || onBrowseDupes || onBrowseCatalog) && (
+              <div className="pt-0.5 flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-xs text-[#52524E]">
+                {onOpenShadeChecker && (
+                  <button
+                    type="button"
+                    data-testid="empty-shade-checker-btn"
+                    onClick={onOpenShadeChecker}
+                    className="font-semibold text-[#C81D2E] hover:text-[#0D0D0D] underline decoration-[#C81D2E]/40 hover:decoration-[#0D0D0D] underline-offset-4 transition-colors cursor-pointer"
+                  >
+                    Kiểm màu sắp mua
+                  </button>
+                )}
                 {onBrowseDupes && (
                   <button
                     type="button"

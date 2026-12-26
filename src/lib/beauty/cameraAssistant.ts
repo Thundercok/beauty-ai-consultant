@@ -441,3 +441,196 @@ export function analyzeCameraFrame(
 
   return { lighting, alignment };
 }
+
+export type WhitePaperGuideStatus = "detected" | "clipped" | "too_dark" | "searching";
+
+export interface WhitePaperGuideReading {
+  detected: boolean;
+  status: WhitePaperGuideStatus;
+  side: "left" | "right" | null;
+  labelVi: string;
+  hintVi: string;
+  meanLuma: number;
+  clipped: boolean;
+}
+
+/** Normalized bounding box [x, y, w, h] of the right-side dashed paper target in the viewfinder. */
+export const WHITE_PAPER_GUIDE_BOX_RIGHT = {
+  x: 0.77,
+  y: 0.35,
+  w: 0.19,
+  h: 0.28,
+} as const;
+
+export const WHITE_PAPER_GUIDE_BOX_LEFT = {
+  x: 0.04,
+  y: 0.35,
+  w: 0.19,
+  h: 0.28,
+} as const;
+
+/**
+ * Lightweight real-time detector for a white paper card held inside the cheek-adjacent
+ * dashed guide box during live camera preview (72x96 RGBA frame).
+ */
+export function detectLiveWhitePaperInGuide(
+  rgba: Uint8ClampedArray,
+  width: number,
+  height: number
+): WhitePaperGuideReading {
+  const searching: WhitePaperGuideReading = {
+    detected: false,
+    status: "searching",
+    side: null,
+    labelVi: "Chưa thấy giấy trắng",
+    hintVi: "Cầm tờ giấy trắng cạnh má, đặt gọn vào ô nét đứt.",
+    meanLuma: 0,
+    clipped: false,
+  };
+
+  if (width < 24 || height < 24 || rgba.length < width * height * 4) {
+    return searching;
+  }
+
+  const evalBox = (
+    box: { x: number; y: number; w: number; h: number },
+    side: "left" | "right"
+  ) => {
+    const padX = box.w * 0.12;
+    const padY = box.h * 0.12;
+    const x0 = Math.max(0, Math.ceil((box.x + padX) * width));
+    const x1 = Math.min(width, Math.floor((box.x + box.w - padX) * width));
+    const y0 = Math.max(0, Math.ceil((box.y + padY) * height));
+    const y1 = Math.min(height, Math.floor((box.y + box.h - padY) * height));
+
+    let count = 0;
+    let sumR = 0;
+    let sumG = 0;
+    let sumB = 0;
+    let sumY = 0;
+    let sumY2 = 0;
+    let clippedPx = 0;
+    let skinPx = 0;
+
+    for (let y = y0; y < y1; y++) {
+      for (let x = x0; x < x1; x++) {
+        const o = (y * width + x) * 4;
+        const r = rgba[o];
+        const g = rgba[o + 1];
+        const b = rgba[o + 2];
+        const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        sumR += r;
+        sumG += g;
+        sumB += b;
+        sumY += luma;
+        sumY2 += luma * luma;
+        if (r >= 249 || g >= 249 || b >= 249) clippedPx++;
+        if (isCameraSkinPixel(r, g, b)) skinPx++;
+        count++;
+      }
+    }
+
+    if (count < 16) return null;
+    const meanR = sumR / count;
+    const meanG = sumG / count;
+    const meanB = sumB / count;
+    const meanY = sumY / count;
+    const stdY = Math.sqrt(Math.max(0, sumY2 / count - meanY * meanY));
+    const relStd = stdY / Math.max(meanY, 12);
+    const clippedRatio = clippedPx / count;
+    const skinRatio = skinPx / count;
+
+    // Neutral/Planckian paper check (allows warm 2700K yellow-white or cool 9000K blue-white,
+    // while rejecting saturated red/green/blue objects and skin/hands)
+    const maxC = Math.max(meanR, meanG, meanB, 1);
+    const minC = Math.min(meanR, meanG, meanB);
+    const sat = (maxC - minC) / maxC;
+    // Under warm 2700K, white paper has R > G > B with modest saturation (<= 0.56) and G >= 0.62*R
+    const warmNeutralOk = meanR >= meanG && meanG >= meanB * 0.85 && meanG >= meanR * 0.6 && sat <= 0.56;
+    const coolNeutralOk = sat <= 0.36;
+    const greenCastOk = meanG >= meanR * 0.9 && meanG >= meanB * 0.9 && sat <= 0.35;
+    const isNeutral = warmNeutralOk || coolNeutralOk || greenCastOk;
+
+    // Reject if the box is mostly hand/cheek skin (unless it's very bright warm paper where meanY > 175)
+    const likelySkin = skinRatio > 0.45 && meanY < 175;
+    const flatEnough = relStd <= 0.16;
+
+    return {
+      side,
+      meanY,
+      relStd,
+      clippedRatio,
+      isNeutral,
+      likelySkin,
+      flatEnough,
+    };
+  };
+
+  // Sample top border to avoid mistaking a uniform white studio ceiling/wall for held paper
+  let topSum = 0;
+  let topCount = 0;
+  const topY1 = Math.max(2, Math.floor(height * 0.12));
+  for (let y = 0; y < topY1; y++) {
+    for (let x = 0; x < width; x++) {
+      const o = (y * width + x) * 4;
+      topSum += 0.2126 * rgba[o] + 0.7152 * rgba[o + 1] + 0.0722 * rgba[o + 2];
+      topCount++;
+    }
+  }
+  const topMeanY = topCount > 0 ? topSum / topCount : 128;
+
+  // Prefer the highlighted right-side guide box, but also accept left-side held paper
+  const candidates = [
+    evalBox(WHITE_PAPER_GUIDE_BOX_RIGHT, "right"),
+    evalBox(WHITE_PAPER_GUIDE_BOX_LEFT, "left"),
+  ].filter((c): c is NonNullable<typeof c> => c !== null);
+
+  for (const c of candidates) {
+    if (!c.flatEnough || !c.isNeutral || c.likelySkin) continue;
+
+    if (c.clippedRatio > 0.42 && c.meanY >= 242) {
+      return {
+        detected: false,
+        status: "clipped",
+        side: c.side,
+        labelVi: "Giấy hơi bị chói sáng",
+        hintVi: "Nghiêng nhẹ tờ giấy khỏi đèn để không bị cháy trắng.",
+        meanLuma: Math.round(c.meanY),
+        clipped: true,
+      };
+    }
+
+    if (c.meanY < 62) {
+      // Only flag "too dark paper" if the box looks distinct from an empty dark room wall
+      if (c.side === "right" && Math.abs(c.meanY - topMeanY) >= 14) {
+        return {
+          detected: false,
+          status: "too_dark",
+          side: c.side,
+          labelVi: "Tờ giấy hơi tối",
+          hintVi: "Đưa mặt và tờ giấy hướng về phía đèn thêm chút nữa.",
+          meanLuma: Math.round(c.meanY),
+          clipped: false,
+        };
+      }
+      continue;
+    }
+
+    // Must be clearly bright neutral paper (and if the whole top wall is equally bright & flat,
+    // still require high brightness >= 120 or clear contrast over top border)
+    const distinctFromWall = Math.abs(c.meanY - topMeanY) >= 16 || c.meanY >= 145;
+    if (distinctFromWall) {
+      return {
+        detected: true,
+        status: "detected",
+        side: c.side,
+        labelVi: "Đã thấy giấy trắng · Sẵn sàng chụp!",
+        hintVi: "Giữ yên giấy cạnh má và nhấn nút chụp.",
+        meanLuma: Math.round(c.meanY),
+        clipped: false,
+      };
+    }
+  }
+
+  return searching;
+}

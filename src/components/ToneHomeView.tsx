@@ -3,9 +3,12 @@ import {
   ArrowLeftRight,
   ArrowRight,
   Camera,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Heart,
+  Layers,
+  Pipette,
   Share2,
   SlidersHorizontal,
   X,
@@ -52,6 +55,7 @@ import {
 } from "../lib/beauty/vnBeautyGuide";
 import { analyzeVnFacialFeaturesFromReport } from "../lib/beauty/vnFeatureAnalysis";
 import { PRODUCT_TYPE_VI_LABELS, SHAPE_VI_LABELS } from "../lib/beauty/viLabels";
+import type { TwoPhotoConsistencyReport } from "../lib/beauty/multiPhotoCheck";
 import type {
   ConsultationReport,
   FaceLandmarksBox,
@@ -89,11 +93,18 @@ interface ToneHomeViewProps {
   onInspectProduct: (product: MatchedProduct) => void;
   onOpenPhotoPicker: () => void;
   onRetakePhoto?: () => void;
+  onRetakeWithWhitePaper?: () => void;
+  twoPhotoCheck?: TwoPhotoConsistencyReport | null;
+  isCheckingSecondPhoto?: boolean;
+  onStartSecondPhotoCheck?: () => void;
+  onUseSecondPhotoAsPrimary?: () => void;
+  onClearSecondPhotoCheck?: () => void;
   onTryLipstick: (product: MatchedProduct | null) => void;
   onTryBeautyStyle?: (styleId: VnBeautyStyleId) => void;
   onTryHairstyle?: (colorHex?: string, hairstyleId?: HairstyleId) => void;
   onQuickTryOn?: (product: MatchedProduct) => void;
   onApplyHarmonyPalette: (palette: ColorHarmonyPalette, eyeshadowOverride?: SeasonalEyeshadowPairing) => void;
+  onOpenShadeChecker?: () => void;
   onOpenDupes: (product?: MatchedProduct | null) => void;
   onOpenShareCard: () => void;
   onOpenExpertSettings: () => void;
@@ -137,11 +148,18 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
   onInspectProduct,
   onOpenPhotoPicker,
   onRetakePhoto,
+  onRetakeWithWhitePaper,
+  twoPhotoCheck = null,
+  isCheckingSecondPhoto = false,
+  onStartSecondPhotoCheck,
+  onUseSecondPhotoAsPrimary,
+  onClearSecondPhotoCheck,
   onTryLipstick,
   onTryBeautyStyle,
   onTryHairstyle,
   onQuickTryOn,
   onApplyHarmonyPalette,
+  onOpenShadeChecker,
   onOpenDupes,
   onOpenShareCard,
   onOpenExpertSettings,
@@ -492,10 +510,34 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
           </button>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0">
-          <span className="hidden sm:inline font-mono text-[11px] font-medium text-[#52524E] tracking-wide">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <span className="hidden lg:inline font-mono text-[11px] font-medium text-[#52524E] tracking-wide">
             {plainGuide.shortTag} · {shapeVi}
           </span>
+          {onStartSecondPhotoCheck && (
+            <button
+              type="button"
+              data-testid="start-second-photo-check-btn"
+              disabled={isCheckingSecondPhoto}
+              onClick={() => {
+                triggerHaptic("soft");
+                onStartSecondPhotoCheck();
+              }}
+              aria-label="Kiểm tra độ ổn định bằng ảnh thứ 2"
+              title="Chụp hoặc chọn thêm ảnh thứ 2 để đối chiếu ánh sáng"
+              className={`min-h-[34px] px-2 sm:px-2.5 border text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap ${
+                twoPhotoCheck
+                  ? "border-[#059669] bg-[#ECFDF5] text-[#065F46] hover:bg-[#059669] hover:text-white"
+                  : "border-[#0D0D0D]/30 hover:border-[#0D0D0D] bg-white hover:bg-[#0D0D0D] text-[#0D0D0D] hover:text-white"
+              } ${isCheckingSecondPhoto ? "opacity-60 cursor-wait" : ""}`}
+            >
+              <Layers className="w-3.5 h-3.5 shrink-0" />
+              <span className="sm:hidden">{isCheckingSecondPhoto ? "Đang đo…" : "Ảnh 2"}</span>
+              <span className="hidden sm:inline">
+                {isCheckingSecondPhoto ? "Đang đối chiếu…" : "So sánh 2 ảnh"}
+              </span>
+            </button>
+          )}
           <button
             type="button"
             data-testid="open-expert-settings-from-verdict"
@@ -756,6 +798,19 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
                   </div>
                 )}
 
+                {report.whiteBalance.brightness?.whitePaper?.detected &&
+                  !report.whiteBalance.brightness.whitePaper.clipped && (
+                    <div
+                      data-testid="verdict-white-paper-calibrated"
+                      className="mt-2 px-3 py-1.5 border border-[#059669]/40 bg-[#ECFDF5] text-[#065F46] text-[11px] font-medium flex items-center justify-between gap-2"
+                    >
+                      <span className="inline-flex items-center gap-1.5 min-w-0">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#059669] shrink-0" />
+                        <span className="truncate">Đã chuẩn sáng bằng giấy trắng cạnh mặt</span>
+                      </span>
+                    </div>
+                  )}
+
                 {report.whiteBalance.brightness?.showWhitePaperRetakeTip &&
                   report.season.skinDepthRange && (
                     <div
@@ -778,7 +833,7 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
                         <button
                           type="button"
                           data-testid="verdict-retake-btn"
-                          onClick={() => (onRetakePhoto ?? onOpenPhotoPicker)()}
+                          onClick={() => (onRetakeWithWhitePaper ?? onRetakePhoto ?? onOpenPhotoPicker)()}
                           className="shrink-0 min-h-[30px] px-2.5 py-1 border border-[#0D0D0D] bg-white hover:bg-[#0D0D0D] text-[#0D0D0D] hover:text-white text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
                         >
                           <Camera className="w-3 h-3" />
@@ -787,6 +842,53 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
                       </div>
                     </div>
                   )}
+
+                {twoPhotoCheck && (
+                  <div
+                    data-testid="verdict-two-photo-card"
+                    className={`mt-2 px-3 py-2 border text-[11px] space-y-1.5 ${
+                      twoPhotoCheck.status === "confirmed"
+                        ? "border-[#059669]/40 bg-[#ECFDF5] text-[#065F46]"
+                        : twoPhotoCheck.status === "close"
+                          ? "border-[#D97706]/40 bg-[#FFFBEB] text-[#78350F]"
+                          : "border-[#C81D2E]/35 bg-[#FFF1F2] text-[#881337]"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="font-mono text-[10px] font-bold uppercase tracking-[0.05em] shrink-0">
+                          {twoPhotoCheck.badgeVi}
+                        </span>
+                        <span className="font-semibold text-[#0D0D0D] truncate">
+                          {twoPhotoCheck.headlineVi}
+                        </span>
+                      </div>
+                      {onClearSecondPhotoCheck && (
+                        <button
+                          type="button"
+                          onClick={onClearSecondPhotoCheck}
+                          aria-label="Đóng so sánh 2 ảnh"
+                          className="p-0.5 text-[#52524E] hover:text-[#0D0D0D] cursor-pointer shrink-0"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex items-center justify-between gap-2.5">
+                      <p className="leading-snug text-[#3F3E3B]">{twoPhotoCheck.summaryVi}</p>
+                      {onUseSecondPhotoAsPrimary && (
+                        <button
+                          type="button"
+                          data-testid="use-second-photo-btn"
+                          onClick={onUseSecondPhotoAsPrimary}
+                          className="shrink-0 min-h-[28px] px-2.5 py-0.5 border border-[#0D0D0D] bg-white hover:bg-[#0D0D0D] text-[#0D0D0D] hover:text-white text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                        >
+                          Dùng ảnh 2
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Clean Flat Editorial Action Bar */}
@@ -811,6 +913,21 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
                     <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>
+
+                {onOpenShadeChecker && (
+                  <button
+                    type="button"
+                    data-testid="verdict-open-shade-checker-btn"
+                    onClick={() => {
+                      triggerHaptic("selection");
+                      onOpenShadeChecker();
+                    }}
+                    className="min-h-[38px] sm:min-h-[42px] px-2.5 sm:px-3.5 py-2 border border-[#0D0D0D]/35 hover:border-[#0D0D0D] bg-white hover:bg-[#FAF9F6] text-[#0D0D0D] text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <Pipette className="w-3.5 h-3.5 text-[#C81D2E] shrink-0" />
+                    <span>Kiểm màu</span>
+                  </button>
+                )}
 
                 <button
                   type="button"
@@ -1165,10 +1282,12 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
                 )}
               </div>
 
-              {/* Pinned 3-Action Primary Bar: Thử đồ · Tìm dupe · Chia sẻ */}
+              {/* Pinned Action Primary Bar: Thử đồ · Kiểm màu · Tìm dupe · Chia sẻ */}
               <div
                 data-testid="primary-actions-bar"
-                className="pt-2.5 border-t border-[#0D0D0D]/15 grid grid-cols-3 gap-2 shrink-0"
+                className={`pt-2.5 border-t border-[#0D0D0D]/15 grid ${
+                  onOpenShadeChecker ? "grid-cols-4" : "grid-cols-3"
+                } gap-1.5 sm:gap-2 shrink-0`}
               >
                 <button
                   type="button"
@@ -1181,11 +1300,26 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
                       onTryLipstick(topLipstick);
                     }
                   }}
-                  className="min-h-[38px] sm:min-h-[42px] px-2.5 sm:px-3 py-2 border border-[#0D0D0D] bg-[#0D0D0D] hover:bg-[#C81D2E] hover:border-[#C81D2E] text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                  className="min-h-[38px] sm:min-h-[42px] px-2 sm:px-3 py-2 border border-[#0D0D0D] bg-[#0D0D0D] hover:bg-[#C81D2E] hover:border-[#C81D2E] text-white text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <span>Thử đồ</span>
-                  <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                  <ArrowRight className="hidden sm:inline-block w-3.5 h-3.5 shrink-0" />
                 </button>
+
+                {onOpenShadeChecker && (
+                  <button
+                    type="button"
+                    data-testid="fix-open-shade-checker-btn"
+                    onClick={() => {
+                      triggerHaptic("selection");
+                      onOpenShadeChecker();
+                    }}
+                    className="min-h-[38px] sm:min-h-[42px] px-2 sm:px-3 py-2 border border-[#0D0D0D]/30 hover:border-[#0D0D0D] bg-white hover:bg-[#0D0D0D] hover:text-white text-[#0D0D0D] text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <Pipette className="hidden sm:inline-block w-3.5 h-3.5 shrink-0" />
+                    <span>Kiểm màu</span>
+                  </button>
+                )}
 
                 <button
                   type="button"
@@ -1194,9 +1328,9 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
                     triggerHaptic("selection");
                     onOpenDupes(topLipstick);
                   }}
-                  className="min-h-[38px] sm:min-h-[42px] px-2.5 sm:px-3 py-2 border border-[#0D0D0D]/30 hover:border-[#0D0D0D] bg-white hover:bg-[#0D0D0D] hover:text-white text-[#0D0D0D] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                  className="min-h-[38px] sm:min-h-[42px] px-2 sm:px-3 py-2 border border-[#0D0D0D]/30 hover:border-[#0D0D0D] bg-white hover:bg-[#0D0D0D] hover:text-white text-[#0D0D0D] text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <ArrowLeftRight className="w-3.5 h-3.5 shrink-0" />
+                  <ArrowLeftRight className="hidden sm:inline-block w-3.5 h-3.5 shrink-0" />
                   <span>Tìm dupe</span>
                 </button>
 
@@ -1207,9 +1341,9 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
                     triggerHaptic("selection");
                     onOpenShareCard();
                   }}
-                  className="min-h-[38px] sm:min-h-[42px] px-2.5 sm:px-3 py-2 border border-[#0D0D0D]/30 hover:border-[#0D0D0D] bg-white hover:bg-[#0D0D0D] hover:text-white text-[#0D0D0D] text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                  className="min-h-[38px] sm:min-h-[42px] px-2 sm:px-3 py-2 border border-[#0D0D0D]/30 hover:border-[#0D0D0D] bg-white hover:bg-[#0D0D0D] hover:text-white text-[#0D0D0D] text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <Share2 className="w-3.5 h-3.5 shrink-0" />
+                  <Share2 className="hidden sm:inline-block w-3.5 h-3.5 shrink-0" />
                   <span>Chia sẻ</span>
                 </button>
               </div>

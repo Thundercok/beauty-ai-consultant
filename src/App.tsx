@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowLeftRight, Camera, Heart, ScanFace, ShoppingBag, SlidersHorizontal } from "lucide-react";
+import { ArrowLeft, ArrowLeftRight, Camera, Heart, Pipette, ScanFace, ShoppingBag, SlidersHorizontal } from "lucide-react";
 import selfieCafeWarmUrl from "./assets/images/selfie_cafe_warm_1795755930772.jpg";
 import selfieOfficeCoolUrl from "./assets/images/selfie_office_cool_1795755934169.jpg";
 import selfieTanOutdoorUrl from "./assets/images/selfie_tan_outdoor_1795755933086.jpg";
@@ -61,6 +61,10 @@ import {
   type SeededSuiteSummary,
 } from "./lib/beauty/devConsoleState";
 import { buildHonestDiagnosis } from "./lib/beauty/honestDiagnosis";
+import {
+  evaluateTwoPhotoConsistency,
+  type TwoPhotoConsistencyReport,
+} from "./lib/beauty/multiPhotoCheck";
 import { matchProducts } from "./lib/beauty/productMatcher";
 import type { ShareCardSwatch } from "./lib/beauty/shareCard";
 import { analyzeVnFacialFeaturesFromReport } from "./lib/beauty/vnFeatureAnalysis";
@@ -85,9 +89,12 @@ const LipTryOnView = lazy(() =>
 const ProInsightsView = lazy(() =>
   import("./components/ProInsightsView").then((m) => ({ default: m.ProInsightsView }))
 );
+const ShadeCheckerView = lazy(() =>
+  import("./components/ShadeCheckerView").then((m) => ({ default: m.ShadeCheckerView }))
+);
 
 type GuidedStep = "photo" | "verdict" | "studio" | "insights";
-type StudioSubMode = "mirror" | "dupes" | "catalog";
+type StudioSubMode = "mirror" | "checker" | "dupes" | "catalog";
 
 const INITIAL_PROFILE_SNAPSHOT: LocalProfileSnapshot = {
   schemaVersion: PROFILE_DB_VERSION,
@@ -199,6 +206,8 @@ export default function App() {
   const scanTimersRef = useRef<number[]>([]);
   const skipScanRequestedRef = useRef(false);
   const uploadedObjectUrlRef = useRef<string | null>(null);
+  const secondCheckTokenRef = useRef(0);
+  const pendingSecondPhotoRef = useRef(false);
   const toastTimerRef = useRef<number | null>(null);
   const toastSeqRef = useRef(0);
 
@@ -235,7 +244,17 @@ export default function App() {
   const [studioMode, setStudioMode] = useState<StudioSubMode>("mirror");
 
   const [photoSheetOpen, setPhotoSheetOpen] = useState(false);
+  const [photoPickerMode, setPhotoPickerMode] = useState<"primary" | "second_check">("primary");
   const [cameraModalOpen, setCameraModalOpen] = useState(false);
+  const [cameraWhitePaperMode, setCameraWhitePaperMode] = useState(false);
+  const [cameraCapturePurpose, setCameraCapturePurpose] = useState<"primary" | "second_check">("primary");
+  const [secondPhotoCandidate, setSecondPhotoCandidate] = useState<{
+    buffer: LoadedImageBuffer;
+    report: ConsultationReport;
+    landmarks: Array<[number, number, number]> | null;
+    faceBox: FaceLandmarksBox;
+  } | null>(null);
+  const [isCheckingSecondPhoto, setIsCheckingSecondPhoto] = useState(false);
   const [savedDrawerOpen, setSavedDrawerOpen] = useState(false);
   const [expertSettingsOpen, setExpertSettingsOpen] = useState(false);
   const [shareCardOpen, setShareCardOpen] = useState(false);
@@ -475,6 +494,9 @@ export default function App() {
   const processLoadedBuffer = useCallback(
     async (buf: LoadedImageBuffer) => {
       const token = ++processTokenRef.current;
+      secondCheckTokenRef.current += 1;
+      setSecondPhotoCandidate(null);
+      setIsCheckingSecondPhoto(false);
       clearScanTimers();
       skipScanRequestedRef.current = false;
       setScanStartedAtMs((prev) => prev ?? performance.now());
@@ -571,10 +593,92 @@ export default function App() {
     setInspectedLipstick(null);
     setTryOnBlushId(null);
     setTryOnEyeshadowId(null);
+    secondCheckTokenRef.current += 1;
+    setSecondPhotoCandidate(null);
+    setIsCheckingSecondPhoto(false);
     setActiveStep("photo");
     finishProgress();
     showToast("Sẵn sàng chọn ảnh khác", "info");
   }, [clearScanTimers, finishProgress, showToast]);
+
+  const analyzeSecondPhotoBuffer = useCallback(
+    async (buf: LoadedImageBuffer) => {
+      const checkToken = ++secondCheckTokenRef.current;
+      setIsCheckingSecondPhoto(true);
+      showToast("Đang đối chiếu ảnh thứ 2…", "info");
+      try {
+        const autoBox = detectInitialFaceBox(buf.rgba, buf.width, buf.height);
+        let secondLandmarks: Array<[number, number, number]> | null = null;
+        let faceCount = 1;
+        try {
+          const detected = await detectNeuralFaceLandmarks(buf.rgba, buf.width, buf.height);
+          faceCount = detected.faceCount;
+          if (detected.faceCount === 1 && detected.landmarks && detected.landmarks.length >= 468) {
+            secondLandmarks = detected.landmarks;
+          }
+        } catch {
+          secondLandmarks = null;
+        }
+        if (checkToken !== secondCheckTokenRef.current) return;
+        if (faceCount > 1) {
+          showToast("Ảnh thứ 2 có nhiều hơn 1 khuôn mặt — hãy chọn ảnh 1 người.", "info");
+          return;
+        }
+        const secondReport = runPortraitAnalysisPipeline(
+          buf.rgba,
+          buf.width,
+          buf.height,
+          autoBox,
+          {
+            wbMethod,
+            occasion,
+            texture,
+            neuralLandmarks: secondLandmarks,
+            seed: debugSeedOverride !== null ? debugSeedOverride : undefined,
+          }
+        );
+        if (secondReport.skinEvidence.usedRegionFallback && !secondLandmarks) {
+          showToast("Không thấy rõ khuôn mặt trong ảnh thứ 2.", "info");
+          return;
+        }
+        setSecondPhotoCandidate({
+          buffer: buf,
+          report: secondReport,
+          landmarks: secondLandmarks,
+          faceBox: autoBox,
+        });
+        showToast("Đã đối chiếu xong 2 ảnh", "success");
+      } catch {
+        if (checkToken === secondCheckTokenRef.current) {
+          showToast("Không đọc được ảnh thứ 2 để đối chiếu.", "info");
+        }
+      } finally {
+        if (checkToken === secondCheckTokenRef.current) {
+          setIsCheckingSecondPhoto(false);
+        }
+      }
+    },
+    [wbMethod, occasion, texture, debugSeedOverride, showToast]
+  );
+
+  const handleUseSecondPhotoAsPrimary = useCallback(() => {
+    if (!secondPhotoCandidate) return;
+    const { buffer, landmarks, faceBox: nextBox } = secondPhotoCandidate;
+    processTokenRef.current += 1;
+    secondCheckTokenRef.current += 1;
+    setImageBuffer(buffer);
+    setActiveDemoId(null);
+    setFaceBox(nextBox);
+    setNeuralLandmarks(landmarks);
+    setLandmarkStatus(landmarks ? "neural" : "fallback");
+    setFaceDetection("found");
+    setScanPhase(null);
+    setIsDecodingImage(false);
+    setSecondPhotoCandidate(null);
+    setIsCheckingSecondPhoto(false);
+    setViewportMode("corrected");
+    showToast("Đã chuyển sang kết quả ảnh thứ 2", "success");
+  }, [secondPhotoCandidate, showToast]);
 
   const handleResetFaceBox = useCallback(() => {
     if (!imageBuffer) {
@@ -654,6 +758,38 @@ export default function App() {
       loadFromUrl(preset.url, preset.label, sampleFaceUrl);
     },
     [beginProgress, finishProgress, processLoadedBuffer, quickTryOnProduct, activeStep]
+  );
+
+  const loadSecondDemoPreset = useCallback(
+    (preset: DemoPortraitPreset) => {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        try {
+          const rawBuf = imageElementToBuffer(
+            img,
+            preset.label,
+            512,
+            preset.simulatedCctK === undefined ? preset.url : undefined
+          );
+          const buf: LoadedImageBuffer =
+            preset.simulatedCctK !== undefined
+              ? {
+                  ...rawBuf,
+                  rgba: simulateIndoorLightingRgba(rawBuf.rgba, preset.simulatedCctK),
+                }
+              : rawBuf;
+          void analyzeSecondPhotoBuffer(buf);
+        } catch {
+          showToast("Không tải được ảnh mẫu thứ 2.", "info");
+        }
+      };
+      img.onerror = () => {
+        showToast("Không tải được ảnh mẫu thứ 2.", "info");
+      };
+      img.src = preset.url;
+    },
+    [analyzeSecondPhotoBuffer, showToast]
   );
 
   const handleCycleDemoPortrait = useCallback(() => {
@@ -870,6 +1006,31 @@ export default function App() {
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
+    const isSecondCheck = pendingSecondPhotoRef.current;
+    pendingSecondPhotoRef.current = false;
+
+    if (isSecondCheck) {
+      const objectUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const buf = imageElementToBuffer(img, file.name, 512);
+          void analyzeSecondPhotoBuffer(buf);
+        } catch {
+          showToast("Không xử lý được ảnh thứ 2.", "info");
+        } finally {
+          URL.revokeObjectURL(objectUrl);
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        showToast("Tệp ảnh thứ 2 không hợp lệ.", "info");
+      };
+      img.src = objectUrl;
+      event.target.value = "";
+      return;
+    }
+
     setImageError(null);
     setActiveDemoId(null);
     setIsDecodingImage(true);
@@ -931,6 +1092,16 @@ export default function App() {
 
   const handleCapturedCameraFrame = useCallback(
     (frame: CapturedCameraFrame) => {
+      if (pendingSecondPhotoRef.current) {
+        pendingSecondPhotoRef.current = false;
+        void analyzeSecondPhotoBuffer({
+          ...frame,
+          naturalWidth: frame.width,
+          naturalHeight: frame.height,
+        });
+        return;
+      }
+
       if (uploadedObjectUrlRef.current) {
         URL.revokeObjectURL(uploadedObjectUrlRef.current);
         uploadedObjectUrlRef.current = null;
@@ -954,14 +1125,18 @@ export default function App() {
         naturalHeight: frame.height,
       });
     },
-    [beginProgress, processLoadedBuffer, quickTryOnProduct]
+    [analyzeSecondPhotoBuffer, beginProgress, processLoadedBuffer, quickTryOnProduct]
   );
 
   const openGalleryPicker = useCallback(() => {
+    pendingSecondPhotoRef.current = false;
     triggerNativePhotoInput(galleryInputRef.current);
   }, []);
 
   const openLiveCamera = useCallback(() => {
+    pendingSecondPhotoRef.current = false;
+    setCameraCapturePurpose("primary");
+    setCameraWhitePaperMode(false);
     const strategy = resolveCameraCaptureStrategy(getRuntimeCameraPlatformEnv());
     if (strategy === "native_photo_input") {
       // iPhone/iOS: synchronously trigger native photo-only camera capture so iOS NEVER opens a fullscreen video player
@@ -969,6 +1144,28 @@ export default function App() {
       return;
     }
     setCameraModalOpen(true);
+  }, []);
+
+  const openLiveCameraWithWhitePaper = useCallback(() => {
+    pendingSecondPhotoRef.current = false;
+    setCameraCapturePurpose("primary");
+    setCameraWhitePaperMode(true);
+    const strategy = resolveCameraCaptureStrategy(getRuntimeCameraPlatformEnv());
+    if (strategy === "native_photo_input") {
+      triggerNativePhotoInput(cameraInputRef.current);
+      return;
+    }
+    setCameraModalOpen(true);
+  }, []);
+
+  const openPrimaryPhotoSheet = useCallback(() => {
+    setPhotoPickerMode("primary");
+    setPhotoSheetOpen(true);
+  }, []);
+
+  const handleStartSecondPhotoCheck = useCallback(() => {
+    setPhotoPickerMode("second_check");
+    setPhotoSheetOpen(true);
   }, []);
 
   const rawReport: ConsultationReport | null = useMemo(() => {
@@ -996,6 +1193,13 @@ export default function App() {
     [rawReport, faceDetection]
   );
   const report = analysisValidity?.status === "reject" ? null : rawReport;
+  const twoPhotoCheck: TwoPhotoConsistencyReport | null = useMemo(
+    () =>
+      report && secondPhotoCandidate
+        ? evaluateTwoPhotoConsistency(report, secondPhotoCandidate.report)
+        : null,
+    [report, secondPhotoCandidate]
+  );
   const analysisConfidence = useMemo(
     () => (report ? computeAnalysisConfidence(report) : null),
     [report]
@@ -1258,6 +1462,11 @@ export default function App() {
     [topMatches, showToast, switchStep]
   );
 
+  const handleOpenShadeChecker = useCallback(() => {
+    setStudioMode("checker");
+    switchStep("studio");
+  }, [switchStep]);
+
   const handleFindDupeForProduct = useCallback(
     (product?: MatchedProduct | null) => {
       if (product) {
@@ -1493,6 +1702,7 @@ export default function App() {
             onPickGallery={openGalleryPicker}
             onPickCamera={openLiveCamera}
             onSelectDemo={loadDemoPreset}
+            onOpenShadeChecker={handleOpenShadeChecker}
             onBrowseDupes={() => {
               setStudioMode("dupes");
               switchStep("studio");
@@ -1513,6 +1723,7 @@ export default function App() {
               onPickGallery={openGalleryPicker}
               onPickCamera={openLiveCamera}
               onSelectDemo={loadDemoPreset}
+              onOpenShadeChecker={handleOpenShadeChecker}
               onBrowseDupes={() => {
                 setStudioMode("dupes");
                 switchStep("studio");
@@ -1546,8 +1757,14 @@ export default function App() {
               savedIds={savedIds}
               onToggleSave={handleToggleSave}
               onInspectProduct={setDetailProduct}
-              onOpenPhotoPicker={() => setPhotoSheetOpen(true)}
+              onOpenPhotoPicker={openPrimaryPhotoSheet}
               onRetakePhoto={openLiveCamera}
+              onRetakeWithWhitePaper={openLiveCameraWithWhitePaper}
+              twoPhotoCheck={twoPhotoCheck}
+              isCheckingSecondPhoto={isCheckingSecondPhoto}
+              onStartSecondPhotoCheck={handleStartSecondPhotoCheck}
+              onUseSecondPhotoAsPrimary={handleUseSecondPhotoAsPrimary}
+              onClearSecondPhotoCheck={() => setSecondPhotoCandidate(null)}
               onTryLipstick={handleOpenProductInStudio}
               onTryBeautyStyle={(styleId) => {
                 setInitialBeautyStyleId(styleId);
@@ -1564,25 +1781,27 @@ export default function App() {
               }}
               onQuickTryOn={setQuickTryOnProduct}
               onApplyHarmonyPalette={handleApplyHarmonyPalette}
+              onOpenShadeChecker={handleOpenShadeChecker}
               onOpenDupes={handleFindDupeForProduct}
               onOpenShareCard={handleOpenShareCardFromVerdict}
               onOpenExpertSettings={() => setExpertSettingsOpen(true)}
             />
           ))}
 
-        {/* STEP 3 · FULL-FACE TRY-ON, AFFORDABLE DUPE FINDER & EDITORIAL CATALOG */}
+        {/* STEP 3 · FULL-FACE TRY-ON, PRE-PURCHASE CHECKER, DUPE FINDER & EDITORIAL CATALOG */}
         {activeStep === "studio" && (
           <div className="space-y-3 w-full">
-            {/* Clean 3-Mode Sub-Switcher inside Step 3 */}
+            {/* Clean 4-Mode Sub-Switcher inside Step 3 */}
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#0D0D0D]/20">
               <div
                 role="tablist"
                 aria-label="Không gian thử và chọn mỹ phẩm"
-                className="grid grid-cols-3 sm:inline-flex items-stretch border border-[#0D0D0D]/30 bg-white w-full sm:w-auto divide-x divide-[#0D0D0D]/20"
+                className="grid grid-cols-4 sm:inline-flex items-stretch border border-[#0D0D0D]/30 bg-white w-full sm:w-auto divide-x divide-[#0D0D0D]/20"
               >
                 {(
                   [
                     { id: "mirror" as const, label: "Thử đồ", icon: ScanFace },
+                    { id: "checker" as const, label: "Kiểm màu", icon: Pipette },
                     { id: "dupes" as const, label: "Tìm dupe", icon: ArrowLeftRight },
                     { id: "catalog" as const, label: "Kho màu", icon: ShoppingBag },
                   ] as const
@@ -1597,7 +1816,7 @@ export default function App() {
                       data-testid={`studio-subtab-${mode.id}`}
                       aria-selected={active}
                       onClick={() => setStudioMode(mode.id)}
-                      className={`min-h-[36px] px-3 sm:px-4 py-1 text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
+                      className={`min-h-[38px] sm:min-h-[36px] px-2 sm:px-4 py-1 text-[11px] sm:text-xs inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
                         active
                           ? "bg-[#0D0D0D] text-white font-bold"
                           : "bg-white text-[#52524E] hover:bg-[#ECEAE4] hover:text-[#0D0D0D] font-semibold"
@@ -1617,7 +1836,7 @@ export default function App() {
               {!report && (
                 <button
                   type="button"
-                  onClick={() => setPhotoSheetOpen(true)}
+                  onClick={openPrimaryPhotoSheet}
                   className="hidden sm:inline-flex min-h-[36px] px-3.5 py-1 border border-[#0D0D0D]/40 hover:border-[#0D0D0D] bg-white hover:bg-[#0D0D0D] hover:text-white text-xs font-semibold text-[#0D0D0D] items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
                 >
                   <Camera className="w-3.5 h-3.5 text-[#E11D2E]" />
@@ -1634,6 +1853,7 @@ export default function App() {
                   onPickGallery={openGalleryPicker}
                   onPickCamera={openLiveCamera}
                   onSelectDemo={loadDemoPreset}
+                  onOpenShadeChecker={() => setStudioMode("checker")}
                   onBrowseDupes={() => setStudioMode("dupes")}
                   onBrowseCatalog={() => setStudioMode("catalog")}
                 />
@@ -1676,6 +1896,20 @@ export default function App() {
                   />
                 </Suspense>
               ))}
+
+            {studioMode === "checker" && (
+              <Suspense fallback={lazyTabFallback}>
+                <ShadeCheckerView
+                  products={products}
+                  report={report}
+                  savedIds={savedIds}
+                  onToggleSave={handleToggleSave}
+                  onTryProduct={handleOpenProductInStudio}
+                  onCompareProducts={handleCompareOriginalVsDupe}
+                  onRequestAnalysis={openPrimaryPhotoSheet}
+                />
+              </Suspense>
+            )}
 
             {studioMode === "dupes" && (
               <DupeFinderView
@@ -1761,8 +1995,9 @@ export default function App() {
                   demoPresets={DEMO_PORTRAIT_PRESETS}
                   activeDemoId={activeDemoId}
                   onSelectDemo={loadDemoPreset}
-                  onOpenPhotoPicker={() => setPhotoSheetOpen(true)}
+                  onOpenPhotoPicker={openPrimaryPhotoSheet}
                   onRetakePhoto={openLiveCamera}
+                  onRetakeWithWhitePaper={openLiveCameraWithWhitePaper}
                   onNotify={(msg) => showToast(msg, "success")}
                   isDemoPortrait={activeDemoId !== null}
                 />
@@ -1832,13 +2067,41 @@ export default function App() {
       {/* Modals & Slide-Over Drawers */}
       <PhotoPickerSheet
         open={photoSheetOpen}
+        mode={photoPickerMode}
         demoPresets={DEMO_PORTRAIT_PRESETS}
-        activeDemoId={activeDemoId}
+        activeDemoId={photoPickerMode === "primary" ? activeDemoId : null}
         hasPortrait={Boolean(report)}
         onClose={() => setPhotoSheetOpen(false)}
-        onPickCamera={openLiveCamera}
-        onPickGallery={openGalleryPicker}
-        onSelectDemo={loadDemoPreset}
+        onPickCamera={() => {
+          if (photoPickerMode === "second_check") {
+            pendingSecondPhotoRef.current = true;
+            setCameraCapturePurpose("second_check");
+            setCameraWhitePaperMode(true);
+            const strategy = resolveCameraCaptureStrategy(getRuntimeCameraPlatformEnv());
+            if (strategy === "native_photo_input") {
+              triggerNativePhotoInput(cameraInputRef.current);
+              return;
+            }
+            setCameraModalOpen(true);
+            return;
+          }
+          openLiveCamera();
+        }}
+        onPickGallery={() => {
+          if (photoPickerMode === "second_check") {
+            pendingSecondPhotoRef.current = true;
+            triggerNativePhotoInput(galleryInputRef.current);
+            return;
+          }
+          openGalleryPicker();
+        }}
+        onSelectDemo={(preset) => {
+          if (photoPickerMode === "second_check") {
+            loadSecondDemoPreset(preset);
+            return;
+          }
+          loadDemoPreset(preset);
+        }}
         onClearPortrait={handleClearPortrait}
       />
 
@@ -1922,10 +2185,22 @@ export default function App() {
 
       <CameraCaptureModal
         open={cameraModalOpen}
-        onClose={() => setCameraModalOpen(false)}
+        initialWhitePaperMode={cameraWhitePaperMode}
+        headerTitle={
+          cameraCapturePurpose === "second_check" ? "Chụp ảnh thứ 2 để đối chiếu" : undefined
+        }
+        onClose={() => {
+          setCameraModalOpen(false);
+        }}
         onCaptureFrame={handleCapturedCameraFrame}
-        onFallbackNativeCamera={() => triggerNativePhotoInput(cameraInputRef.current)}
-        onFallbackGallery={openGalleryPicker}
+        onFallbackNativeCamera={() => {
+          pendingSecondPhotoRef.current = cameraCapturePurpose === "second_check";
+          triggerNativePhotoInput(cameraInputRef.current);
+        }}
+        onFallbackGallery={() => {
+          pendingSecondPhotoRef.current = cameraCapturePurpose === "second_check";
+          triggerNativePhotoInput(galleryInputRef.current);
+        }}
       />
 
       <ProductDetailSheet

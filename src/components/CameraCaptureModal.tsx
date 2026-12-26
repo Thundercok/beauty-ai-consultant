@@ -1,10 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Camera, FlipHorizontal2, ImagePlus, RefreshCw, X } from "lucide-react";
+import { Camera, Check, FileText, FlipHorizontal2, ImagePlus, RefreshCw, X } from "lucide-react";
 import {
+  WHITE_PAPER_GUIDE_BOX_RIGHT,
   analyzeCameraFrame,
   computeCoverCrop,
+  detectLiveWhitePaperInGuide,
   type FaceAlignmentReading,
   type LightingReading,
+  type WhitePaperGuideReading,
 } from "../lib/beauty/cameraAssistant";
 import { applyInlineCameraVideoGuards } from "../lib/beauty/cameraPlatform";
 import { FaceAlignmentGuideOverlay } from "./FaceAlignmentGuideOverlay";
@@ -19,6 +22,9 @@ export interface CapturedCameraFrame {
 
 interface CameraCaptureModalProps {
   open: boolean;
+  initialWhitePaperMode?: boolean;
+  headerTitle?: string;
+  headerSubtitle?: string;
   onClose: () => void;
   onCaptureFrame: (frame: CapturedCameraFrame) => void;
   onFallbackNativeCamera: () => void;
@@ -48,8 +54,21 @@ const INITIAL_ALIGNMENT: FaceAlignmentReading = {
   horizontalOffset: 0,
 };
 
+const INITIAL_WHITE_PAPER: WhitePaperGuideReading = {
+  detected: false,
+  status: "searching",
+  side: null,
+  labelVi: "Cầm tờ giấy trắng cạnh má",
+  hintVi: "Đặt tờ giấy trắng gọn vào khung nét đứt cạnh má để chuẩn ánh sáng.",
+  meanLuma: 0,
+  clipped: false,
+};
+
 export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
   open,
+  initialWhitePaperMode = false,
+  headerTitle,
+  headerSubtitle,
   onClose,
   onCaptureFrame,
   onFallbackNativeCamera,
@@ -62,8 +81,10 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
   const [cameraState, setCameraState] = useState<"starting" | "live" | "unavailable">("starting");
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [mirrored, setMirrored] = useState(true);
+  const [whitePaperMode, setWhitePaperMode] = useState(initialWhitePaperMode);
   const [lighting, setLighting] = useState<LightingReading>(INITIAL_LIGHTING);
   const [alignment, setAlignment] = useState<FaceAlignmentReading>(INITIAL_ALIGNMENT);
+  const [paperGuide, setPaperGuide] = useState<WhitePaperGuideReading>(INITIAL_WHITE_PAPER);
   const [retryCounter, setRetryCounter] = useState(0);
   const [capturedFrame, setCapturedFrame] = useState<CapturedCameraFrame | null>(null);
   const [capturedPreviewUrl, setCapturedPreviewUrl] = useState<string | null>(null);
@@ -94,10 +115,12 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
     }
 
     let cancelled = false;
+    setWhitePaperMode(initialWhitePaperMode);
     setCameraState("starting");
     setCameraError(null);
     setLighting(INITIAL_LIGHTING);
     setAlignment(INITIAL_ALIGNMENT);
+    setPaperGuide(INITIAL_WHITE_PAPER);
     setCapturedFrame(null);
     setCapturedPreviewUrl(null);
 
@@ -166,7 +189,7 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
       cancelled = true;
       stopCamera();
     };
-  }, [open, retryCounter, stopCamera]);
+  }, [open, initialWhitePaperMode, retryCounter, stopCamera]);
 
   useEffect(() => {
     if (!open || cameraState !== "live") return;
@@ -207,10 +230,13 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
 
       setLighting(frameLighting);
       setAlignment(frameAlignment);
+      if (whitePaperMode) {
+        setPaperGuide(detectLiveWhitePaperInGuide(imgData.data, sampleW, sampleH));
+      }
     }, 260);
 
     return () => window.clearInterval(timer);
-  }, [open, cameraState, mirrored]);
+  }, [open, cameraState, mirrored, whitePaperMode]);
 
   const handleCapturePhoto = useCallback(() => {
     const video = videoRef.current;
@@ -292,15 +318,36 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
           <div className="min-w-0">
             <h2
               id="camera-studio-title"
-              className="font-display text-base font-bold tracking-tight text-white leading-tight"
+              className="font-display text-base font-bold tracking-tight text-white leading-tight truncate"
             >
-              Chụp ảnh chân dung
+              {headerTitle ?? (whitePaperMode ? "Chuẩn sáng bằng giấy trắng" : "Chụp ảnh chân dung")}
             </h2>
             <p className="text-[11px] text-white/65 mt-0.5 truncate">
-              Nhìn thẳng, giữ khuôn mặt ở ánh sáng đều
+              {headerSubtitle ??
+                (whitePaperMode
+                  ? "Cầm giấy trắng cạnh má để chuẩn sáng"
+                  : "Nhìn thẳng, giữ khuôn mặt ở ánh sáng đều")}
             </p>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              data-testid="camera-white-paper-toggle"
+              aria-pressed={whitePaperMode}
+              onClick={() => {
+                setWhitePaperMode((prev) => !prev);
+                setPaperGuide(INITIAL_WHITE_PAPER);
+              }}
+              title="Bật/tắt khung cầm giấy trắng cạnh má"
+              className={`min-h-[38px] px-2.5 border text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap ${
+                whitePaperMode
+                  ? "bg-white text-[#0D0D0D] border-white"
+                  : "bg-transparent text-white/80 border-white/25 hover:text-white hover:border-white/60"
+              }`}
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span>Giấy trắng</span>
+            </button>
             <button
               type="button"
               onClick={() => setMirrored((m) => !m)}
@@ -356,9 +403,61 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
             />
           )}
 
-          {!capturedFrame && <FaceAlignmentGuideOverlay alignment={alignment} />}
+          {!capturedFrame && cameraState === "live" && (
+            <FaceAlignmentGuideOverlay alignment={alignment} />
+          )}
 
-          {!capturedFrame && (
+          {/* Optional Cheek-Side White-Paper Calibration Guide Box */}
+          {!capturedFrame && cameraState === "live" && whitePaperMode && (
+            <>
+              <div
+                data-testid="white-paper-guide-box"
+                aria-hidden="true"
+                style={{
+                  left: `${WHITE_PAPER_GUIDE_BOX_RIGHT.x * 100}%`,
+                  top: `${WHITE_PAPER_GUIDE_BOX_RIGHT.y * 100}%`,
+                  width: `${WHITE_PAPER_GUIDE_BOX_RIGHT.w * 100}%`,
+                  height: `${WHITE_PAPER_GUIDE_BOX_RIGHT.h * 100}%`,
+                }}
+                className={`pointer-events-none absolute z-20 border-2 border-dashed flex flex-col items-center justify-center px-1 text-center transition-colors ${
+                  paperGuide.detected
+                    ? "border-[#10B981] bg-[#10B981]/18 text-white"
+                    : paperGuide.status === "clipped" || paperGuide.status === "too_dark"
+                      ? "border-[#F59E0B] bg-[#F59E0B]/15 text-white"
+                      : "border-white/85 bg-white/10 text-white"
+                }`}
+              >
+                {paperGuide.detected ? (
+                  <Check className="w-4 h-4 text-[#34D399] mb-1" />
+                ) : (
+                  <FileText className="w-4 h-4 text-white/85 mb-1" />
+                )}
+                <span className="font-mono text-[9.5px] font-semibold uppercase tracking-wide leading-tight">
+                  Giấy trắng
+                </span>
+              </div>
+
+              <div
+                data-testid="white-paper-live-status"
+                className={`pointer-events-none absolute bottom-3 inset-x-3 z-20 px-3 py-2 border backdrop-blur-md text-xs flex items-center justify-between gap-2 ${
+                  paperGuide.detected
+                    ? "bg-[#064E3B]/88 border-[#34D399] text-white"
+                    : "bg-[#0D0D0D]/82 border-white/25 text-white"
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="font-semibold text-[11px] leading-tight truncate">
+                    {paperGuide.labelVi}
+                  </div>
+                  <div className="text-[10.5px] text-white/80 leading-snug truncate mt-0.5">
+                    {paperGuide.hintVi}
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+
+          {!capturedFrame && cameraState === "live" && (
             <div className="absolute top-3 inset-x-3 z-20">
               <LightingAssistantOverlay reading={lighting} />
             </div>
@@ -366,7 +465,7 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
 
           {/* Starting / Camera Unavailable Panel */}
           {!capturedFrame && cameraState !== "live" && (
-            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center p-6 text-center pointer-events-auto">
+            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center p-6 text-center pointer-events-auto">
               <div className="max-w-[300px] bg-white text-[#0D0D0D] border border-[#0D0D0D] p-5 space-y-3">
                 {cameraState === "starting" ? (
                   <>

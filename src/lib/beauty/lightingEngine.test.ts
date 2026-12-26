@@ -862,3 +862,136 @@ test("legacy methods planckian_grey_edge, planckian_sog, and none remain unchang
     assert.equal(next.preferences.wbMethod, m);
   }
 });
+
+test("held white paper beside cheek is detected in dark room & warm 2700K, slashing error and uncertainty", () => {
+  // Deep skin portrait in a dark room with NO neural landmarks (worst-case ambiguous dark room)
+  const darkRoomSpec: PortraitSpec = {
+    ...EIGHT_PORTRAITS[5], // deep warm skin
+    id: "dark_room_with_paper",
+    bgBright: [0.06, 0.055, 0.055],
+    bgMid: [0.05, 0.048, 0.048],
+    bgAccent: [0.07, 0.05, 0.045],
+  };
+  const { linBuf, geom } = renderPortrait(darkRoomSpec);
+  const daylightRgba = encodeLinearToRgba(linBuf);
+  const baseDaylight = runPortraitAnalysisPipeline(daylightRgba, W, H, geom.box, {
+    wbMethod: "none",
+    occasion: "daily",
+    texture: "combination",
+    neuralLandmarks: geom.landmarks,
+  });
+  const baseLab: [number, number, number] = [
+    baseDaylight.skinMetrics.L_star,
+    baseDaylight.skinMetrics.a_star,
+    baseDaylight.skinMetrics.b_star,
+  ];
+
+  // Add a matte white paper card (rho = 0.78) beside the right cheek in linear scene space
+  const linWithPaper = new Float32Array(linBuf);
+  const px0 = Math.round(W * 0.73);
+  const px1 = Math.round(W * 0.94);
+  const py0 = Math.round(H * 0.34);
+  const py1 = Math.round(H * 0.64);
+  for (let y = py0; y <= py1; y++) {
+    for (let x = px0; x <= px1; x++) {
+      const idx = (y * W + x) * 3;
+      linWithPaper[idx] = 0.78;
+      linWithPaper[idx + 1] = 0.78;
+      linWithPaper[idx + 2] = 0.78;
+    }
+  }
+
+  // Case A: 1/4 brightness dark room WITH white paper (even with fallback box, no eye landmarks!)
+  const idMat = [
+    [1, 0, 0],
+    [0, 1, 0],
+    [0, 0, 1],
+  ];
+  const dimNoPaper = applyMatrixAndGain(linBuf, idMat, 0.25);
+  const dimWithPaper = applyMatrixAndGain(linWithPaper, idMat, 0.25);
+
+  const repNoPaper = runPortraitAnalysisPipeline(dimNoPaper, W, H, geom.box, {
+    wbMethod: "adaptive",
+    occasion: "daily",
+    texture: "combination",
+    neuralLandmarks: null,
+  });
+  const repWithPaper = runPortraitAnalysisPipeline(dimWithPaper, W, H, geom.box, {
+    wbMethod: "adaptive",
+    occasion: "daily",
+    texture: "combination",
+    neuralLandmarks: null,
+  });
+
+  assert.equal(repNoPaper.whiteBalance.brightness?.whitePaper?.detected, false);
+  assert.equal(repNoPaper.whiteBalance.brightness?.showWhitePaperRetakeTip, true);
+
+  assert.equal(repWithPaper.whiteBalance.brightness?.whitePaper?.detected, true);
+  assert.equal(repWithPaper.whiteBalance.brightness?.whitePaper?.side, "right");
+  assert.equal(repWithPaper.whiteBalance.brightness?.whitePaper?.clipped, false);
+  assert.equal(repWithPaper.whiteBalance.brightness?.showWhitePaperRetakeTip, false);
+  assert.ok(
+    (repWithPaper.whiteBalance.brightness?.brightnessUncertaintyL ?? 99) < 3.5,
+    `White paper calibration should drop uncertainty below 3.5 L*, got ${repWithPaper.whiteBalance.brightness?.brightnessUncertaintyL}`
+  );
+
+  const deNoPaper = ciede2000(baseLab, [
+    repNoPaper.skinMetrics.L_star,
+    repNoPaper.skinMetrics.a_star,
+    repNoPaper.skinMetrics.b_star,
+  ]);
+  const deWithPaper = ciede2000(baseLab, [
+    repWithPaper.skinMetrics.L_star,
+    repWithPaper.skinMetrics.a_star,
+    repWithPaper.skinMetrics.b_star,
+  ]);
+  assert.ok(
+    deWithPaper < 3.5 && deWithPaper < deNoPaper * 0.4,
+    `White paper in 1/4 dark room should slash ΔE00 dramatically: noPaper=${deNoPaper.toFixed(2)}, withPaper=${deWithPaper.toFixed(2)}`
+  );
+
+  // Case B: Warm 2700K at 1/2 brightness WITH white paper
+  const mWarm = buildBradfordShiftMatrix(illuminantLocusLinearRgb(2700));
+  const warmDimWithPaper = applyMatrixAndGain(linWithPaper, mWarm, 0.5);
+  const repWarmPaper = runPortraitAnalysisPipeline(warmDimWithPaper, W, H, geom.box, {
+    wbMethod: "adaptive",
+    occasion: "daily",
+    texture: "combination",
+    neuralLandmarks: geom.landmarks,
+  });
+  assert.equal(repWarmPaper.whiteBalance.brightness?.whitePaper?.detected, true);
+  const deWarmPaper = ciede2000(baseLab, [
+    repWarmPaper.skinMetrics.L_star,
+    repWarmPaper.skinMetrics.a_star,
+    repWarmPaper.skinMetrics.b_star,
+  ]);
+  assert.ok(
+    deWarmPaper < 4.5,
+    `White paper under dim Warm 2700K should recover accurate skin color (ΔE00=${deWarmPaper.toFixed(2)})`
+  );
+});
+
+test("uniform white studio wall does NOT false-trigger white-paper card detection", () => {
+  const studioWallSpec: PortraitSpec = {
+    ...EIGHT_PORTRAITS[0],
+    id: "uniform_white_wall",
+    bgBright: [0.76, 0.76, 0.76],
+    bgMid: [0.76, 0.76, 0.76],
+    bgAccent: [0.76, 0.76, 0.76],
+  };
+  const { linBuf, geom } = renderPortrait(studioWallSpec);
+  const rgba = encodeLinearToRgba(linBuf);
+  const report = runPortraitAnalysisPipeline(rgba, W, H, geom.box, {
+    wbMethod: "adaptive",
+    occasion: "daily",
+    texture: "combination",
+    neuralLandmarks: geom.landmarks,
+  });
+
+  assert.equal(
+    report.whiteBalance.brightness?.whitePaper?.detected,
+    false,
+    "A plain uniform white wall behind the face must NOT be mistaken for a held paper card"
+  );
+});
+
