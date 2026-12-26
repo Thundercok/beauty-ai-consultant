@@ -82,17 +82,31 @@ function shiftReport(report: ConsultationReport, shift: ColourShift): Consultati
   };
 }
 
-/** The 10 shifted copies: L* +-2 sigma (+-28 when the photo is untrusted), a* +-3, b* +-4, and the 4 corners of L* with b*. */
-export function buildShiftedReports(report: ConsultationReport): ShiftedReport[] {
-  const sigma =
+function brightnessSigma(report: ConsultationReport): number {
+  return (
     report.whiteBalance.brightness?.brightnessUncertaintyL ??
     report.season.brightnessUncertaintyL ??
-    3.2;
+    3.2
+  );
+}
+
+/**
+ * True when the photo's brightness cannot be trusted: uncertainty at the moderate limit or above,
+ * or the exposure gain hit its limit. A "buy" never holds on such a photo (9 of 19 were right).
+ */
+export function isBrightnessUntrusted(report: ConsultationReport): boolean {
+  return (
+    brightnessSigma(report) >= MODERATE_UNCERTAINTY_L ||
+    report.whiteBalance.brightness?.exposureGainClamped === true
+  );
+}
+
+/** The 10 shifted copies: L* +-2 sigma (+-28 when the photo is untrusted), a* +-3, b* +-4, and the 4 corners of L* with b*. */
+export function buildShiftedReports(report: ConsultationReport): ShiftedReport[] {
+  const sigma = brightnessSigma(report);
   // At or above the moderate limit, or when the exposure gain hit its limit, the photo's own
   // number understates the real error: use a fixed large shift instead.
-  const untrusted =
-    sigma >= MODERATE_UNCERTAINTY_L ||
-    report.whiteBalance.brightness?.exposureGainClamped === true;
+  const untrusted = isBrightnessUntrusted(report);
   const dL = untrusted ? L_SHIFT_UNTRUSTED : L_SHIFT_PER_SIGMA * sigma;
   const shifts: ColourShift[] = [
     { dL, dA: 0, dB: 0 },
@@ -126,6 +140,14 @@ export function judgeShadeStability<T extends string>(
   tierOf: (r: ConsultationReport, shift: ColourShift | null) => T
 ): ShadeStability<T> {
   const base = tierOf(report, null);
+  // A "buy" on a photo whose brightness is not trusted is never held; "consider" and "skip" may be.
+  if ((base as string) === "buy" && isBrightnessUntrusted(report)) {
+    return {
+      holds: false,
+      tier: null,
+      reasonVi: "Độ sáng ảnh chưa đáng tin, chưa thể chốt nên mua.",
+    };
+  }
   for (const v of variantsOf(report)) {
     if (tierOf(v.report, v.shift) !== base) {
       return { holds: false, tier: null, reasonVi: reasonFor(v.shift) };

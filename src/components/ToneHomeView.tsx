@@ -64,11 +64,13 @@ import { analyzeVnFacialFeaturesFromReport } from "../lib/beauty/vnFeatureAnalys
 import { PRODUCT_TYPE_VI_LABELS, SHAPE_VI_LABELS } from "../lib/beauty/viLabels";
 import type { PhotoPoolResult } from "../lib/beauty/photoPool";
 import { PhotoPoolLine } from "./PhotoPoolLine";
+import { HeldAnswersPanel } from "./HeldAnswersPanel";
 import {
   diagnoseLightingComplement,
   type LightingComplementAdvice,
 } from "../lib/beauty/multiLightFusion";
 import type {
+  CatalogProduct,
   ConsultationReport,
   FaceLandmarksBox,
   MatchedProduct,
@@ -114,6 +116,8 @@ interface ToneHomeViewProps {
   poolPromptDismissed?: boolean;
   onDismissPoolPrompt?: () => void;
   onRemovePoolPhoto?: (index: number) => void;
+  /** Full catalogue, used for the held-answers panel on an uncertain photo. */
+  catalog?: CatalogProduct[];
   onTryLipstick: (product: MatchedProduct | null) => void;
   onTryBeautyStyle?: (styleId: VnBeautyStyleId) => void;
   onTryHairstyle?: (colorHex?: string, hairstyleId?: HairstyleId) => void;
@@ -172,6 +176,7 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
   poolPromptDismissed = false,
   onDismissPoolPrompt,
   onRemovePoolPhoto,
+  catalog = [],
   onTryLipstick,
   onTryBeautyStyle,
   onTryHairstyle,
@@ -548,7 +553,7 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
           >
             <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
             <span>
-              Chưa đủ sáng chuẩn · {resolvedConfidence?.score ?? 0}%
+              Ảnh chưa thật rõ
             </span>
           </div>
         )}
@@ -797,6 +802,10 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
                 (onRetakePhoto ?? onOpenPhotoPicker)();
               }}
             />
+          )}
+
+          {!isCertainVerdict && (
+            <HeldAnswersPanel report={report} catalog={catalog} onTryLipstick={onTryLipstick} />
           )}
 
           {/* ACT 1: SPOT-BY-SPOT EDITORIAL VERDICT (only shown when certainty >= 75%) */}

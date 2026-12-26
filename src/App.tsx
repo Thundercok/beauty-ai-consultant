@@ -209,7 +209,6 @@ export default function App() {
   const uploadedObjectUrlRef = useRef<string | null>(null);
   const secondCheckTokenRef = useRef(0);
   const pendingSecondPhotoRef = useRef(false);
-  const isAnalysisCertainRef = useRef(true);
   const toastTimerRef = useRef<number | null>(null);
   const toastSeqRef = useRef(0);
 
@@ -461,16 +460,6 @@ export default function App() {
     (step: GuidedStep) => {
       const token = processTokenRef.current;
       const hasActiveReport = Boolean(imageBuffer);
-      if (
-        step === "studio" &&
-        activeStep === "verdict" &&
-        hasActiveReport &&
-        !isAnalysisCertainRef.current
-      ) {
-        triggerHaptic("soft");
-        showToast("Ảnh dưới 75% — hãy chụp bù sáng trước", "info");
-        return;
-      }
       if (step === "verdict" && hasActiveReport && token > 0) {
         visitedVerdictTokenRef.current = token;
       }
@@ -1236,7 +1225,6 @@ export default function App() {
     () => (report ? computeAnalysisConfidence(report) : null),
     [report]
   );
-  isAnalysisCertainRef.current = analysisConfidence ? analysisConfidence.isCertain : true;
 
   const isProcessingPortrait = isDecodingImage && !report;
 
@@ -1801,6 +1789,7 @@ export default function App() {
               poolPromptDismissed={poolPromptDismissed}
               onDismissPoolPrompt={() => setPoolPromptDismissed(true)}
               onRemovePoolPhoto={handleRemovePoolPhoto}
+              catalog={products}
               onTryLipstick={handleOpenProductInStudio}
               onTryBeautyStyle={(styleId) => {
                 setInitialBeautyStyleId(styleId);

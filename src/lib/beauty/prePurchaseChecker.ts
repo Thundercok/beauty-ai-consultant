@@ -427,7 +427,7 @@ export function findClosestCatalogShades(
   return scored.slice(0, limit);
 }
 
-function scoreCandidateForPortrait(
+export function scoreCandidateForPortrait(
   candidate: {
     id: number;
     brand: string;
