@@ -279,8 +279,26 @@ export function computeAnalysisConfidence(
     }
   }
 
+  // Brightness not recovered (gain wanted lay beyond the allowed range): never certain.
+  const brightnessNotRecovered =
+    !report.fusion && wb.brightness?.exposureGainClamped === true;
+  if (brightnessNotRecovered && !noSkinEvidence) {
+    score = Math.min(score, CONFIDENCE_CERTAINTY_THRESHOLD - 13);
+  }
+
+  // A fused result is certain only if at least one input photo was certain by itself.
+  const fusionNoCertainInput =
+    !!report.fusion &&
+    report.fusion.primaryIsCertain !== true &&
+    report.fusion.secondIsCertain !== true;
+  if (fusionNoCertainInput && !noSkinEvidence) {
+    score = Math.min(score, CONFIDENCE_CERTAINTY_THRESHOLD - 1);
+  }
+
   const isCertain =
     !noSkinEvidence &&
+    !brightnessNotRecovered &&
+    !fusionNoCertainInput &&
     score >= CONFIDENCE_CERTAINTY_THRESHOLD &&
     report.fusion?.status !== "conflict_fallback";
 
@@ -290,12 +308,16 @@ export function computeAnalysisConfidence(
       blockingReason = "no_skin";
     } else if (report.fusion?.status === "conflict_fallback") {
       blockingReason = "fusion_conflict";
+    } else if (brightnessNotRecovered) {
+      blockingReason = wb.brightness?.exposureGainClampSide === "bright" ? "low_confidence" : "dim_light";
     } else if (!report.fusion && isStrongShadowSingle) {
       blockingReason = "side_shadow";
     } else if (!report.fusion && isSevereDimSingle) {
       blockingReason = "dim_light";
     } else if (!report.fusion && isSevereMixedCastSingle) {
       blockingReason = "mixed_cast";
+    } else if (fusionNoCertainInput) {
+      blockingReason = "dim_light";
     } else if (report.fusion && report.fusion.fusedUncertaintyL >= 6.0) {
       blockingReason = "dim_light";
     } else {

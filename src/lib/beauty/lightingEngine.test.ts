@@ -13,6 +13,7 @@ import {
   mat3Vec,
   srgbChannelToLinear,
 } from "./bradfordCat";
+import { computeAnalysisConfidence } from "./analysisConfidence";
 import { illuminantLocusLinearRgb } from "./colorConstancy";
 import {
   LEFT_EYE_CONTOUR_INDICES,
@@ -995,3 +996,42 @@ test("uniform white studio wall does NOT false-trigger white-paper card detectio
   );
 });
 
+
+test("a portrait darkened to 18% records that exposure was NOT recovered, adds the missing L* and is never certain (dim_light)", () => {
+  const idMat = [
+    [1, 0, 0],
+    [0, 1, 0],
+    [0, 0, 1],
+  ];
+  for (const id of ["p3_light_cool", "p5_med_soft", "p7_deep_warm_golden"]) {
+    const spec = EIGHT_PORTRAITS.find((p) => p.id === id)!;
+    const { linBuf, geom } = renderPortrait(spec);
+    const run = (rgba: Uint8ClampedArray) =>
+      runPortraitAnalysisPipeline(rgba, W, H, geom.box, {
+        wbMethod: "adaptive",
+        occasion: "daily",
+        texture: "combination",
+        neuralLandmarks: geom.landmarks,
+      });
+
+    const normal = run(encodeLinearToRgba(linBuf));
+    assert.equal(
+      normal.whiteBalance.brightness?.exposureGainClamped,
+      false,
+      `${id}: a normally exposed photo must not be flagged as clamped`
+    );
+    assert.equal(normal.whiteBalance.brightness?.unrecoveredLogGain, 0);
+
+    const dark = run(applyMatrixAndGain(linBuf, idMat, 0.18));
+    const b = dark.whiteBalance.brightness!;
+    assert.equal(b.exposureGainClamped, true, `${id}: gain wanted beyond the limit must be recorded`);
+    assert.ok((b.unrecoveredLogGain ?? 0) > 0, `${id}: missing log gain must be recorded, got ${b.unrecoveredLogGain}`);
+    assert.ok(
+      b.brightnessUncertaintyL >= 24 * (b.unrecoveredLogGain ?? 0),
+      `${id}: uncertainty ${b.brightnessUncertaintyL} must include 24 L* x ${b.unrecoveredLogGain}`
+    );
+    const conf = computeAnalysisConfidence(dark);
+    assert.equal(conf.isCertain, false, `${id}: dark photo must not be certain (score ${conf.score})`);
+    assert.equal(conf.blockingReason, "dim_light");
+  }
+});

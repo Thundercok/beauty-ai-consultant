@@ -618,13 +618,25 @@ export function fusePortraitReports(
     ).toFixed(3)
   );
 
+  // Each photo must earn certainty on its own: fusing can never turn two doubtful photos into a sure one.
+  const primaryIsCertain = computeAnalysisConfidence(primary).isCertain;
+  const secondIsCertain = computeAnalysisConfidence(second).isCertain;
+  const exactlyOneCertain = primaryIsCertain !== secondIsCertain;
+
   const p1 = computePhotoAxisPrecisions(primary);
   const p2 = computePhotoAxisPrecisions(second);
 
   // Pick visually cleanest portrait canvas for Virtual Try-On rendering
   const q1 = scorePortraitVisualQuality(primary);
   const q2 = scorePortraitVisualQuality(second);
-  const selectedDisplaySource: "primary" | "second" = q2 > q1 + 1.5 ? "second" : "primary";
+  const selectedDisplaySource: "primary" | "second" =
+    primaryIsCertain !== secondIsCertain
+      ? secondIsCertain
+        ? "second"
+        : "primary"
+      : q2 > q1 + 1.5
+        ? "second"
+        : "primary";
   const displayBase = selectedDisplaySource === "second" ? second : primary;
   const selectedDisplayReasonVi =
     selectedDisplaySource === "second"
@@ -648,7 +660,9 @@ export function fusePortraitReports(
   if (preFusionDeltaE00 >= 16.5) {
     // Conflict guard: photos are too different to be the same bare face under normal light drift.
     status = "conflict_fallback";
-    const pickSecond = overallReliability2 > overallReliability1;
+    const pickSecond = exactlyOneCertain
+      ? secondIsCertain
+      : overallReliability2 > overallReliability1;
     wL = pickSecond ? [0, 1] : [1, 0];
     wC = pickSecond ? [0, 1] : [1, 0];
     wLipLA = pickSecond ? [0, 1] : [1, 0];
@@ -656,6 +670,16 @@ export function fusePortraitReports(
     fusedUncertaintyL = Number(
       clamp(Math.min(p1.sigmaL, p2.sigmaL) + 1.8, 2.5, 12.5).toFixed(2)
     );
+  } else if (exactlyOneCertain) {
+    // Only one photo is certain by itself: use its colours alone, never average the doubtful one in.
+    status = "fused_weighted";
+    const useSecond = secondIsCertain;
+    const w: [number, number] = useSecond ? [0, 1] : [1, 0];
+    wL = w;
+    wC = w;
+    wLipLA = w;
+    wLipB = w;
+    fusedUncertaintyL = Number((useSecond ? p2.sigmaL : p1.sigmaL).toFixed(2));
   } else if (preFusionDeltaE00 <= 4.6) {
     // Strong physical confirmation: both illuminants agree on the same skin reflectance
     status = "fused_confirmed";
@@ -698,7 +722,10 @@ export function fusePortraitReports(
   let lipAnchorSource: "primary" | "second" | "balanced" = "balanced";
   let lipAnchorNoteVi = "Đã cân bằng màu môi từ cả 2 nguồn sáng ổn định";
 
-  if (status !== "conflict_fallback") {
+  if (exactlyOneCertain && status !== "conflict_fallback") {
+    lipAnchorSource = secondIsCertain ? "second" : "primary";
+    lipAnchorNoteVi = `Chỉ ảnh ${secondIsCertain ? 2 : 1} đủ chắc chắn nên màu môi lấy riêng từ ảnh đó`;
+  } else if (status !== "conflict_fallback") {
     if (primaryIsOutdoor && !secondIsOutdoor && !p1.noSkin) {
       const targetLA = p1.hasNeural ? 0.9 : 0.84;
       const targetB = p1.hasNeural ? 0.94 : 0.88;
@@ -818,6 +845,10 @@ export function fusePortraitReports(
       ? {
           ...baseBrightness,
           brightnessUncertaintyL: fusedUncertaintyL,
+          // Certainty of a fused result comes from the per-photo gate, not from one photo's clamp flag.
+          exposureGainClamped: false,
+          exposureGainClampSide: null,
+          unrecoveredLogGain: 0,
           uncertaintyLevel,
           showWhitePaperRetakeTip: showRetakeTip,
           retakeTipVi: showRetakeTip ? WHITE_PAPER_RETAKE_TIP_VI : null,
@@ -851,6 +882,8 @@ export function fusePortraitReports(
     isIndoorOutdoorPair,
     lipAnchorSource,
     lipAnchorNoteVi,
+    primaryIsCertain,
+    secondIsCertain,
     postFusionConfidenceScore: 0,
     meetsCertaintyThreshold: false,
     selectedDisplaySource,
@@ -889,6 +922,11 @@ export function fusePortraitReports(
     headlineVi = `Sau khi ghép vẫn dưới ngưỡng ${CONFIDENCE_CERTAINTY_THRESHOLD}% — chưa chốt màu`;
     summaryVi =
       "Cả hai bức ảnh vẫn còn thiếu sáng, bóng đổ hoặc chênh lệch đáng kể nên hệ thống chưa suy luận mùa màu và son. Hãy đổi ảnh 2 bằng tấm ngoài trời / sát cửa sổ rõ mặt.";
+  } else if (exactlyOneCertain) {
+    const which = secondIsCertain ? "ảnh 2" : "ảnh 1";
+    badgeVi = `Chỉ dùng ${which} · ${postConfidence.score}%`;
+    headlineVi = `Chốt theo ${which} vì ảnh còn lại chưa đủ chắc chắn`;
+    summaryVi = `Chỉ ${which} đủ chuẩn nên màu da và môi lấy riêng từ ảnh đó, không trộn ảnh kém vào.`;
   } else if (status === "fused_confirmed") {
     badgeVi = isIndoorOutdoorPair
       ? `Trong nhà + Ngoài trời · ${postConfidence.score}%`

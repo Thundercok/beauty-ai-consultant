@@ -1,4 +1,6 @@
 import { hexToLab, hexToRgb, rgbToHex, rgbToLab } from "./bradfordCat";
+import { computeAnalysisConfidence, type ConfidenceBlockingReason } from "./analysisConfidence";
+import type { AnalysisValidity } from "./analysisValidity";
 import { evaluateHonestMakeupAudit, honestDeltaEToScore } from "./honestMakeupAudit";
 import { DEFAULT_KS, TEXTURE_KS_MAP, kubelkaMunkLipBlend } from "./kubelkaMunk";
 import { ciede2000 } from "./productMatcher";
@@ -28,7 +30,34 @@ export interface SaferAlternativeItem {
   whySaferVi: string;
 }
 
+/** Set when the photo is not good enough to decide: no tier, no score, no alternatives. */
+export interface WithheldVerdictInfo {
+  /** Blocking reason from the certainty gate, or "validity" when the analysis validity is not ok. */
+  blockingReason: ConfidenceBlockingReason | "validity";
+  reasonVi: string;
+  nextStepVi: string;
+}
+
+const WITHHELD_REASON_VI: Record<ConfidenceBlockingReason, string> = {
+  none: "Ảnh chưa đạt ngưỡng chắc chắn.",
+  no_skin: "Không đo được vùng da trên ảnh.",
+  dim_light: "Ảnh quá tối nên độ sáng thật của da chưa khóa được.",
+  side_shadow: "Khuôn mặt đổ bóng một bên quá mạnh.",
+  mixed_cast: "Ánh sáng ám màu hỗn hợp nên sắc da bị lệch.",
+  fusion_conflict: "Hai ảnh lệch sắc da quá lớn để kết luận.",
+  low_confidence: "Độ chắc chắn của ảnh chưa đủ ngưỡng.",
+};
+
+const WITHHELD_NEXT_STEP_VI: Partial<Record<ConfidenceBlockingReason, string>> = {
+  dim_light: "Hãy chụp lại gần cửa sổ hoặc ngoài trời, mặt rõ và đủ sáng.",
+  side_shadow: "Hãy xoay thẳng mặt về phía nguồn sáng rồi chụp lại.",
+  mixed_cast: "Hãy chụp lại dưới một nguồn sáng duy nhất, tốt nhất là ánh sáng ban ngày.",
+  fusion_conflict: "Hãy chụp lại một ảnh ngoài trời, không bật filter.",
+};
+
 export interface PrePurchaseShadeVerdict {
+  /** Present when the verdict was held back because the photo is not good enough to decide. */
+  withheld?: WithheldVerdictInfo | null;
   mode: "catalog" | "swatch";
   hasPortrait: boolean;
   category: CheckerProductCategory;
@@ -594,6 +623,8 @@ export function evaluatePrePurchaseShade(params: {
   texture?: ProductTexture;
   report: ConsultationReport | null;
   catalog: CatalogProduct[];
+  /** Validity of the analysed photo; anything other than "ok" withholds the verdict. */
+  analysisValidity?: AnalysisValidity | null;
 }): PrePurchaseShadeVerdict {
   const { mode, product = null, report, catalog } = params;
 
@@ -655,6 +686,46 @@ export function evaluatePrePurchaseShade(params: {
       score: null,
       saferAlternatives: [],
       closestCatalogMatches,
+    };
+  }
+
+  // Certainty gate: never give a tier, a score or "safer" picks from a photo we are not sure about.
+  const confidence = computeAnalysisConfidence(report);
+  const validity = params.analysisValidity ?? null;
+  const validityBlocks = validity !== null && validity.status !== "ok";
+  if (!confidence.isCertain || validityBlocks) {
+    const blockingReason: WithheldVerdictInfo["blockingReason"] = validityBlocks
+      ? "validity"
+      : confidence.blockingReason;
+    const reasonVi = validityBlocks
+      ? validity.message ?? "Ảnh chưa đạt yêu cầu để phân tích."
+      : WITHHELD_REASON_VI[confidence.blockingReason];
+    const nextStepVi =
+      (!validityBlocks ? WITHHELD_NEXT_STEP_VI[confidence.blockingReason] : undefined) ??
+      "Hãy chụp hoặc chọn một ảnh mặt chính diện, rõ nét và đủ sáng.";
+    return {
+      mode,
+      hasPortrait: true,
+      category,
+      texture,
+      checkedHex,
+      renderedHex: checkedHex,
+      checkedTitle,
+      checkedSubtitle,
+      checkedProduct: product,
+      checkedMatchedProduct: product ? catalogToMatchedProduct(product, null, null) : null,
+      verdictTier: null,
+      verdictBadgeVi: "Chưa đủ chắc chắn để chốt",
+      headlineVi: "Ảnh này chưa đủ tốt để quyết định nên mua hay nên né.",
+      reasonVi,
+      tipVi: nextStepVi,
+      undertoneSummaryVi: shadeProfile.undertoneSummaryVi,
+      bestForVi: shadeProfile.bestForVi,
+      avoidIfVi: shadeProfile.avoidIfVi,
+      score: null,
+      saferAlternatives: [],
+      closestCatalogMatches,
+      withheld: { blockingReason, reasonVi, nextStepVi },
     };
   }
 

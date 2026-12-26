@@ -21,6 +21,7 @@ import {
   type CheckerProductCategory,
 } from "../lib/beauty/prePurchaseChecker";
 import { buildVnShopLinks, estimateProductPriceVn } from "../lib/beauty/vnBeautyGuide";
+import type { AnalysisValidity } from "../lib/beauty/analysisValidity";
 import type {
   CatalogProduct,
   ConsultationReport,
@@ -36,6 +37,8 @@ interface ShadeCheckerViewProps {
   onTryProduct: (product: MatchedProduct) => void;
   onCompareProducts?: (productA: MatchedProduct, productB: MatchedProduct) => void;
   onRequestAnalysis: () => void;
+  /** Validity of the analysed photo; anything but "ok" withholds the verdict. */
+  analysisValidity?: AnalysisValidity | null;
 }
 
 type InputMode = "search" | "swatch";
@@ -116,6 +119,7 @@ export const ShadeCheckerView: React.FC<ShadeCheckerViewProps> = ({
   onTryProduct,
   onCompareProducts,
   onRequestAnalysis,
+  analysisValidity = null,
 }) => {
   const [inputMode, setInputMode] = useState<InputMode>("search");
   const [searchQuery, setSearchQuery] = useState<string>("");
@@ -243,8 +247,9 @@ export const ShadeCheckerView: React.FC<ShadeCheckerViewProps> = ({
         texture: swatchTexture,
         report,
         catalog: products,
+        analysisValidity,
       }),
-    [inputMode, selectedProduct, sampledSwatchHex, swatchCategory, swatchTexture, report, products]
+    [inputMode, selectedProduct, sampledSwatchHex, swatchCategory, swatchTexture, report, products, analysisValidity]
   );
 
   const shopLinks = useMemo(() => {
@@ -715,7 +720,26 @@ export const ShadeCheckerView: React.FC<ShadeCheckerViewProps> = ({
               </div>
 
               {/* Practical Wear Tip or Inherent Undertone Guide */}
-              {verdict.hasPortrait ? (
+              {verdict.withheld ? (
+                <div
+                  data-testid="checker-withheld-card"
+                  className="p-3.5 bg-[#FAF9F6] border border-[#0D0D0D]/25 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+                >
+                  <p className="text-xs text-[#0D0D0D] leading-relaxed">
+                    <span className="font-bold">Việc cần làm: </span>
+                    {verdict.withheld.nextStepVi}
+                  </p>
+                  <button
+                    type="button"
+                    data-testid="checker-withheld-retake-btn"
+                    onClick={onRequestAnalysis}
+                    className="min-h-[42px] px-4 py-2 bg-[#0D0D0D] hover:bg-[#262624] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+                  >
+                    <Camera className="w-3.5 h-3.5" />
+                    <span>Chụp hoặc chọn ảnh khác</span>
+                  </button>
+                </div>
+              ) : verdict.hasPortrait ? (
                 <div className="px-3.5 py-2.5 bg-[#FAF9F6] border border-[#0D0D0D]/15 text-xs text-[#2E2D2A] leading-relaxed">
                   <span className="font-bold text-[#0D0D0D]">Mẹo dùng: </span>
                   {verdict.tipVi}

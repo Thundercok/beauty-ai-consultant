@@ -479,3 +479,46 @@ test("fusePortraitReports refuses to lock verdict (<75% certainty) when two dim 
   assert.ok(advice.targetLightShortVi.includes("trái"));
 });
 
+
+function withClampedDarkness(r: ConsultationReport): ConsultationReport {
+  return {
+    ...r,
+    whiteBalance: {
+      ...r.whiteBalance,
+      brightness: {
+        ...r.whiteBalance.brightness!,
+        exposureGain: 4.6,
+        logExposureGain: Math.log(4.6),
+        exposureGainClamped: true,
+        exposureGainClampSide: "dark",
+        unrecoveredLogGain: 0.2,
+      },
+    },
+  };
+}
+
+test("two uncertain photos never fuse into a certain result and ask for another photo", () => {
+  const badA = withClampedDarkness(makeSyntheticReport({ skinLab: [60, 11, 14], exposureGain: 4.6, brightnessUncertaintyL: 2.1 }));
+  const badB = withClampedDarkness(makeSyntheticReport({ skinLab: [61, 11.5, 14.5], exposureGain: 4.6, brightnessUncertaintyL: 2.1 }));
+  assert.equal(computeAnalysisConfidence(badA).isCertain, false);
+  assert.equal(computeAnalysisConfidence(badB).isCertain, false);
+  const fused = fusePortraitReports(badA, badB, { occasion: "daily", texture: "combination" });
+  assert.equal(fused.fusion!.meetsCertaintyThreshold, false);
+  assert.equal(computeAnalysisConfidence(fused).isCertain, false);
+  assert.ok(fused.fusion!.summaryVi.length > 0);
+});
+
+test("exactly one certain photo: fused result uses that photo's colours alone, in either order", () => {
+  const good = makeSyntheticReport({ skinLab: [64.8, 10.2, 13.0], lipLab: [52.5, 19.5, 8.8] });
+  const bad = withClampedDarkness(makeSyntheticReport({ skinLab: [58, 12, 16], lipLab: [45, 22, 12], exposureGain: 4.6 }));
+  assert.equal(computeAnalysisConfidence(good).isCertain, true);
+  for (const [a, b] of [[good, bad], [bad, good]] as const) {
+    const fused = fusePortraitReports(a, b, { occasion: "daily", texture: "combination" });
+    assert.equal(fused.skinMetrics.L_star, good.skinMetrics.L_star);
+    assert.equal(fused.skinMetrics.a_star, good.skinMetrics.a_star);
+    assert.equal(fused.skinMetrics.b_star, good.skinMetrics.b_star);
+    assert.deepEqual(fused.lipMetrics.lipBaseLab, good.lipMetrics.lipBaseLab);
+    assert.equal(fused.fusion!.meetsCertaintyThreshold, true);
+    assert.equal(computeAnalysisConfidence(fused).isCertain, true);
+  }
+});

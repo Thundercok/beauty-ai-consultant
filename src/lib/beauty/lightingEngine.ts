@@ -45,6 +45,12 @@ export const REF_BG_WHITE_LUMA = 0.62;
 /** Reference linear D65 luminance of a matte white A4 paper held beside the face (~sRGB 229, L* 90.8). */
 export const REF_WHITE_PAPER_LUMA = 0.78;
 
+/** Safe range of the log exposure gain the colour pipeline is allowed to apply. */
+export const MIN_LOG_EXPOSURE_GAIN = Math.log(0.65);
+export const MAX_LOG_EXPOSURE_GAIN = Math.log(4.6);
+/** About 24 L* per unit of natural-log exposure around midtone skin. */
+export const UNRECOVERED_L_STAR_PER_LOG_GAIN = 24;
+
 /** Short Vietnamese tip displayed when brightness uncertainty is high. */
 export const WHITE_PAPER_RETAKE_TIP_VI =
   "Ánh sáng chưa rõ — thử chụp lại khi cầm tờ giấy trắng cạnh mặt để đo độ sáng da chuẩn hơn.";
@@ -1471,7 +1477,18 @@ export function runAdaptiveLightingEngine(params: {
       (totalExpWeight + expPriorPrecision);
   }
 
-  logExposureGain = clamp(logExposureGain, Math.log(0.65), Math.log(4.6));
+  // The correction is limited to a safe range. When the gain the evidence asks for lies beyond
+  // either limit, the brightness is NOT recovered: record how much is missing so the
+  // uncertainty and the certainty gate can reflect it instead of reporting a confident number.
+  const wantedLogExposureGain = logExposureGain;
+  logExposureGain = clamp(logExposureGain, MIN_LOG_EXPOSURE_GAIN, MAX_LOG_EXPOSURE_GAIN);
+  const unrecoveredLogGain = Number(Math.abs(wantedLogExposureGain - logExposureGain).toFixed(4));
+  const exposureGainClamped = unrecoveredLogGain > 0;
+  const exposureGainClampSide: "dark" | "bright" | null = !exposureGainClamped
+    ? null
+    : wantedLogExposureGain > logExposureGain
+      ? "dark"
+      : "bright";
   const exposureGain = Math.exp(logExposureGain);
 
   // 4. Compute calibrated brightness uncertainty in L* units
@@ -1499,7 +1516,10 @@ export function runAdaptiveLightingEngine(params: {
           ? 1.8
           : 0;
   const brightnessUncertaintyL = Number(
-    clamp(rawSigmaLogG * 22 + noWhitePenaltyL, 1.4, 13.5).toFixed(2)
+    (
+      clamp(rawSigmaLogG * 22 + noWhitePenaltyL, 1.4, 13.5) +
+      UNRECOVERED_L_STAR_PER_LOG_GAIN * unrecoveredLogGain
+    ).toFixed(2)
   );
 
   const uncertaintyLevel: BrightnessEstimateDiagnostics["uncertaintyLevel"] =
@@ -1662,6 +1682,9 @@ export function runAdaptiveLightingEngine(params: {
     backgroundWeight: Number(wExpBg.toFixed(3)),
     whitePaper: whitePaperDiag,
     brightnessUncertaintyL,
+    exposureGainClamped,
+    exposureGainClampSide,
+    unrecoveredLogGain,
     uncertaintyLevel,
     showWhitePaperRetakeTip,
     retakeTipVi: showWhitePaperRetakeTip ? WHITE_PAPER_RETAKE_TIP_VI : null,

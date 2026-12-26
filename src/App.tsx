@@ -1968,6 +1968,7 @@ export default function App() {
                   onTryProduct={handleOpenProductInStudio}
                   onCompareProducts={handleCompareOriginalVsDupe}
                   onRequestAnalysis={openPrimaryPhotoSheet}
+                  analysisValidity={analysisValidity}
                 />
               </Suspense>
             )}

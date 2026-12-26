@@ -135,6 +135,12 @@ export interface BrightnessEstimateDiagnostics {
   whitePaper?: WhitePaperCalibrationDiagnostics;
   /** Estimated 1-sigma uncertainty in measured skin L* due to exposure ambiguity. */
   brightnessUncertaintyL: number;
+  /** True when the exposure gain the evidence asked for lay beyond the allowed range (brightness NOT recovered). */
+  exposureGainClamped?: boolean;
+  /** "dark": photo needs more gain than allowed; "bright": needs less. Null when not clamped. */
+  exposureGainClampSide?: "dark" | "bright" | null;
+  /** Natural-log gain missing after clamping (0 when recovered). Already added to brightnessUncertaintyL at ~24 L* per unit. */
+  unrecoveredLogGain?: number;
   uncertaintyLevel: "low" | "moderate" | "high";
   /** True when brightness uncertainty is high enough to suggest retaking with white paper. */
   showWhitePaperRetakeTip: boolean;
@@ -460,6 +466,9 @@ export interface MultiLightFusionSummary {
   /** Indicates which photo anchored natural lip chroma to prevent lipstick drift during fusion. */
   lipAnchorSource: "primary" | "second" | "balanced";
   lipAnchorNoteVi: string;
+  /** Whether each input photo passed the certainty gate on its own (before any fusion). */
+  primaryIsCertain?: boolean;
+  secondIsCertain?: boolean;
   /** Overall 0-100% reliability score computed after fusion. */
   postFusionConfidenceScore: number;
   /** True only when post-fusion confidence meets the >=75% certainty gate without conflict. */
