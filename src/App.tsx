@@ -61,13 +61,9 @@ import {
   type SeededSuiteSummary,
 } from "./lib/beauty/devConsoleState";
 import { buildHonestDiagnosis } from "./lib/beauty/honestDiagnosis";
-import {
-  evaluateTwoPhotoConsistency,
-  type TwoPhotoConsistencyReport,
-} from "./lib/beauty/multiPhotoCheck";
+import { mergePhotoPool } from "./lib/beauty/photoPool";
 import {
   diagnoseLightingComplement,
-  fusePortraitReports,
   type LightingComplementAdvice,
 } from "./lib/beauty/multiLightFusion";
 import { matchProducts } from "./lib/beauty/productMatcher";
@@ -214,7 +210,6 @@ export default function App() {
   const secondCheckTokenRef = useRef(0);
   const pendingSecondPhotoRef = useRef(false);
   const isAnalysisCertainRef = useRef(true);
-  const primaryReportRef = useRef<ConsultationReport | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const toastSeqRef = useRef(0);
 
@@ -255,12 +250,16 @@ export default function App() {
   const [cameraModalOpen, setCameraModalOpen] = useState(false);
   const [cameraWhitePaperMode, setCameraWhitePaperMode] = useState(false);
   const [cameraCapturePurpose, setCameraCapturePurpose] = useState<"primary" | "second_check">("primary");
-  const [secondPhotoCandidate, setSecondPhotoCandidate] = useState<{
-    buffer: LoadedImageBuffer;
-    report: ConsultationReport;
-    landmarks: Array<[number, number, number]> | null;
-    faceBox: FaceLandmarksBox;
-  } | null>(null);
+  // Extra photos of the pool (photo 1 is the primary). Memory only, never stored.
+  const [extraPhotos, setExtraPhotos] = useState<
+    Array<{
+      buffer: LoadedImageBuffer;
+      report: ConsultationReport;
+      landmarks: Array<[number, number, number]> | null;
+      faceBox: FaceLandmarksBox;
+    }>
+  >([]);
+  const [poolPromptDismissed, setPoolPromptDismissed] = useState(false);
   const [isCheckingSecondPhoto, setIsCheckingSecondPhoto] = useState(false);
   const [savedDrawerOpen, setSavedDrawerOpen] = useState(false);
   const [expertSettingsOpen, setExpertSettingsOpen] = useState(false);
@@ -512,7 +511,7 @@ export default function App() {
     async (buf: LoadedImageBuffer) => {
       const token = ++processTokenRef.current;
       secondCheckTokenRef.current += 1;
-      setSecondPhotoCandidate(null);
+      setExtraPhotos([]);
       setIsCheckingSecondPhoto(false);
       clearScanTimers();
       skipScanRequestedRef.current = false;
@@ -611,7 +610,7 @@ export default function App() {
     setTryOnBlushId(null);
     setTryOnEyeshadowId(null);
     secondCheckTokenRef.current += 1;
-    setSecondPhotoCandidate(null);
+    setExtraPhotos([]);
     setIsCheckingSecondPhoto(false);
     setActiveStep("photo");
     finishProgress();
@@ -622,7 +621,6 @@ export default function App() {
     async (buf: LoadedImageBuffer) => {
       const checkToken = ++secondCheckTokenRef.current;
       setIsCheckingSecondPhoto(true);
-      showToast("Đang đối chiếu ảnh thứ 2…", "info");
       try {
         const autoBox = detectInitialFaceBox(buf.rgba, buf.width, buf.height);
         let secondLandmarks: Array<[number, number, number]> | null = null;
@@ -654,38 +652,11 @@ export default function App() {
             seed: debugSeedOverride !== null ? debugSeedOverride : undefined,
           }
         );
-        if (secondReport.skinEvidence.usedRegionFallback && !secondLandmarks) {
-          showToast("Không thấy rõ khuôn mặt trong ảnh thứ 2.", "info");
-          return;
-        }
-        setSecondPhotoCandidate({
-          buffer: buf,
-          report: secondReport,
-          landmarks: secondLandmarks,
-          faceBox: autoBox,
-        });
-        const basePrimary = primaryReportRef.current;
-        if (basePrimary) {
-          const previewFusion = fusePortraitReports(basePrimary, secondReport, {
-            occasion,
-            texture,
-          });
-          if (previewFusion.fusion?.meetsCertaintyThreshold) {
-            showToast(
-              previewFusion.fusion.isIndoorOutdoorPair
-                ? "Đã ghép 2 nguồn sáng & giữ màu môi"
-                : "Đã ghép 2 nguồn sáng & cập nhật màu son",
-              "success"
-            );
-          } else {
-            showToast(
-              `Độ tự tin sau ghép mới đạt ${previewFusion.fusion?.postFusionConfidenceScore ?? 0}% (< 75%)`,
-              "info"
-            );
-          }
-        } else {
-          showToast("Đã ghép 2 nguồn sáng & cập nhật màu son", "success");
-        }
+        // Merge silently: the pool line shows what was used and what was left out.
+        setExtraPhotos((prev) => [
+          ...prev,
+          { buffer: buf, report: secondReport, landmarks: secondLandmarks, faceBox: autoBox },
+        ]);
       } catch {
         if (checkToken === secondCheckTokenRef.current) {
           showToast("Không đọc được ảnh thứ 2 để đối chiếu.", "info");
@@ -699,24 +670,34 @@ export default function App() {
     [wbMethod, occasion, texture, debugSeedOverride, showToast]
   );
 
-  const handleUseSecondPhotoAsPrimary = useCallback(() => {
-    if (!secondPhotoCandidate) return;
-    const { buffer, landmarks, faceBox: nextBox } = secondPhotoCandidate;
-    processTokenRef.current += 1;
-    secondCheckTokenRef.current += 1;
-    setImageBuffer(buffer);
-    setActiveDemoId(null);
-    setFaceBox(nextBox);
-    setNeuralLandmarks(landmarks);
-    setLandmarkStatus(landmarks ? "neural" : "fallback");
-    setFaceDetection("found");
-    setScanPhase(null);
-    setIsDecodingImage(false);
-    setSecondPhotoCandidate(null);
-    setIsCheckingSecondPhoto(false);
-    setViewportMode("corrected");
-    showToast("Đã chuyển sang kết quả ảnh thứ 2", "success");
-  }, [secondPhotoCandidate, showToast]);
+  const handleRemovePoolPhoto = useCallback(
+    (index: number) => {
+      secondCheckTokenRef.current += 1;
+      setIsCheckingSecondPhoto(false);
+      if (index > 0) {
+        setExtraPhotos((prev) => prev.filter((_, i) => i !== index - 1));
+        return;
+      }
+      if (extraPhotos.length === 0) {
+        handleClearPortrait();
+        return;
+      }
+      // Removing photo 1: the next photo becomes the primary one.
+      const [next, ...rest] = extraPhotos;
+      processTokenRef.current += 1;
+      setImageBuffer(next.buffer);
+      setActiveDemoId(null);
+      setFaceBox(next.faceBox);
+      setNeuralLandmarks(next.landmarks);
+      setLandmarkStatus(next.landmarks ? "neural" : "fallback");
+      setFaceDetection("found");
+      setScanPhase(null);
+      setIsDecodingImage(false);
+      setExtraPhotos(rest);
+      setViewportMode("corrected");
+    },
+    [extraPhotos, handleClearPortrait]
+  );
 
   const handleResetFaceBox = useCallback(() => {
     if (!imageBuffer) {
@@ -1231,37 +1212,30 @@ export default function App() {
     [rawReport, faceDetection]
   );
   const primaryReport = analysisValidity?.status === "reject" ? null : rawReport;
-  const fusedReport = useMemo(
+  const photoPool = useMemo(
     () =>
-      primaryReport && secondPhotoCandidate
-        ? fusePortraitReports(primaryReport, secondPhotoCandidate.report, {
+      primaryReport
+        ? mergePhotoPool([primaryReport, ...extraPhotos.map((p) => p.report)], {
             occasion,
             texture,
           })
         : null,
-    [primaryReport, secondPhotoCandidate, occasion, texture]
+    [primaryReport, extraPhotos, occasion, texture]
   );
-  const report = fusedReport ?? primaryReport;
-  const activeFaceBox =
-    fusedReport?.fusion?.selectedDisplaySource === "second" && secondPhotoCandidate
-      ? secondPhotoCandidate.faceBox
-      : faceBox;
+  const report = photoPool?.merged ?? primaryReport;
+  // The merged report is built on one photo: draw that photo's picture and face box together.
+  const baseIndex = photoPool?.baseIndex ?? 0;
+  const baseExtra = baseIndex > 0 ? (extraPhotos[baseIndex - 1] ?? null) : null;
+  const activeFaceBox = baseExtra ? baseExtra.faceBox : faceBox;
+  const activeImageBuffer = baseExtra ? baseExtra.buffer : imageBuffer;
   const lightingComplement: LightingComplementAdvice | null = useMemo(
     () => (report ? diagnoseLightingComplement(report) : null),
     [report]
-  );
-  const twoPhotoCheck: TwoPhotoConsistencyReport | null = useMemo(
-    () =>
-      primaryReport && secondPhotoCandidate
-        ? evaluateTwoPhotoConsistency(primaryReport, secondPhotoCandidate.report)
-        : null,
-    [primaryReport, secondPhotoCandidate]
   );
   const analysisConfidence = useMemo(
     () => (report ? computeAnalysisConfidence(report) : null),
     [report]
   );
-  primaryReportRef.current = primaryReport;
   isAnalysisCertainRef.current = analysisConfidence ? analysisConfidence.isCertain : true;
 
   const isProcessingPortrait = isDecodingImage && !report;
@@ -1795,7 +1769,7 @@ export default function App() {
           ) : (
             <ToneHomeView
               report={report}
-              previewImage={imageBuffer}
+              previewImage={activeImageBuffer}
               pendingPreviewSrc={pendingPreviewSrc}
               scanPhase={scanPhase}
               scanStartedAtMs={scanStartedAtMs}
@@ -1821,11 +1795,12 @@ export default function App() {
               onRetakeWithWhitePaper={openLiveCameraWithWhitePaper}
               analysisConfidence={analysisConfidence}
               lightingComplement={lightingComplement}
-              twoPhotoCheck={twoPhotoCheck}
               isCheckingSecondPhoto={isCheckingSecondPhoto}
               onStartSecondPhotoCheck={handleStartSecondPhotoCheck}
-              onUseSecondPhotoAsPrimary={handleUseSecondPhotoAsPrimary}
-              onClearSecondPhotoCheck={() => setSecondPhotoCandidate(null)}
+              photoPool={photoPool}
+              poolPromptDismissed={poolPromptDismissed}
+              onDismissPoolPrompt={() => setPoolPromptDismissed(true)}
+              onRemovePoolPhoto={handleRemovePoolPhoto}
               onTryLipstick={handleOpenProductInStudio}
               onTryBeautyStyle={(styleId) => {
                 setInitialBeautyStyleId(styleId);

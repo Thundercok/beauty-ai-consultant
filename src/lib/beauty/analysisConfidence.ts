@@ -41,6 +41,20 @@ function statusFromScore(score: number): "good" | "fair" | "warn" {
   return "warn";
 }
 
+/** True when the light has a strong mixed colour cast that a white card does not explain away. */
+export function hasSevereMixedCast(report: Pick<ConsultationReport, "whiteBalance">): boolean {
+  const wb = report.whiteBalance;
+  const cct = wb.estimatedCctK;
+  const hasWhitePaper = Boolean(
+    wb.brightness?.whitePaper?.detected && !wb.brightness?.whitePaper?.clipped
+  );
+  return (
+    !hasWhitePaper &&
+    ((wb.offLocusDeg ?? 0) >= 8.5 ||
+      (wb.method === "none" && cct !== null && (cct < 3600 || cct > 7800)))
+  );
+}
+
 /** Ceiling for the score when the skin colour had to be averaged from non-skin pixels. */
 export const MAX_SCORE_WITHOUT_SKIN = 30;
 
@@ -59,7 +73,7 @@ export function computeAnalysisConfidence(
     ConsultationReport,
     "whiteBalance" | "landmarkSource" | "landmarkCount" | "skinMetrics" | "season"
   > &
-    Partial<Pick<ConsultationReport, "skinEvidence" | "fusion">>
+    Partial<Pick<ConsultationReport, "skinEvidence" | "fusion" | "pool">>
 ): AnalysisConfidenceResult {
   const wb = report.whiteBalance;
   const cct = wb.estimatedCctK;
@@ -83,8 +97,7 @@ export function computeAnalysisConfidence(
     (gain >= 1.65 || uncertaintyL >= 6.0 || wb.lightingCondition === "dim");
   const isStrongShadowSingle =
     asym >= 0.26 || wb.lightingCondition === "side_lit";
-  const isSevereMixedCastSingle =
-    !hasWhitePaper && (offLocus >= 8.5 || (wbDisabled && cct !== null && (cct < 3600 || cct > 7800)));
+  const isSevereMixedCastSingle = hasSevereMixedCast(report);
 
   if (report.fusion && report.fusion.status !== "conflict_fallback") {
     const fusedSigma = report.fusion.fusedUncertaintyL;
@@ -295,12 +308,22 @@ export function computeAnalysisConfidence(
     score = Math.min(score, CONFIDENCE_CERTAINTY_THRESHOLD - 1);
   }
 
-  const isCertain =
-    !noSkinEvidence &&
-    !brightnessNotRecovered &&
-    !fusionNoCertainInput &&
-    score >= CONFIDENCE_CERTAINTY_THRESHOLD &&
-    report.fusion?.status !== "conflict_fallback";
+  // The photo pool decides certainty by itself: "good" means certain, "need_more" means not.
+  // The score follows so that nothing shows "certain" under 75% or "uncertain" over it.
+  if (report.pool && !noSkinEvidence) {
+    score =
+      report.pool.state === "good"
+        ? Math.max(score, CONFIDENCE_CERTAINTY_THRESHOLD)
+        : Math.min(score, CONFIDENCE_CERTAINTY_THRESHOLD - 1);
+  }
+
+  const isCertain = report.pool
+    ? !noSkinEvidence && report.pool.state === "good"
+    : !noSkinEvidence &&
+      !brightnessNotRecovered &&
+      !fusionNoCertainInput &&
+      score >= CONFIDENCE_CERTAINTY_THRESHOLD &&
+      report.fusion?.status !== "conflict_fallback";
 
   let blockingReason: ConfidenceBlockingReason = "none";
   if (!isCertain) {

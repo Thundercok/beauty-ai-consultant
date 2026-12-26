@@ -479,6 +479,50 @@ export function scorePortraitVisualQuality(report: ConsultationReport): number {
   return Number(clamp(score, 0, 100).toFixed(2));
 }
 
+/** Skin metrics for a fused CIELAB colour, including the VN beauty transform. */
+export function buildFusedSkinMetrics(
+  L: number,
+  a: number,
+  b: number,
+  melanin: number,
+  hemoglobin: number,
+  sampleCount: number
+): ConsultationReport["skinMetrics"] {
+  const base = buildSkinMetrics(
+    L,
+    a,
+    b,
+    melanin,
+    hemoglobin,
+    sampleCount,
+    "multi_light_photometric_fusion"
+  );
+  return {
+    ...base,
+    vnBeautyTransform: transformSkinLabToVnBeautyIdeal([base.L_star, base.a_star, base.b_star]),
+  };
+}
+
+/** Lip metrics for a fused lip CIELAB colour and border lightness. */
+export function buildFusedLipMetrics(
+  lipLab: [number, number, number],
+  borderL: number
+): ConsultationReport["lipMetrics"] {
+  const darkness = Number(Math.max(0, lipLab[0] - borderL).toFixed(2));
+  const hasDarkBorder = borderL < 43 || darkness > 5.2;
+  return {
+    lipBaseLab: lipLab,
+    lipBaseHex: rgbToHex(labToRgb(lipLab)),
+    lipBorderL: borderL,
+    lipDarknessIndex: darkness,
+    hasDarkLipBorder: hasDarkBorder,
+    coverageRequirement: hasDarkBorder
+      ? "Viền môi hơi sậm — nên che khuyết điểm nhẹ hoặc ưu tiên son bùn/son kem lì"
+      : "Viền môi sáng đều — hợp cả son tint bóng lẫn son lì",
+    recommendedTexture: hasDarkBorder ? "Lip Clay / Mud" : "Juicy Tint",
+  };
+}
+
 interface PerPhotoAxisPrecisions {
   sigmaL: number;
   precL: number;
@@ -553,6 +597,37 @@ function normalizePair(a: number, b: number): [number, number] {
 }
 
 /**
+ * How different the light of two captures is, 0 (same light) to 1 (clearly different).
+ * Mixes illuminant distance (Bradford cone space), exposure gain and side-shadow
+ * difference, plus a small bonus for an indoor + outdoor pair.
+ */
+export function computeLightingDiversity(a: ConsultationReport, b: ConsultationReport): number {
+  const coneSep = bradfordConeDistance(
+    a.whiteBalance.illuminantLinear,
+    b.whiteBalance.illuminantLinear
+  );
+  const g1 = a.whiteBalance.brightness?.exposureGain ?? 1.0;
+  const g2 = b.whiteBalance.brightness?.exposureGain ?? 1.0;
+  const expSep = Math.abs(Math.log(clamp(g1, 0.4, 5)) - Math.log(clamp(g2, 0.4, 5)));
+  const shadowSep = Math.abs(
+    (a.whiteBalance.sideShadowAsymmetry ?? 0) - (b.whiteBalance.sideShadowAsymmetry ?? 0)
+  );
+  const isIndoorOutdoorPair =
+    (classifyLightingEnvironment(a) === "outdoor_daylight") !==
+    (classifyLightingEnvironment(b) === "outdoor_daylight");
+  return Number(
+    clamp(
+      (coneSep / 0.24) * 0.55 +
+        (expSep / 0.55) * 0.3 +
+        (shadowSep / 0.25) * 0.15 +
+        (isIndoorOutdoorPair ? 0.12 : 0),
+      0,
+      1
+    ).toFixed(3)
+  );
+}
+
+/**
  * Physically grounded Multi-Light Photometric Fusion of two portrait analyses
  * of the same user captured under two different lighting conditions.
  *
@@ -596,27 +671,7 @@ export function fusePortraitReports(
   const isIndoorOutdoorPair = primaryIsOutdoor !== secondIsOutdoor;
 
   // Measure genuine lighting diversity between the two captures
-  const coneSep = bradfordConeDistance(
-    primary.whiteBalance.illuminantLinear,
-    second.whiteBalance.illuminantLinear
-  );
-  const g1 = primary.whiteBalance.brightness?.exposureGain ?? 1.0;
-  const g2 = second.whiteBalance.brightness?.exposureGain ?? 1.0;
-  const expSep = Math.abs(Math.log(clamp(g1, 0.4, 5)) - Math.log(clamp(g2, 0.4, 5)));
-  const shadowSep = Math.abs(
-    (primary.whiteBalance.sideShadowAsymmetry ?? 0) -
-      (second.whiteBalance.sideShadowAsymmetry ?? 0)
-  );
-  const lightingDiversityScore = Number(
-    clamp(
-      (coneSep / 0.24) * 0.55 +
-        (expSep / 0.55) * 0.3 +
-        (shadowSep / 0.25) * 0.15 +
-        (isIndoorOutdoorPair ? 0.12 : 0),
-      0,
-      1
-    ).toFixed(3)
-  );
+  const lightingDiversityScore = computeLightingDiversity(primary, second);
 
   // Each photo must earn certainty on its own: fusing can never turn two doubtful photos into a sure one.
   const primaryIsCertain = computeAnalysisConfidence(primary).isCertain;
@@ -766,23 +821,14 @@ export function fusePortraitReports(
     second.skinMetrics.sampleCount
   );
 
-  const baseFusedSkin = buildSkinMetrics(
+  const fusedSkinMetrics = buildFusedSkinMetrics(
     fusedSkinL,
     fusedSkinA,
     fusedSkinB,
     fusedMelanin,
     fusedHemoglobin,
-    fusedSampleCount,
-    "multi_light_photometric_fusion"
+    fusedSampleCount
   );
-  const fusedSkinMetrics = {
-    ...baseFusedSkin,
-    vnBeautyTransform: transformSkinLabToVnBeautyIdeal([
-      baseFusedSkin.L_star,
-      baseFusedSkin.a_star,
-      baseFusedSkin.b_star,
-    ]),
-  };
 
   // Fuse lip CIELAB with outdoor lip anchor & dim-SNR protection
   const lip1 = primary.lipMetrics.lipBaseLab;
@@ -795,19 +841,7 @@ export function fusePortraitReports(
   const fusedBorderL = Number(
     (primary.lipMetrics.lipBorderL * wLipLA[0] + second.lipMetrics.lipBorderL * wLipLA[1]).toFixed(2)
   );
-  const fusedLipDarkness = Number(Math.max(0, fusedLipLab[0] - fusedBorderL).toFixed(2));
-  const fusedHasDarkBorder = fusedBorderL < 43 || fusedLipDarkness > 5.2;
-  const fusedLipMetrics = {
-    lipBaseLab: fusedLipLab,
-    lipBaseHex: rgbToHex(labToRgb(fusedLipLab)),
-    lipBorderL: fusedBorderL,
-    lipDarknessIndex: fusedLipDarkness,
-    hasDarkLipBorder: fusedHasDarkBorder,
-    coverageRequirement: fusedHasDarkBorder
-      ? "Viền môi hơi sậm — nên che khuyết điểm nhẹ hoặc ưu tiên son bùn/son kem lì"
-      : "Viền môi sáng đều — hợp cả son tint bóng lẫn son lì",
-    recommendedTexture: fusedHasDarkBorder ? "Lip Clay / Mud" : "Juicy Tint",
-  };
+  const fusedLipMetrics = buildFusedLipMetrics(fusedLipLab, fusedBorderL);
 
   // Effective CCT weighted toward whichever photo has cleaner chromaticity
   const cct1 = primary.whiteBalance.estimatedCctK ?? 5800;

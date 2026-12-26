@@ -62,7 +62,8 @@ import {
 } from "../lib/beauty/vnBeautyGuide";
 import { analyzeVnFacialFeaturesFromReport } from "../lib/beauty/vnFeatureAnalysis";
 import { PRODUCT_TYPE_VI_LABELS, SHAPE_VI_LABELS } from "../lib/beauty/viLabels";
-import type { TwoPhotoConsistencyReport } from "../lib/beauty/multiPhotoCheck";
+import type { PhotoPoolResult } from "../lib/beauty/photoPool";
+import { PhotoPoolLine } from "./PhotoPoolLine";
 import {
   diagnoseLightingComplement,
   type LightingComplementAdvice,
@@ -107,11 +108,12 @@ interface ToneHomeViewProps {
   onRetakeWithWhitePaper?: () => void;
   analysisConfidence?: AnalysisConfidenceResult | null;
   lightingComplement?: LightingComplementAdvice | null;
-  twoPhotoCheck?: TwoPhotoConsistencyReport | null;
   isCheckingSecondPhoto?: boolean;
   onStartSecondPhotoCheck?: () => void;
-  onUseSecondPhotoAsPrimary?: () => void;
-  onClearSecondPhotoCheck?: () => void;
+  photoPool?: PhotoPoolResult | null;
+  poolPromptDismissed?: boolean;
+  onDismissPoolPrompt?: () => void;
+  onRemovePoolPhoto?: (index: number) => void;
   onTryLipstick: (product: MatchedProduct | null) => void;
   onTryBeautyStyle?: (styleId: VnBeautyStyleId) => void;
   onTryHairstyle?: (colorHex?: string, hairstyleId?: HairstyleId) => void;
@@ -164,11 +166,12 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
   onRetakeWithWhitePaper,
   analysisConfidence = null,
   lightingComplement = null,
-  twoPhotoCheck = null,
   isCheckingSecondPhoto = false,
   onStartSecondPhotoCheck,
-  onUseSecondPhotoAsPrimary,
-  onClearSecondPhotoCheck,
+  photoPool = null,
+  poolPromptDismissed = false,
+  onDismissPoolPrompt,
+  onRemovePoolPhoto,
   onTryLipstick,
   onTryBeautyStyle,
   onTryHairstyle,
@@ -762,7 +765,20 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
           } lg:col-span-7 lg:h-full bg-white px-3.5 py-2.5 sm:p-6 flex flex-col justify-between gap-2 sm:gap-4`}
         >
           {/* CERTAINTY GATE (< 75%): Pause definitive season & lipstick verdicts until lighting is trustworthy */}
-          {!isCertainVerdict && resolvedConfidence && resolvedComplement && (
+          {photoPool && onStartSecondPhotoCheck && onDismissPoolPrompt && onRemovePoolPhoto && (
+            <PhotoPoolLine
+              pool={photoPool}
+              dismissed={poolPromptDismissed}
+              isChecking={isCheckingSecondPhoto}
+              onAdd={() => {
+                triggerHaptic("selection");
+                onStartSecondPhotoCheck();
+              }}
+              onDismiss={onDismissPoolPrompt}
+              onRemove={onRemovePoolPhoto}
+            />
+          )}
+          {!photoPool && !isCertainVerdict && resolvedConfidence && resolvedComplement && (
             <LowConfidenceLightingAlert
               confidence={resolvedConfidence}
               complement={resolvedComplement}
@@ -780,7 +796,6 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
                 triggerHaptic("selection");
                 (onRetakePhoto ?? onOpenPhotoPicker)();
               }}
-              onClearFusion={onClearSecondPhotoCheck}
             />
           )}
 
@@ -964,100 +979,6 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
                   </div>
                 )}
 
-                {/* ACTIVE MULTI-LIGHT FUSION BANNER (after Photo 1 + Photo 2 are fused) */}
-                {report.fusion && (
-                  <div
-                    data-testid="verdict-two-photo-card"
-                    className={`mt-2 px-3.5 py-2.5 border text-[11px] space-y-2 ${
-                      report.fusion.status === "fused_confirmed"
-                        ? "border-[#047857]/40 bg-[#ECFDF5] text-[#065F46]"
-                        : report.fusion.status === "fused_weighted"
-                          ? "border-[#B45309]/40 bg-[#FFFBEB] text-[#78350F]"
-                          : "border-[#C81D2E]/35 bg-[#FFF1F2] text-[#881337]"
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 space-y-0.5">
-                        <div className="flex items-center gap-1.5">
-                          {report.fusion.status === "fused_confirmed" ? (
-                            <CheckCircle2 className="w-3.5 h-3.5 text-[#047857] shrink-0" />
-                          ) : (
-                            <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                          )}
-                          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.05em]">
-                            {report.fusion.badgeVi}
-                          </span>
-                        </div>
-                        <p className="text-[13px] font-semibold text-[#0D0D0D] leading-snug">
-                          {report.fusion.headlineVi}
-                        </p>
-                      </div>
-                      {onClearSecondPhotoCheck && (
-                        <button
-                          type="button"
-                          data-testid="clear-fusion-btn"
-                          onClick={onClearSecondPhotoCheck}
-                          aria-label="Tách riêng ảnh 1 và ảnh 2"
-                          className="w-10 h-10 -mr-2 -mt-1.5 flex items-center justify-center text-[#52524E] hover:text-[#0D0D0D] cursor-pointer shrink-0"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
-                      )}
-                    </div>
-
-                    <p className="text-xs leading-snug text-[#2E2D2A]">
-                      {report.fusion.summaryVi}
-                    </p>
-
-                    {report.fusion.isIndoorOutdoorPair && (
-                      <div
-                        data-testid="verdict-fusion-lip-anchor"
-                        className="text-[11px] font-medium text-[#065F46]"
-                      >
-                        {report.fusion.lipAnchorNoteVi}
-                      </div>
-                    )}
-
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[#0D0D0D]/10">
-                      <span className="text-[11px] text-[#52524E] tabular-nums">
-                        {report.fusion.primaryLightingLabelVi} + {report.fusion.secondLightingLabelVi}
-                        {" · "}
-                        Độ lệch sáng ±{report.fusion.fusedUncertaintyL.toFixed(1)}
-                      </span>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        {onStartSecondPhotoCheck && (
-                          <button
-                            type="button"
-                            data-testid="replace-second-photo-btn"
-                            onClick={onStartSecondPhotoCheck}
-                            className="min-h-[40px] sm:min-h-[34px] px-3 py-1 border border-[#0D0D0D]/30 hover:border-[#0D0D0D] bg-white text-[#0D0D0D] text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
-                          >
-                            Đổi ảnh 2
-                          </button>
-                        )}
-                        {onUseSecondPhotoAsPrimary && (
-                          <button
-                            type="button"
-                            data-testid="use-second-photo-btn"
-                            onClick={onUseSecondPhotoAsPrimary}
-                            className="min-h-[40px] sm:min-h-[34px] px-3 py-1 border border-[#0D0D0D] bg-white hover:bg-[#0D0D0D] text-[#0D0D0D] hover:text-white text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
-                          >
-                            Chỉ giữ ảnh 2
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {!report.fusion && twoPhotoCheck && (
-                  <div
-                    data-testid="verdict-two-photo-card-legacy"
-                    className="mt-2 px-3 py-2 border border-[#0D0D0D]/20 bg-[#FAF9F6] text-[11px] text-[#3F3E3B]"
-                  >
-                    {twoPhotoCheck.summaryVi}
-                  </div>
-                )}
               </div>
 
               {/* Clean Flat Editorial Action Bar */}

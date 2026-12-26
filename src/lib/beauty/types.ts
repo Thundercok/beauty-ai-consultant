@@ -478,6 +478,26 @@ export interface MultiLightFusionSummary {
   selectedDisplayReasonVi: string;
 }
 
+export type PhotoPoolState = "good" | "need_more";
+
+/** What happened to one photo of the pool. */
+export interface PhotoPoolEntry {
+  /** Position in the order the photos were added (0-based). */
+  index: number;
+  /** True when this photo's colour was mixed into the merged result. */
+  used: boolean;
+  /** Plain-Vietnamese reason when the photo was left out; null when used. */
+  reasonVi: string | null;
+}
+
+/** Summary of the photo pool that produced a report (state decides the certainty gate). */
+export interface PhotoPoolSummary {
+  state: PhotoPoolState;
+  photoCount: number;
+  mergedCount: number;
+  photos: PhotoPoolEntry[];
+}
+
 export interface ConsultationReport {
   whiteBalance: WhiteBalanceDiagnostics;
   faceShape: FaceShapeResult;
@@ -519,6 +539,8 @@ export interface ConsultationReport {
   foreheadHairline?: ForeheadHairlineBoundary;
   /** Populated when this report was synthesized by fusing two photos taken under different lighting. */
   fusion?: MultiLightFusionSummary;
+  /** Populated when this report comes from the photo pool; its state is the certainty gate. */
+  pool?: PhotoPoolSummary;
   neuralLandmarks: Array<[number, number, number]> | null;
   skinMask: Uint8Array;
   faceHullMask: Uint8Array;
