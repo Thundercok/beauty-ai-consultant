@@ -8,6 +8,8 @@ import type {
 
 interface HonestMakeupVerdictCardProps {
   audit: HonestMakeupAuditResult;
+  /** Set when the verdict changes under small colour errors: show "Chưa rõ", no score or tag. */
+  unclearReasonVi?: string | null;
   onApplyBestAiPair?: () => void;
   showAiPairCta?: boolean;
 }
@@ -44,19 +46,22 @@ function statusTextClass(status: AuditCheckStatus): string {
 
 export const HonestMakeupVerdictCard: React.FC<HonestMakeupVerdictCardProps> = ({
   audit,
+  unclearReasonVi = null,
   onApplyBestAiPair,
   showAiPairCta = false,
 }) => {
+  const unclear = unclearReasonVi !== null;
   const needsCorrection =
-    audit.verdictTier === "risky" ||
+    !unclear &&
+    (audit.verdictTier === "risky" ||
     audit.verdictTier === "skip" ||
-    audit.checks.some((c) => c.status === "fail");
+    audit.checks.some((c) => c.status === "fail"));
 
   return (
     <section
       data-testid="honest-makeup-audit"
-      data-verdict-tier={audit.verdictTier}
-      data-honest-score={audit.overallScore}
+      data-verdict-tier={unclear ? "unclear" : audit.verdictTier}
+      data-honest-score={unclear ? undefined : audit.overallScore}
       aria-label="Đánh giá thẳng thắn màu son và phấn má"
       className="bg-white border border-[#0D0D0D]/25 p-4 space-y-3"
     >
@@ -68,16 +73,23 @@ export const HonestMakeupVerdictCard: React.FC<HonestMakeupVerdictCardProps> = (
           </div>
           <div
             className={`font-mono text-xs font-bold tabular-nums inline-flex items-center gap-1.5 ${
-              TIER_TEXT_STYLES[audit.verdictTier]
+              unclear ? "text-[#52524E]" : TIER_TEXT_STYLES[audit.verdictTier]
             }`}
           >
-            <span>{audit.overallScore}/100</span>
-            <span aria-hidden="true">/</span>
-            <span className="uppercase">{audit.verdictTagVi}</span>
+            {unclear ? (
+              <span className="uppercase">Chưa rõ</span>
+            ) : (
+              <>
+                <span>{audit.overallScore}/100</span>
+                <span aria-hidden="true">/</span>
+                <span className="uppercase">{audit.verdictTagVi}</span>
+              </>
+            )}
           </div>
         </div>
 
         {/* Sharp Ink Meter Bar */}
+        {!unclear && (
         <div className="h-2 w-full border border-[#0D0D0D] bg-[#ECEAE4] overflow-hidden" aria-hidden="true">
           <div
             className={`h-full transition-all duration-300 ${
@@ -86,12 +98,19 @@ export const HonestMakeupVerdictCard: React.FC<HonestMakeupVerdictCardProps> = (
             style={{ width: `${audit.overallScore}%` }}
           />
         </div>
+        )}
 
         <div className="space-y-1 pt-0.5">
-          <h2 className="font-display text-sm sm:text-base font-bold tracking-tight text-[#0D0D0D] leading-snug">
-            {audit.headlineVi}
-          </h2>
-          <p className="text-xs text-[#3F3F3B] leading-relaxed">{audit.brutalSummaryVi}</p>
+          {unclear ? (
+            <p className="text-xs text-[#3F3F3B] leading-relaxed">{unclearReasonVi}</p>
+          ) : (
+            <>
+              <h2 className="font-display text-sm sm:text-base font-bold tracking-tight text-[#0D0D0D] leading-snug">
+                {audit.headlineVi}
+              </h2>
+              <p className="text-xs text-[#3F3F3B] leading-relaxed">{audit.brutalSummaryVi}</p>
+            </>
+          )}
         </div>
       </div>
 

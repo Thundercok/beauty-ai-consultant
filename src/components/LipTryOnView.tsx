@@ -13,7 +13,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import { hexToLab, hexToRgb, rgbToHex, rgbToLab } from "../lib/beauty/bradfordCat";
-import { evaluateHonestMakeupAudit } from "../lib/beauty/honestMakeupAudit";
+import { evaluateStableMakeupAudit } from "../lib/beauty/shadeStability";
 import { DEFAULT_KS, TEXTURE_KS_MAP, kubelkaMunkLipBlend } from "../lib/beauty/kubelkaMunk";
 import {
   buildCompareBuyingVerdict,
@@ -684,7 +684,7 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
 
   const auditA = useMemo(
     () =>
-      evaluateHonestMakeupAudit({
+      evaluateStableMakeupAudit({
         report,
         lipstick: productA,
         renderedLipHex: simA.renderedHex,
@@ -708,7 +708,7 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
 
   const auditB = useMemo(
     () =>
-      evaluateHonestMakeupAudit({
+      evaluateStableMakeupAudit({
         report,
         lipstick: productB,
         renderedLipHex: simB.renderedHex,
@@ -734,17 +734,24 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
 
   const compareVerdict = useMemo(() => {
     if (!productA || !productB) return null;
+    if (auditA.unclear || auditB.unclear) {
+      return {
+        headlineVi: "Chưa rõ màu nào hợp hơn",
+        sublineVi: auditA.reasonVi ?? auditB.reasonVi ?? "",
+        recommendedSlot: "tie" as const,
+      };
+    }
     return buildCompareBuyingVerdict({
       productA,
       productB,
-      matchPercentA: auditA.overallScore,
-      matchPercentB: auditB.overallScore,
+      matchPercentA: auditA.audit.overallScore,
+      matchPercentB: auditB.audit.overallScore,
       priceA,
       priceB,
       traitsA,
       traitsB,
     });
-  }, [productA, productB, auditA.overallScore, auditB.overallScore, priceA, priceB, traitsA, traitsB]);
+  }, [productA, productB, auditA, auditB, priceA, priceB, traitsA, traitsB]);
 
   const handleApplyFullFacePreset = (preset: FullFaceLookPreset) => {
     setActivePresetId(preset.id);
@@ -1215,7 +1222,7 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
                           <>
                             <span aria-hidden="true">/</span>
                             <span className="font-bold text-[#C81D2E] truncate">
-                              {focusedAudit.verdictTagVi}
+                              {focusedAudit.unclear ? "Chưa rõ" : focusedAudit.audit.verdictTagVi}
                             </span>
                           </>
                         )}
@@ -1879,7 +1886,8 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
                     {compareVerdict.headlineVi}
                   </span>
                   <span className="font-mono text-[11px] text-[#C81D2E] font-semibold whitespace-nowrap shrink-0">
-                    A: {auditA.verdictTagVi} · B: {auditB.verdictTagVi}
+                    A: {auditA.unclear ? "Chưa rõ" : auditA.audit.verdictTagVi} · B:{" "}
+                    {auditB.unclear ? "Chưa rõ" : auditB.audit.verdictTagVi}
                   </span>
                 </div>
               )}
@@ -2051,7 +2059,8 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
 
               {!isCompareTwo && activeLayer === "lip" && (
                 <HonestMakeupVerdictCard
-                  audit={focusedAudit}
+                  audit={focusedAudit.audit}
+                  unclearReasonVi={focusedAudit.reasonVi}
                   onApplyBestAiPair={handleApplyBestAiPair}
                   showAiPairCta={Boolean(bestAiLipstick && productA?.id !== bestAiLipstick.id)}
                 />

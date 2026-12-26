@@ -267,7 +267,15 @@ export const ShadeCheckerView: React.FC<ShadeCheckerViewProps> = ({
     return null;
   }, [verdict]);
 
+  const isUnclear = Boolean(verdict.unclear);
   const verdictStyle = useMemo(() => {
+    if (isUnclear) {
+      return {
+        bannerBg: "bg-[#FAF9F6] border-[#0D0D0D]/20 text-[#0D0D0D]",
+        stampBg: "bg-[#52524E] text-white",
+        Icon: Pipette,
+      };
+    }
     if (verdict.verdictTier === "buy") {
       return {
         bannerBg: "bg-[#ECFDF5] border-[#047857]/35 text-[#065F46]",
@@ -294,7 +302,7 @@ export const ShadeCheckerView: React.FC<ShadeCheckerViewProps> = ({
       stampBg: "bg-[#0D0D0D] text-white",
       Icon: Pipette,
     };
-  }, [verdict.verdictTier]);
+  }, [verdict.verdictTier, isUnclear]);
 
   const VerdictIcon = verdictStyle.Icon;
 
@@ -660,11 +668,11 @@ export const ShadeCheckerView: React.FC<ShadeCheckerViewProps> = ({
                   className={`px-2.5 py-1 text-xs font-bold uppercase tracking-[0.06em] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 ${verdictStyle.stampBg}`}
                 >
                   <VerdictIcon className="w-3.5 h-3.5 shrink-0" />
-                  <span>{verdict.verdictBadgeVi}</span>
+                  <span>{verdict.unclear ? "Chưa rõ" : verdict.verdictBadgeVi}</span>
                 </span>
                 <span className="text-xs font-semibold truncate">{verdict.checkedTitle}</span>
               </div>
-              {verdict.score !== null && (
+              {verdict.score !== null && !verdict.unclear && (
                 <span className="font-mono text-xs font-bold tabular-nums shrink-0">
                   {verdict.score}/100
                 </span>
@@ -708,14 +716,16 @@ export const ShadeCheckerView: React.FC<ShadeCheckerViewProps> = ({
 
               {/* Main Headline + Plain Vietnamese Reason */}
               <div className="space-y-1.5">
-                <h2 className="font-display text-lg sm:text-[22px] font-bold text-[#0D0D0D] leading-snug text-balance">
-                  {verdict.headlineVi}
-                </h2>
+                {!verdict.unclear && (
+                  <h2 className="font-display text-lg sm:text-[22px] font-bold text-[#0D0D0D] leading-snug text-balance">
+                    {verdict.headlineVi}
+                  </h2>
+                )}
                 <p
                   data-testid="checker-verdict-reason"
                   className="text-sm text-[#2E2D2A] leading-relaxed"
                 >
-                  {verdict.reasonVi}
+                  {verdict.unclear ? verdict.unclear.reasonVi : verdict.reasonVi}
                 </p>
               </div>
 
@@ -739,7 +749,7 @@ export const ShadeCheckerView: React.FC<ShadeCheckerViewProps> = ({
                     <span>Chụp hoặc chọn ảnh khác</span>
                   </button>
                 </div>
-              ) : verdict.hasPortrait ? (
+              ) : verdict.unclear ? null : verdict.hasPortrait ? (
                 <div className="px-3.5 py-2.5 bg-[#FAF9F6] border border-[#0D0D0D]/15 text-xs text-[#2E2D2A] leading-relaxed">
                   <span className="font-bold text-[#0D0D0D]">Mẹo dùng: </span>
                   {verdict.tipVi}
@@ -806,7 +816,7 @@ export const ShadeCheckerView: React.FC<ShadeCheckerViewProps> = ({
                   </button>
                 )}
 
-                {shopLinks && verdict.verdictTier !== "skip" && (
+                {shopLinks && !verdict.unclear && verdict.verdictTier !== "skip" && (
                   <>
                     <a
                       href={shopLinks.shopeeUrl}
@@ -875,7 +885,9 @@ export const ShadeCheckerView: React.FC<ShadeCheckerViewProps> = ({
             >
               <div className="px-4 py-3 sm:px-5 bg-[#FAF9F6] border-b border-[#0D0D0D]/20 flex items-center justify-between gap-2">
                 <h3 className="text-xs sm:text-sm font-bold text-[#0D0D0D]">
-                  {verdict.verdictTier === "buy"
+                  {verdict.unclear
+                    ? "Màu gần nhất có thể thử"
+                    : verdict.verdictTier === "buy"
                     ? "Gợi ý cùng tông dễ mua thêm"
                     : "Đổi sang 3 màu an toàn hơn cho da bạn"}
                 </h3>
