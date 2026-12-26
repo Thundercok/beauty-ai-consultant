@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
+  AlertTriangle,
   ArrowLeftRight,
   ArrowRight,
   Camera,
@@ -11,6 +12,7 @@ import {
   Pipette,
   Share2,
   SlidersHorizontal,
+  Sun,
   X,
 } from "lucide-react";
 import {
@@ -20,8 +22,13 @@ import {
 } from "./FaceScanStage";
 import { FaceSpotlightOverlay } from "./FaceSpotlightOverlay";
 import { InteractiveFaceGuideOverlay } from "./InteractiveFaceGuideOverlay";
+import { LowConfidenceLightingAlert } from "./LowConfidenceLightingAlert";
 import { PersonalStyleGuideCard, type StyleTabId } from "./PersonalStyleGuideCard";
 import { PortraitCanvas, type ViewportMode } from "./PortraitCanvas";
+import {
+  computeAnalysisConfidence,
+  type AnalysisConfidenceResult,
+} from "../lib/beauty/analysisConfidence";
 import {
   buildSeasonColorHarmonies,
   type ColorHarmonyPalette,
@@ -56,6 +63,10 @@ import {
 import { analyzeVnFacialFeaturesFromReport } from "../lib/beauty/vnFeatureAnalysis";
 import { PRODUCT_TYPE_VI_LABELS, SHAPE_VI_LABELS } from "../lib/beauty/viLabels";
 import type { TwoPhotoConsistencyReport } from "../lib/beauty/multiPhotoCheck";
+import {
+  diagnoseLightingComplement,
+  type LightingComplementAdvice,
+} from "../lib/beauty/multiLightFusion";
 import type {
   ConsultationReport,
   FaceLandmarksBox,
@@ -94,6 +105,8 @@ interface ToneHomeViewProps {
   onOpenPhotoPicker: () => void;
   onRetakePhoto?: () => void;
   onRetakeWithWhitePaper?: () => void;
+  analysisConfidence?: AnalysisConfidenceResult | null;
+  lightingComplement?: LightingComplementAdvice | null;
   twoPhotoCheck?: TwoPhotoConsistencyReport | null;
   isCheckingSecondPhoto?: boolean;
   onStartSecondPhotoCheck?: () => void;
@@ -149,6 +162,8 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
   onOpenPhotoPicker,
   onRetakePhoto,
   onRetakeWithWhitePaper,
+  analysisConfidence = null,
+  lightingComplement = null,
   twoPhotoCheck = null,
   isCheckingSecondPhoto = false,
   onStartSecondPhotoCheck,
@@ -308,6 +323,16 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
     return faceGuideZones[focusId] ?? null;
   }, [faceGuideZones, activeGuideLayers, focusedGuideZone]);
 
+  const resolvedConfidence = useMemo<AnalysisConfidenceResult | null>(() => {
+    if (analysisConfidence) return analysisConfidence;
+    return report ? computeAnalysisConfidence(report) : null;
+  }, [analysisConfidence, report]);
+
+  const resolvedComplement = useMemo<LightingComplementAdvice | null>(() => {
+    if (lightingComplement) return lightingComplement;
+    return report ? diagnoseLightingComplement(report) : null;
+  }, [lightingComplement, report]);
+
   const totalSpots = diagnosis?.topIssues.length ?? 0;
   const safeSpotIdx = totalSpots > 0 ? Math.min(activeSpotIdx, totalSpots - 1) : 0;
   const activeSpot: DiagnosisIssueCard | null = diagnosis?.topIssues[safeSpotIdx] ?? null;
@@ -410,12 +435,15 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
     report.season.undertone
   );
 
-  // On mobile, show the full face pane for Nhận xét & Vẽ mặt; compact header inside same card for lists
+  const isCertainVerdict = resolvedConfidence ? resolvedConfidence.isCertain : true;
+
+  // On mobile, show the full face pane for Nhận xét, Vẽ mặt, or Low-Confidence Alert
   const showFullMobilePortrait =
-    verdictAct === "roast" || workspaceTab === "facemap";
-  const showSpotlightOverlay = verdictAct === "roast" && Boolean(spotlightMap);
+    !isCertainVerdict || verdictAct === "roast" || workspaceTab === "facemap";
+  const showSpotlightOverlay =
+    isCertainVerdict && verdictAct === "roast" && Boolean(spotlightMap);
   const fixBlueprintLayers: FaceGuideZoneId[] =
-    verdictAct === "fix"
+    isCertainVerdict && verdictAct === "fix"
       ? workspaceTab === "facemap"
         ? activeGuideLayers
         : workspaceTab === "fixes"
@@ -475,45 +503,59 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
     <div className="max-w-5xl mx-auto w-full h-full min-h-0 flex flex-col gap-2">
       {/* Slim Top Mode Strip — Flat Editorial Ink Rules */}
       <div className="shrink-0 flex items-center justify-between gap-2">
-        <div
-          role="tablist"
-          aria-label="Chuyển giữa nhận xét và cách sửa"
-          className="inline-grid grid-cols-2 border border-[#0D0D0D] bg-white flex-1 sm:flex-none sm:min-w-[224px]"
-        >
-          <button
-            type="button"
-            role="tab"
-            data-testid="verdict-act-roast"
-            aria-selected={verdictAct === "roast"}
-            onClick={() => switchAct("roast")}
-            className={`min-h-[34px] px-3 py-1 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-              verdictAct === "roast"
-                ? "bg-[#0D0D0D] text-white"
-                : "bg-white text-[#52524E] hover:text-[#0D0D0D]"
-            }`}
+        {isCertainVerdict ? (
+          <div
+            role="tablist"
+            aria-label="Chuyển giữa nhận xét và cách sửa"
+            className="inline-grid grid-cols-2 border border-[#0D0D0D] bg-white flex-1 sm:flex-none sm:min-w-[224px]"
           >
-            Nhận xét
-          </button>
-          <button
-            type="button"
-            role="tab"
-            data-testid="verdict-act-fix"
-            aria-selected={verdictAct === "fix"}
-            onClick={() => switchAct("fix")}
-            className={`min-h-[34px] px-3 py-1 border-l border-[#0D0D0D] text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-              verdictAct === "fix"
-                ? "bg-[#0D0D0D] text-white"
-                : "bg-white text-[#52524E] hover:text-[#0D0D0D]"
-            }`}
+            <button
+              type="button"
+              role="tab"
+              data-testid="verdict-act-roast"
+              aria-selected={verdictAct === "roast"}
+              onClick={() => switchAct("roast")}
+              className={`min-h-[34px] px-3 py-1 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                verdictAct === "roast"
+                  ? "bg-[#0D0D0D] text-white"
+                  : "bg-white text-[#52524E] hover:text-[#0D0D0D]"
+              }`}
+            >
+              Nhận xét
+            </button>
+            <button
+              type="button"
+              role="tab"
+              data-testid="verdict-act-fix"
+              aria-selected={verdictAct === "fix"}
+              onClick={() => switchAct("fix")}
+              className={`min-h-[34px] px-3 py-1 border-l border-[#0D0D0D] text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                verdictAct === "fix"
+                  ? "bg-[#0D0D0D] text-white"
+                  : "bg-white text-[#52524E] hover:text-[#0D0D0D]"
+              }`}
+            >
+              Cách sửa
+            </button>
+          </div>
+        ) : (
+          <div
+            data-testid="verdict-certainty-paused-status"
+            className="inline-flex items-center gap-1.5 min-h-[34px] text-xs font-semibold text-[#92400E] tabular-nums"
           >
-            Cách sửa
-          </button>
-        </div>
+            <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+            <span>
+              Chưa đủ sáng chuẩn · {resolvedConfidence?.score ?? 0}%
+            </span>
+          </div>
+        )}
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <span className="hidden lg:inline font-mono text-[11px] font-medium text-[#52524E] tracking-wide">
-            {plainGuide.shortTag} · {shapeVi}
-          </span>
+          {isCertainVerdict && (
+            <span className="hidden lg:inline font-mono text-[11px] font-medium text-[#52524E] tracking-wide">
+              {plainGuide.shortTag} · {shapeVi}
+            </span>
+          )}
           {onStartSecondPhotoCheck && (
             <button
               type="button"
@@ -523,18 +565,30 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
                 triggerHaptic("soft");
                 onStartSecondPhotoCheck();
               }}
-              aria-label="Kiểm tra độ ổn định bằng ảnh thứ 2"
-              title="Chụp hoặc chọn thêm ảnh thứ 2 để đối chiếu ánh sáng"
+              aria-label="Ghép thêm ảnh ở nguồn sáng khác để chuẩn màu hơn"
+              title="Chụp hoặc chọn thêm ảnh ở nguồn sáng khác để ghép chuẩn màu da và son"
               className={`min-h-[34px] px-2 sm:px-2.5 border text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap ${
-                twoPhotoCheck
-                  ? "border-[#059669] bg-[#ECFDF5] text-[#065F46] hover:bg-[#059669] hover:text-white"
-                  : "border-[#0D0D0D]/30 hover:border-[#0D0D0D] bg-white hover:bg-[#0D0D0D] text-[#0D0D0D] hover:text-white"
+                report.fusion && isCertainVerdict
+                  ? "border-[#047857] bg-[#ECFDF5] text-[#065F46] hover:bg-[#047857] hover:text-white"
+                  : resolvedComplement?.shouldPrompt || !isCertainVerdict
+                    ? "border-[#B45309] bg-[#FFFBEB] text-[#92400E] hover:bg-[#0D0D0D] hover:border-[#0D0D0D] hover:text-white"
+                    : "border-[#0D0D0D]/30 hover:border-[#0D0D0D] bg-white hover:bg-[#0D0D0D] text-[#0D0D0D] hover:text-white"
               } ${isCheckingSecondPhoto ? "opacity-60 cursor-wait" : ""}`}
             >
               <Layers className="w-3.5 h-3.5 shrink-0" />
-              <span className="sm:hidden">{isCheckingSecondPhoto ? "Đang đo…" : "Ảnh 2"}</span>
+              <span className="sm:hidden">
+                {isCheckingSecondPhoto
+                  ? "Đang ghép…"
+                  : report.fusion && isCertainVerdict
+                    ? "2 sáng"
+                    : "Ghép sáng"}
+              </span>
               <span className="hidden sm:inline">
-                {isCheckingSecondPhoto ? "Đang đối chiếu…" : "So sánh 2 ảnh"}
+                {isCheckingSecondPhoto
+                  ? "Đang ghép 2 ảnh…"
+                  : report.fusion && isCertainVerdict
+                    ? "Đã ghép 2 sáng"
+                    : "Ghép thêm sáng"}
               </span>
             </button>
           )}
@@ -655,16 +709,18 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
               </button>
             </div>
 
-            <div className="hidden lg:flex group absolute bottom-2.5 left-2.5 z-20 items-center gap-1.5 px-2 py-1 bg-[#0D0D0D]/82 border border-white/30 text-white font-mono text-[10px] font-medium tracking-wide">
-              <span
-                className="w-2.5 h-2.5 border border-white/70 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-125 hover:scale-125 motion-reduce:transition-none"
-                style={{ backgroundColor: skinSwatchHex }}
-                aria-hidden="true"
-              />
-              <span>
-                {vnSkinLabel} · {shapeVi}
-              </span>
-            </div>
+            {isCertainVerdict && (
+              <div className="hidden lg:flex group absolute bottom-2.5 left-2.5 z-20 items-center gap-1.5 px-2 py-1 bg-[#0D0D0D]/82 border border-white/30 text-white font-mono text-[10px] font-medium tracking-wide">
+                <span
+                  className="w-2.5 h-2.5 border border-white/70 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-125 hover:scale-125 motion-reduce:transition-none"
+                  style={{ backgroundColor: skinSwatchHex }}
+                  aria-hidden="true"
+                />
+                <span>
+                  {vnSkinLabel} · {shapeVi}
+                </span>
+              </div>
+            )}
           </div>
         </div>
 
@@ -705,8 +761,31 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
             showFullMobilePortrait ? "shrink-0" : "flex-1 min-h-0"
           } lg:col-span-7 lg:h-full bg-white px-3.5 py-2.5 sm:p-6 flex flex-col justify-between gap-2 sm:gap-4`}
         >
-          {/* ACT 1: SPOT-BY-SPOT EDITORIAL VERDICT */}
-          {verdictAct === "roast" && (
+          {/* CERTAINTY GATE (< 75%): Pause definitive season & lipstick verdicts until lighting is trustworthy */}
+          {!isCertainVerdict && resolvedConfidence && resolvedComplement && (
+            <LowConfidenceLightingAlert
+              confidence={resolvedConfidence}
+              complement={resolvedComplement}
+              hasFusion={Boolean(report.fusion)}
+              isCheckingSecondPhoto={isCheckingSecondPhoto}
+              onAddComplementPhoto={
+                onStartSecondPhotoCheck
+                  ? () => {
+                      triggerHaptic("selection");
+                      onStartSecondPhotoCheck();
+                    }
+                  : undefined
+              }
+              onRetakePrimaryPhoto={() => {
+                triggerHaptic("selection");
+                (onRetakePhoto ?? onOpenPhotoPicker)();
+              }}
+              onClearFusion={onClearSecondPhotoCheck}
+            />
+          )}
+
+          {/* ACT 1: SPOT-BY-SPOT EDITORIAL VERDICT (only shown when certainty >= 75%) */}
+          {isCertainVerdict && verdictAct === "roast" && (
             <section
               data-testid="verdict-roast-view"
               aria-label="Nhận xét từng vùng trên khuôn mặt"
@@ -799,94 +878,184 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
                 )}
 
                 {report.whiteBalance.brightness?.whitePaper?.detected &&
-                  !report.whiteBalance.brightness.whitePaper.clipped && (
+                  !report.whiteBalance.brightness.whitePaper.clipped &&
+                  !report.fusion && (
                     <div
                       data-testid="verdict-white-paper-calibrated"
-                      className="mt-2 px-3 py-1.5 border border-[#059669]/40 bg-[#ECFDF5] text-[#065F46] text-[11px] font-medium flex items-center justify-between gap-2"
+                      className="mt-2 px-3 py-1.5 border border-[#047857]/40 bg-[#ECFDF5] text-[#065F46] text-[11px] font-medium flex items-center justify-between gap-2"
                     >
                       <span className="inline-flex items-center gap-1.5 min-w-0">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-[#059669] shrink-0" />
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#047857] shrink-0" />
                         <span className="truncate">Đã chuẩn sáng bằng giấy trắng cạnh mặt</span>
                       </span>
                     </div>
                   )}
 
-                {report.whiteBalance.brightness?.showWhitePaperRetakeTip &&
-                  report.season.skinDepthRange && (
-                    <div
-                      data-testid="verdict-brightness-uncertainty-tip"
-                      className="mt-2 px-3 py-2 border border-[#0D0D0D]/20 bg-[#FAF9F6] text-[11px] text-[#3F3E3B] space-y-1.5"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-1.5">
-                        <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.05em] text-[#92400E]">
-                          Khoảng độ sáng da
+                {/* PROACTIVE COMPLEMENTARY LIGHTING PROMPT (when confidence is low, cast/shadow strong, or season borderline) */}
+                {!report.fusion && lightingComplement?.shouldPrompt && (
+                  <div
+                    data-testid="verdict-lighting-complement-card"
+                    className={`mt-2 px-3.5 py-2.5 border text-[11px] space-y-2 ${
+                      lightingComplement.priority === "high"
+                        ? "border-[#B45309]/40 bg-[#FFFBEB] text-[#3F3E3B]"
+                        : "border-[#0D0D0D]/20 bg-[#FAF9F6] text-[#3F3E3B]"
+                    }`}
+                  >
+                    <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-1 text-[11px] text-[#52524E]">
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-1.5">
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-[#92400E]">
+                          <Sun className="w-3.5 h-3.5 shrink-0" />
+                          <span>{lightingComplement.currentLightLabelVi}</span>
                         </span>
-                        <span className="font-semibold text-[#0D0D0D]">
-                          {report.season.skinDepthRange.labelVi}
+                        <span aria-hidden="true" className="hidden sm:inline text-[#92400E]/50">
+                          ·
+                        </span>
+                        <span className="font-semibold text-[#0D0D0D] pl-5 sm:pl-0">
+                          Gợi ý: {lightingComplement.targetLightShortVi}
                         </span>
                       </div>
-                      <div className="flex items-center justify-between gap-2.5">
-                        <p className="leading-snug text-[#52524E]">
-                          {report.season.retakeTipVi ??
-                            "Ánh sáng chưa rõ — thử chụp lại khi cầm tờ giấy trắng cạnh mặt để đo độ sáng da chuẩn hơn."}
-                        </p>
+                      {report.whiteBalance.brightness?.showWhitePaperRetakeTip &&
+                        report.season.skinDepthRange && (
+                          <span
+                            data-testid="verdict-brightness-uncertainty-tip"
+                            className="font-mono text-[10.5px] font-semibold text-[#0D0D0D] tabular-nums pl-5 sm:pl-0"
+                          >
+                            Độ sáng da: {report.season.skinDepthRange.labelVi}
+                          </span>
+                        )}
+                    </div>
+
+                    <p className="text-xs leading-snug text-[#2E2D2A]">
+                      {lightingComplement.guidanceVi}
+                    </p>
+
+                    <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                      {onStartSecondPhotoCheck && (
+                        <button
+                          type="button"
+                          data-testid="verdict-add-complement-photo-btn"
+                          disabled={isCheckingSecondPhoto}
+                          onClick={() => {
+                            triggerHaptic("selection");
+                            onStartSecondPhotoCheck();
+                          }}
+                          className="min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 border border-[#0D0D0D] bg-[#0D0D0D] hover:bg-[#C81D2E] hover:border-[#C81D2E] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                        >
+                          <Layers className="w-3.5 h-3.5 shrink-0" />
+                          <span>
+                            {isCheckingSecondPhoto
+                              ? "Đang ghép 2 nguồn sáng…"
+                              : "Thêm ảnh sáng khác để ghép"}
+                          </span>
+                        </button>
+                      )}
+                      {report.whiteBalance.brightness?.showWhitePaperRetakeTip && (
                         <button
                           type="button"
                           data-testid="verdict-retake-btn"
                           onClick={() => (onRetakeWithWhitePaper ?? onRetakePhoto ?? onOpenPhotoPicker)()}
-                          className="shrink-0 min-h-[30px] px-2.5 py-1 border border-[#0D0D0D] bg-white hover:bg-[#0D0D0D] text-[#0D0D0D] hover:text-white text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+                          className="min-h-[44px] sm:min-h-[38px] px-3 py-1.5 border border-[#0D0D0D]/30 hover:border-[#0D0D0D] bg-white text-[#0D0D0D] text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
                         >
-                          <Camera className="w-3 h-3" />
+                          <Camera className="w-3 h-3 shrink-0" />
                           <span>Chụp lại</span>
                         </button>
-                      </div>
+                      )}
                     </div>
-                  )}
+                  </div>
+                )}
 
-                {twoPhotoCheck && (
+                {/* ACTIVE MULTI-LIGHT FUSION BANNER (after Photo 1 + Photo 2 are fused) */}
+                {report.fusion && (
                   <div
                     data-testid="verdict-two-photo-card"
-                    className={`mt-2 px-3 py-2 border text-[11px] space-y-1.5 ${
-                      twoPhotoCheck.status === "confirmed"
-                        ? "border-[#059669]/40 bg-[#ECFDF5] text-[#065F46]"
-                        : twoPhotoCheck.status === "close"
-                          ? "border-[#D97706]/40 bg-[#FFFBEB] text-[#78350F]"
+                    className={`mt-2 px-3.5 py-2.5 border text-[11px] space-y-2 ${
+                      report.fusion.status === "fused_confirmed"
+                        ? "border-[#047857]/40 bg-[#ECFDF5] text-[#065F46]"
+                        : report.fusion.status === "fused_weighted"
+                          ? "border-[#B45309]/40 bg-[#FFFBEB] text-[#78350F]"
                           : "border-[#C81D2E]/35 bg-[#FFF1F2] text-[#881337]"
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="font-mono text-[10px] font-bold uppercase tracking-[0.05em] shrink-0">
-                          {twoPhotoCheck.badgeVi}
-                        </span>
-                        <span className="font-semibold text-[#0D0D0D] truncate">
-                          {twoPhotoCheck.headlineVi}
-                        </span>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex items-center gap-1.5">
+                          {report.fusion.status === "fused_confirmed" ? (
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[#047857] shrink-0" />
+                          ) : (
+                            <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                          )}
+                          <span className="font-mono text-[10px] font-bold uppercase tracking-[0.05em]">
+                            {report.fusion.badgeVi}
+                          </span>
+                        </div>
+                        <p className="text-[13px] font-semibold text-[#0D0D0D] leading-snug">
+                          {report.fusion.headlineVi}
+                        </p>
                       </div>
                       {onClearSecondPhotoCheck && (
                         <button
                           type="button"
+                          data-testid="clear-fusion-btn"
                           onClick={onClearSecondPhotoCheck}
-                          aria-label="Đóng so sánh 2 ảnh"
-                          className="p-0.5 text-[#52524E] hover:text-[#0D0D0D] cursor-pointer shrink-0"
+                          aria-label="Tách riêng ảnh 1 và ảnh 2"
+                          className="w-10 h-10 -mr-2 -mt-1.5 flex items-center justify-center text-[#52524E] hover:text-[#0D0D0D] cursor-pointer shrink-0"
                         >
-                          <X className="w-3.5 h-3.5" />
+                          <X className="w-4 h-4" />
                         </button>
                       )}
                     </div>
-                    <div className="flex items-center justify-between gap-2.5">
-                      <p className="leading-snug text-[#3F3E3B]">{twoPhotoCheck.summaryVi}</p>
-                      {onUseSecondPhotoAsPrimary && (
-                        <button
-                          type="button"
-                          data-testid="use-second-photo-btn"
-                          onClick={onUseSecondPhotoAsPrimary}
-                          className="shrink-0 min-h-[28px] px-2.5 py-0.5 border border-[#0D0D0D] bg-white hover:bg-[#0D0D0D] text-[#0D0D0D] hover:text-white text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
-                        >
-                          Dùng ảnh 2
-                        </button>
-                      )}
+
+                    <p className="text-xs leading-snug text-[#2E2D2A]">
+                      {report.fusion.summaryVi}
+                    </p>
+
+                    {report.fusion.isIndoorOutdoorPair && (
+                      <div
+                        data-testid="verdict-fusion-lip-anchor"
+                        className="text-[11px] font-medium text-[#065F46]"
+                      >
+                        {report.fusion.lipAnchorNoteVi}
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[#0D0D0D]/10">
+                      <span className="text-[11px] text-[#52524E] tabular-nums">
+                        {report.fusion.primaryLightingLabelVi} + {report.fusion.secondLightingLabelVi}
+                        {" · "}
+                        Độ lệch sáng ±{report.fusion.fusedUncertaintyL.toFixed(1)}
+                      </span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {onStartSecondPhotoCheck && (
+                          <button
+                            type="button"
+                            data-testid="replace-second-photo-btn"
+                            onClick={onStartSecondPhotoCheck}
+                            className="min-h-[40px] sm:min-h-[34px] px-3 py-1 border border-[#0D0D0D]/30 hover:border-[#0D0D0D] bg-white text-[#0D0D0D] text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                          >
+                            Đổi ảnh 2
+                          </button>
+                        )}
+                        {onUseSecondPhotoAsPrimary && (
+                          <button
+                            type="button"
+                            data-testid="use-second-photo-btn"
+                            onClick={onUseSecondPhotoAsPrimary}
+                            className="min-h-[40px] sm:min-h-[34px] px-3 py-1 border border-[#0D0D0D] bg-white hover:bg-[#0D0D0D] text-[#0D0D0D] hover:text-white text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                          >
+                            Chỉ giữ ảnh 2
+                          </button>
+                        )}
+                      </div>
                     </div>
+                  </div>
+                )}
+
+                {!report.fusion && twoPhotoCheck && (
+                  <div
+                    data-testid="verdict-two-photo-card-legacy"
+                    className="mt-2 px-3 py-2 border border-[#0D0D0D]/20 bg-[#FAF9F6] text-[11px] text-[#3F3E3B]"
+                  >
+                    {twoPhotoCheck.summaryVi}
                   </div>
                 )}
               </div>
@@ -942,8 +1111,8 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
             </section>
           )}
 
-          {/* ACT 2: SINGLE TABBED WORKSPACE + PINNED 3-ACTION BAR */}
-          {verdictAct === "fix" && (
+          {/* ACT 2: SINGLE TABBED WORKSPACE + PINNED 3-ACTION BAR (only shown when certainty >= 75%) */}
+          {isCertainVerdict && verdictAct === "fix" && (
             <section
               data-testid="verdict-fix-view"
               aria-label="Cách sửa và hành động chính"

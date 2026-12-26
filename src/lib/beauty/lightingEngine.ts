@@ -1516,14 +1516,16 @@ export function runAdaptiveLightingEngine(params: {
     row.map((v) => v * exposureGain)
   );
 
-  // Detect split warm/cool lighting across the face when BOTH eyes have clean, large sclera
-  // and disagree strongly in Bradford cone space.
+  // Detect split warm/cool lighting OR strong left/right side shadow across the face
+  // when BOTH eyes have clean sclera samples.
+  const hasSplitChroma = sclera.interEyeConeDiff >= 0.13;
+  const hasSplitLuma = sclera.interEyeLumaRatio >= 1.28;
   const canSplitAdapt =
     sclera.left.usable &&
     sclera.right.usable &&
-    sclera.left.pixelCount >= 14 &&
-    sclera.right.pixelCount >= 14 &&
-    sclera.interEyeConeDiff >= 0.13 &&
+    sclera.left.pixelCount >= 12 &&
+    sclera.right.pixelCount >= 12 &&
+    (hasSplitChroma || hasSplitLuma) &&
     Math.abs(sclera.right.centerX - sclera.left.centerX) >= 12;
 
   const colorimetricRgba = new Uint8ClampedArray(originalRgba.length);
@@ -1532,15 +1534,30 @@ export function runAdaptiveLightingEngine(params: {
     const dLeft = illuminantToBradfordLogOffset(sclera.left.medianLinearRgb);
     const dRight = illuminantToBradfordLogOffset(sclera.right.medianLinearRgb);
     // Shrink each side gently toward fusedDelta to prevent noise amplification
+    const chromaShrink = hasSplitChroma ? 0.78 : 0.42;
     const shrinkSide = (d: [number, number, number]): [number, number, number] => [
-      finalDelta[0] + (d[0] - finalDelta[0]) * 0.78,
-      finalDelta[1] + (d[1] - finalDelta[1]) * 0.78,
-      finalDelta[2] + (d[2] - finalDelta[2]) * 0.78,
+      finalDelta[0] + (d[0] - finalDelta[0]) * chromaShrink,
+      finalDelta[1] + (d[1] - finalDelta[1]) * chromaShrink,
+      finalDelta[2] + (d[2] - finalDelta[2]) * chromaShrink,
     ];
     const leftIll = bradfordLogOffsetToIlluminantRgb(shrinkSide(dLeft));
     const rightIll = bradfordLogOffsetToIlluminantRgb(shrinkSide(dRight));
-    const mLeft = buildBradfordRgbMatrix(leftIll).map((row) => row.map((v) => v * exposureGain));
-    const mRight = buildBradfordRgbMatrix(rightIll).map((row) => row.map((v) => v * exposureGain));
+
+    // Bounded per-side exposure equalization: gently lift the shadowed eye/cheek side
+    // toward the key-lit side's calibrated exposure without bleaching deep skin.
+    let leftGain = exposureGain;
+    let rightGain = exposureGain;
+    if (hasSplitLuma && sclera.left.luma > 0.012 && sclera.right.luma > 0.012) {
+      const litLuma = Math.max(sclera.left.luma, sclera.right.luma);
+      const ratioL = clamp(litLuma / sclera.left.luma, 1.0, 2.2);
+      const ratioR = clamp(litLuma / sclera.right.luma, 1.0, 2.2);
+      // Dampened lift (0.65 exponent) preserves natural facial shape while cutting shadow ΔE
+      leftGain = clamp(exposureGain * Math.pow(ratioL, 0.58), exposureGain * 0.88, exposureGain * 1.55);
+      rightGain = clamp(exposureGain * Math.pow(ratioR, 0.58), exposureGain * 0.88, exposureGain * 1.55);
+    }
+
+    const mLeft = buildBradfordRgbMatrix(leftIll).map((row) => row.map((v) => v * leftGain));
+    const mRight = buildBradfordRgbMatrix(rightIll).map((row) => row.map((v) => v * rightGain));
     const xL = Math.min(sclera.left.centerX, sclera.right.centerX);
     const xR = Math.max(sclera.left.centerX, sclera.right.centerX);
     const leftIsFirst = sclera.left.centerX <= sclera.right.centerX;
@@ -1843,46 +1860,74 @@ export function stabilizeLipLabUnderLowBlue(params: {
   rawMedianLipSrgb: [number, number, number];
   skinLab: [number, number, number];
   blueChannelGain: number;
+  exposureGain?: number;
+  offLocusDeg?: number;
 }): {
   lipLab: [number, number, number];
   blueUncertainty: number;
   adjusted: boolean;
 } {
-  const { measuredLipLab, rawMedianLipSrgb, skinLab, blueChannelGain } = params;
+  const {
+    measuredLipLab,
+    rawMedianLipSrgb,
+    skinLab,
+    blueChannelGain,
+    exposureGain = 1.0,
+    offLocusDeg = 0,
+  } = params;
   const [rawR, rawG, rawB] = rawMedianLipSrgb;
 
-  // Trigger only when blue channel is meaningfully amplified (warm light) and raw lip B is low
+  // 1. Warm-light low-blue collapse (e.g. 2700K tungsten amplifying near-zero 8-bit blue)
   const gainFactor = clamp((blueChannelGain - 1.35) / 2.2, 0, 1);
-  if (gainFactor <= 0.01) {
-    return { lipLab: measuredLipLab, blueUncertainty: 0, adjusted: false };
-  }
-
   const rawBlueLow = clamp((42 - rawB) / 34, 0, 1);
   const blueToRedRatio = rawB / Math.max(1, rawR);
   const ratioLow = clamp((0.26 - blueToRedRatio) / 0.18, 0, 1);
-  const blueUncertainty = clamp(
-    Math.max(rawBlueLow * (0.45 + 0.55 * gainFactor), ratioLow * gainFactor * 0.85),
+  const warmBlueUncertainty =
+    gainFactor > 0.01
+      ? clamp(
+          Math.max(rawBlueLow * (0.45 + 0.55 * gainFactor), ratioLow * gainFactor * 0.85),
+          0,
+          0.85
+        )
+      : 0;
+
+  // 2. Dim-light 8-bit quantization noise on dark lips (e.g. 1/4 brightness + high gain)
+  const rawLipLuma = 0.2126 * rawR + 0.7152 * rawG + 0.0722 * rawB;
+  const dimGainFactor = clamp((exposureGain - 1.55) / 1.8, 0, 1);
+  const dimDarkFactor = clamp((62 - rawLipLuma) / 42, 0, 1);
+  const dimNoiseUncertainty = clamp(dimGainFactor * dimDarkFactor * 0.42, 0, 0.42);
+
+  // 3. Strong off-locus green/magenta fluorescent cast damping on lip a*/b*
+  const offLocusUncertainty = clamp((offLocusDeg - 4.2) / 11.0, 0, 0.28);
+
+  const bShrink = clamp(
+    Math.max(warmBlueUncertainty, dimNoiseUncertainty, offLocusUncertainty * 0.85),
     0,
     0.85
   );
 
-  if (blueUncertainty < 0.08) {
+  if (bShrink < 0.08 && offLocusUncertainty < 0.08) {
     return { lipLab: measuredLipLab, blueUncertainty: 0, adjusted: false };
   }
 
   const [typicalL, typicalA, typicalB] = estimateTypicalLipLabFromSkin(skinLab);
 
-  // R and G channels stay reliable unless raw G is also near zero in very dark/warm frames
+  // R and G channels stay reliable unless raw G is near zero (dark/warm) or strong off-locus cast
   const rawGreenLow = clamp((24 - rawG) / 20, 0, 1) * gainFactor;
-  const reliableAxisBlend = clamp(rawGreenLow * 0.45, 0, 0.35);
+  const reliableLBlend = clamp(Math.max(rawGreenLow * 0.45, dimNoiseUncertainty * 0.48), 0, 0.35);
+  const reliableABlend = clamp(
+    Math.max(rawGreenLow * 0.45, dimNoiseUncertainty * 0.55, offLocusUncertainty * 0.82),
+    0,
+    0.35
+  );
 
-  const outL = measuredLipLab[0] * (1 - reliableAxisBlend) + typicalL * reliableAxisBlend;
-  const outA = measuredLipLab[1] * (1 - reliableAxisBlend) + typicalA * reliableAxisBlend;
-  const outB = measuredLipLab[2] * (1 - blueUncertainty) + typicalB * blueUncertainty;
+  const outL = measuredLipLab[0] * (1 - reliableLBlend) + typicalL * reliableLBlend;
+  const outA = measuredLipLab[1] * (1 - reliableABlend) + typicalA * reliableABlend;
+  const outB = measuredLipLab[2] * (1 - bShrink) + typicalB * bShrink;
 
   return {
     lipLab: [outL, outA, outB],
-    blueUncertainty: Number(blueUncertainty.toFixed(3)),
+    blueUncertainty: Number(bShrink.toFixed(3)),
     adjusted: true,
   };
 }

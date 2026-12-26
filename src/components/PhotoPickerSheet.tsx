@@ -12,6 +12,9 @@ export interface DemoPortraitPreset {
 interface PhotoPickerSheetProps {
   open: boolean;
   mode?: "primary" | "second_check";
+  customTitle?: string;
+  customSubtitle?: string;
+  targetLightHint?: string;
   demoPresets: DemoPortraitPreset[];
   activeDemoId: string | null;
   hasPortrait?: boolean;
@@ -25,6 +28,9 @@ interface PhotoPickerSheetProps {
 export const PhotoPickerSheet: React.FC<PhotoPickerSheetProps> = ({
   open,
   mode = "primary",
+  customTitle,
+  customSubtitle,
+  targetLightHint,
   demoPresets,
   activeDemoId,
   hasPortrait = false,
@@ -60,17 +66,24 @@ export const PhotoPickerSheet: React.FC<PhotoPickerSheetProps> = ({
         <div className="flex items-start justify-between gap-3 border-b border-[#0D0D0D]/20 pb-3">
           <div>
             <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[#C81D2E]">
-              {mode === "second_check" ? "Đối chiếu 2 ảnh" : "Đổi ảnh"}
+              {mode === "second_check"
+                ? targetLightHint
+                  ? `Ghép đa nguồn sáng · ${targetLightHint}`
+                  : "Ghép 2 nguồn sáng"
+                : "Đổi ảnh"}
             </div>
             <h2
               id="photo-sheet-title"
               className="font-display text-xl font-bold text-[#0D0D0D]"
             >
-              {mode === "second_check" ? "Chọn ảnh thứ 2 để kiểm tra" : "Chọn ảnh chân dung"}
-            </h2>
-            <p className="text-xs text-[#52524E] mt-0.5">
               {mode === "second_check"
-                ? "Chụp ở góc sáng khác hoặc cầm giấy trắng cạnh má để kiểm tra độ ổn định."
+                ? customTitle ?? "Thêm ảnh ở nguồn sáng khác để ghép"
+                : "Chọn ảnh chân dung"}
+            </h2>
+            <p className="text-xs text-[#52524E] mt-0.5 leading-relaxed">
+              {mode === "second_check"
+                ? customSubtitle ??
+                  "Chụp hoặc chọn thêm 1 ảnh ở ánh sáng khác để ghép chuẩn màu da và màu son."
                 : "Xử lý 100% trên máy bạn, không gửi đi đâu."}
             </p>
           </div>
@@ -78,7 +91,7 @@ export const PhotoPickerSheet: React.FC<PhotoPickerSheetProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Đóng hộp thoại chọn ảnh"
-            className="min-h-[36px] min-w-[36px] border border-[#0D0D0D]/30 hover:border-[#0D0D0D] bg-white hover:bg-[#0D0D0D] hover:text-white flex items-center justify-center text-[#0D0D0D] transition-colors cursor-pointer"
+            className="min-h-[44px] min-w-[44px] border border-[#0D0D0D]/30 hover:border-[#0D0D0D] bg-white hover:bg-[#0D0D0D] hover:text-white flex items-center justify-center text-[#0D0D0D] transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>

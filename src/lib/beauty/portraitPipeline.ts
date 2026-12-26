@@ -1101,6 +1101,7 @@ export function runPortraitAnalysisPipeline(
   wbDiagnostics = {
     ...wbDiagnostics,
     sideShadowAsymmetry: sideLighting.asymmetry,
+    brighterSide: sideLighting.brighterSide,
     shadowSideFiltered: skinSample.shadowSideFiltered,
     lightingCondition: classifyLightingCondition({
       cctKelvin: wbDiagnostics.estimatedCctK,
@@ -1304,6 +1305,8 @@ export function runPortraitAnalysisPipeline(
       rawMedianLipSrgb: [median(validRawLipR), median(validRawLipG), median(validRawLipB)],
       skinLab: [skinMetrics.L_star, skinMetrics.a_star, skinMetrics.b_star],
       blueChannelGain: blueGain,
+      exposureGain: wbDiagnostics.brightness?.exposureGain ?? 1.0,
+      offLocusDeg: wbDiagnostics.offLocusDeg ?? 0,
     });
     lipBaseLab = stabilized.lipLab;
     lipStabilized = stabilized.adjusted;

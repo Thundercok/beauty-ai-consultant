@@ -1,5 +1,16 @@
 import type { ConsultationReport } from "./types";
 
+export const CONFIDENCE_CERTAINTY_THRESHOLD = 75;
+
+export type ConfidenceBlockingReason =
+  | "none"
+  | "no_skin"
+  | "dim_light"
+  | "side_shadow"
+  | "mixed_cast"
+  | "fusion_conflict"
+  | "low_confidence";
+
 export interface ConfidenceFactor {
   id: "lighting" | "landmarks" | "skin_area" | "season_clarity";
   label: string;
@@ -10,6 +21,10 @@ export interface ConfidenceFactor {
 
 export interface AnalysisConfidenceResult {
   score: number; // 0..100
+  threshold: number;
+  /** True ONLY when certainty meets >= 75%, skin pixels exist, and multi-light fusion did not conflict. */
+  isCertain: boolean;
+  blockingReason: ConfidenceBlockingReason;
   level: "high" | "medium" | "low";
   label: string;
   lightingNote: string;
@@ -26,31 +41,97 @@ function statusFromScore(score: number): "good" | "fair" | "warn" {
   return "warn";
 }
 
-/**
- * Computes an interpretable 0–100% reliability score for the skin & season analysis
- * based on lighting conditions (CCT deviation & off-Planckian cast), neural landmark
- * coverage, valid skin pixel count, and seasonal classification certainty.
- */
 /** Ceiling for the score when the skin colour had to be averaged from non-skin pixels. */
 export const MAX_SCORE_WITHOUT_SKIN = 30;
 
+/**
+ * Computes an interpretable 0–100% reliability score for the skin & season analysis
+ * based on lighting conditions (CCT deviation, off-Planckian cast, underexposure/dimness,
+ * directional side shadows), neural landmark coverage, valid skin pixel count, and
+ * seasonal classification certainty.
+ *
+ * Enforces the >= 75% certainty gate ("chỉ suy luận khi chắc chắn"): severely dim
+ * captures, harsh one-sided shadows, or conflicting/unverified 2-photo fusions drop
+ * strictly below 75% and pause definitive season/lipstick verdicts until lighting is improved.
+ */
 export function computeAnalysisConfidence(
   report: Pick<
     ConsultationReport,
     "whiteBalance" | "landmarkSource" | "landmarkCount" | "skinMetrics" | "season"
   > &
-    Partial<Pick<ConsultationReport, "skinEvidence">>
+    Partial<Pick<ConsultationReport, "skinEvidence" | "fusion">>
 ): AnalysisConfidenceResult {
-  const cct = report.whiteBalance.estimatedCctK;
-  const offLocus = report.whiteBalance.offLocusDeg ?? 0;
-  const wbDisabled = report.whiteBalance.method === "none";
+  const wb = report.whiteBalance;
+  const cct = wb.estimatedCctK;
+  const offLocus = wb.offLocusDeg ?? 0;
+  const wbDisabled = wb.method === "none";
+  const gain = wb.brightness?.exposureGain ?? 1.0;
+  const asym = wb.sideShadowAsymmetry ?? 0;
+  const uncertaintyL =
+    wb.brightness?.brightnessUncertaintyL ?? report.season.brightnessUncertaintyL ?? 3.2;
+  const hasWhitePaper = Boolean(
+    wb.brightness?.whitePaper?.detected && !wb.brightness?.whitePaper?.clipped
+  );
 
   // 1. Lighting quality score (45% weight — largest impact on true skin colorimetry)
   let lightingScore = 88;
   let lightingNote = "Ánh sáng cân bằng tốt gần chuẩn ban ngày";
   let lightingValueLabel = "Tự nhiên";
 
-  if (cct !== null) {
+  const isSevereDimSingle =
+    !hasWhitePaper &&
+    (gain >= 1.65 || uncertaintyL >= 6.0 || wb.lightingCondition === "dim");
+  const isStrongShadowSingle =
+    asym >= 0.26 || wb.lightingCondition === "side_lit";
+  const isSevereMixedCastSingle =
+    !hasWhitePaper && (offLocus >= 8.5 || (wbDisabled && cct !== null && (cct < 3600 || cct > 7800)));
+
+  if (report.fusion && report.fusion.status !== "conflict_fallback") {
+    const fusedSigma = report.fusion.fusedUncertaintyL;
+    const diversityBonus = Math.round(report.fusion.lightingDiversityScore * 8);
+    const pairBonus = report.fusion.isIndoorOutdoorPair ? 3 : 0;
+
+    if (report.fusion.status === "fused_confirmed") {
+      lightingScore = Math.round(
+        clamp(
+          90 +
+            diversityBonus +
+            pairBonus -
+            Math.max(0, fusedSigma - 2.3) * 5.2,
+          48,
+          99
+        )
+      );
+      lightingNote = report.fusion.isIndoorOutdoorPair
+        ? `Đã ghép cân bằng trong nhà & ngoài trời (${report.fusion.primaryLightingLabelVi} + ${report.fusion.secondLightingLabelVi})`
+        : `Đã ghép ổn định từ 2 nguồn sáng (${report.fusion.primaryLightingLabelVi} + ${report.fusion.secondLightingLabelVi})`;
+      lightingValueLabel = report.fusion.isIndoorOutdoorPair
+        ? "Trong nhà + Ngoài trời"
+        : "Ghép 2 sáng (Chuẩn)";
+    } else {
+      const divergencePenalty = Math.max(0, report.fusion.preFusionDeltaE00 - 5.5) * 2.2;
+      lightingScore = Math.round(
+        clamp(
+          83 +
+            Math.round(diversityBonus * 0.6) +
+            (report.fusion.isIndoorOutdoorPair ? 2 : 0) -
+            divergencePenalty -
+            Math.max(0, fusedSigma - 2.8) * 5.5,
+          42,
+          92
+        )
+      );
+      lightingNote =
+        fusedSigma >= 6.0
+          ? "Đã ghép 2 ảnh nhưng cả hai nguồn sáng vẫn thiếu ổn định — cần thêm 1 ảnh rõ sáng hơn"
+          : "Đã ghép trọng số 2 ảnh — ưu tiên nguồn sáng ít nhiễu hơn";
+      lightingValueLabel = "Ghép 2 sáng";
+    }
+  } else if (report.fusion?.status === "conflict_fallback") {
+    lightingScore = 44;
+    lightingNote = "2 ảnh lệch sắc da quá lớn — chưa đủ chắc chắn để ghép";
+    lightingValueLabel = "2 ảnh lệch mạnh";
+  } else if (cct !== null) {
     const roundedCct = Math.round(cct / 100) * 100;
     const distFromIdeal =
       cct >= 5000 && cct <= 6800
@@ -65,10 +146,23 @@ export function computeAnalysisConfidence(
       : (distFromIdeal / 1000) * 9.5;
     // Off-Planckian cast (green fluorescent / magenta LED) is harder to invert cleanly
     const offLocusPenalty = Math.max(0, offLocus - 3) * 2.4;
+    // Direct physical penalties for underexposure / dimness & harsh side shadows
+    const dimPenalty = hasWhitePaper
+      ? 0
+      : Math.max(0, gain - 1.35) * 30 + Math.max(0, uncertaintyL - 4.6) * 7.2;
+    const shadowPenalty = Math.max(0, asym - 0.16) * 135;
 
-    lightingScore = Math.round(clamp(98 - cctPenalty - offLocusPenalty, 38, 98));
+    lightingScore = Math.round(
+      clamp(98 - cctPenalty - offLocusPenalty - dimPenalty - shadowPenalty, 24, 98)
+    );
 
-    if (distFromIdeal === 0 && offLocus <= 5) {
+    if (isStrongShadowSingle) {
+      lightingNote = "Khuôn mặt đổ bóng một bên mạnh — xoay thẳng về phía nguồn sáng";
+      lightingValueLabel = "Bóng đổ mạnh";
+    } else if (isSevereDimSingle) {
+      lightingNote = "Ảnh thiếu sáng nên độ sáng thật của da chưa khóa chắc";
+      lightingValueLabel = "Thiếu sáng";
+    } else if (distFromIdeal === 0 && offLocus <= 5) {
       lightingNote = `Ánh sáng tự nhiên (~${roundedCct}K) cho điều kiện đo màu ổn định nhất`;
       lightingValueLabel = `~${roundedCct}K (Chuẩn)`;
     } else if (cct < 5000) {
@@ -86,9 +180,17 @@ export function computeAnalysisConfidence(
       lightingValueLabel = `~${roundedCct}K (Hỗn hợp)`;
     }
   } else {
-    lightingScore = 62;
-    lightingNote = "Chưa ước lượng được nguồn sáng gốc — dùng ánh sáng hiện có";
-    lightingValueLabel = "Chưa rõ";
+    const dimPenalty = hasWhitePaper
+      ? 0
+      : Math.max(0, gain - 1.35) * 24 + Math.max(0, uncertaintyL - 4.6) * 6;
+    const shadowPenalty = Math.max(0, asym - 0.16) * 110;
+    lightingScore = Math.round(clamp(62 - dimPenalty - shadowPenalty, 24, 68));
+    lightingNote = "Chưa ước lượng được nguồn sáng gốc — nên chụp nơi đủ sáng tự nhiên";
+    lightingValueLabel = isStrongShadowSingle
+      ? "Bóng đổ mạnh"
+      : isSevereDimSingle
+        ? "Thiếu sáng"
+        : "Chưa rõ";
   }
 
   // 2. Landmark precision score (25% weight)
@@ -126,25 +228,96 @@ export function computeAnalysisConfidence(
     sampleScore * 0.15 +
     seasonClarityScore * 0.15;
 
-  // Without real skin pixels every other factor describes the background, not the person.
-  // A grey or black frame even scores as perfect D65 light, so the evidence gate must cap
-  // the result instead of being just one more weighted term.
+  // Evidence and physical lighting certainty ceilings:
+  // Without real skin pixels, or under severe underexposure/side-shadow/fusion-conflict,
+  // the confidence MUST stay below 75% so the engine never guesses a definitive verdict.
   const noSkinEvidence = report.skinEvidence?.usedRegionFallback === true;
-  const score = noSkinEvidence
+  let score = noSkinEvidence
     ? Math.min(MAX_SCORE_WITHOUT_SKIN, Math.round(weighted))
-    : Math.round(clamp(weighted, 35, 99));
+    : Math.round(clamp(weighted, 32, 99));
+
+  if (!noSkinEvidence) {
+    if (report.fusion?.status === "conflict_fallback") {
+      score = Math.min(score, 62);
+    } else if (report.fusion) {
+      const fusedSigma = report.fusion.fusedUncertaintyL;
+      const bothWeak =
+        report.fusion.primaryUncertaintyL >= 5.5 &&
+        report.fusion.secondUncertaintyL >= 5.5;
+      if (bothWeak || fusedSigma >= 6.0 || report.fusion.preFusionDeltaE00 >= 13.5) {
+        const cap = Math.round(
+          clamp(
+            72 -
+              Math.max(0, fusedSigma - 5.5) * 4.2 -
+              Math.max(0, report.fusion.preFusionDeltaE00 - 13.5) * 2.4,
+            48,
+            72
+          )
+        );
+        score = Math.min(score, cap);
+      }
+    } else {
+      if (isStrongShadowSingle) {
+        const shadowCap = Math.round(clamp(72 - Math.max(0, asym - 0.26) * 85, 44, 72));
+        score = Math.min(score, shadowCap);
+      }
+      if (isSevereDimSingle) {
+        const dimCap = Math.round(
+          clamp(
+            72 -
+              Math.max(0, gain - 1.65) * 16 -
+              Math.max(0, uncertaintyL - 6.0) * 3.8,
+            40,
+            72
+          )
+        );
+        score = Math.min(score, dimCap);
+      }
+      if (isSevereMixedCastSingle) {
+        score = Math.min(score, 72);
+      }
+    }
+  }
+
+  const isCertain =
+    !noSkinEvidence &&
+    score >= CONFIDENCE_CERTAINTY_THRESHOLD &&
+    report.fusion?.status !== "conflict_fallback";
+
+  let blockingReason: ConfidenceBlockingReason = "none";
+  if (!isCertain) {
+    if (noSkinEvidence) {
+      blockingReason = "no_skin";
+    } else if (report.fusion?.status === "conflict_fallback") {
+      blockingReason = "fusion_conflict";
+    } else if (!report.fusion && isStrongShadowSingle) {
+      blockingReason = "side_shadow";
+    } else if (!report.fusion && isSevereDimSingle) {
+      blockingReason = "dim_light";
+    } else if (!report.fusion && isSevereMixedCastSingle) {
+      blockingReason = "mixed_cast";
+    } else if (report.fusion && report.fusion.fusedUncertaintyL >= 6.0) {
+      blockingReason = "dim_light";
+    } else {
+      blockingReason = "low_confidence";
+    }
+  }
+
   const level: AnalysisConfidenceResult["level"] =
-    score >= 82 ? "high" : score >= 65 ? "medium" : "low";
+    score >= 82 ? "high" : score >= CONFIDENCE_CERTAINTY_THRESHOLD ? "medium" : "low";
   const label = noSkinEvidence
     ? "Không tìm thấy vùng da để đo"
-    : level === "high"
-      ? "Ảnh rõ nét"
-      : level === "medium"
-        ? "Ảnh khá ổn"
-        : "Nên chụp lại nơi đủ sáng";
+    : !isCertain
+      ? "Chưa đủ chắc chắn (<75%)"
+      : level === "high"
+        ? "Ảnh rõ nét"
+        : "Đủ chuẩn chốt màu";
 
   return {
     score,
+    threshold: CONFIDENCE_CERTAINTY_THRESHOLD,
+    isCertain,
+    blockingReason,
     level,
     label,
     lightingNote,

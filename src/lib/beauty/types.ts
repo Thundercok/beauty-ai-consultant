@@ -157,6 +157,8 @@ export interface WhiteBalanceDiagnostics {
   duvCorrectionApplied?: boolean;
   /** Left-vs-right facial luminance asymmetry [0..1] measured inside the face hull. */
   sideShadowAsymmetry?: number;
+  /** Which hemisphere of the face image receives stronger illumination ("left" | "right" | "even"). */
+  brighterSide?: "left" | "right" | "even";
   /** True when strong directional shadow triggered illuminated-hemisphere skin weighting. */
   shadowSideFiltered?: boolean;
   /** Classified real-world lighting environment for diagnostics and confidence guidance. */
@@ -413,6 +415,60 @@ export interface HairMetrics {
   detected: boolean;
 }
 
+export type MultiLightFusionStatus =
+  | "fused_confirmed"
+  | "fused_weighted"
+  | "conflict_fallback";
+
+export type LightingEnvironmentKind =
+  | "outdoor_daylight"
+  | "indoor_warm"
+  | "indoor_cool"
+  | "indoor_fluorescent"
+  | "dim_shadow";
+
+export interface MultiLightFusionSummary {
+  status: MultiLightFusionStatus;
+  badgeVi: string;
+  headlineVi: string;
+  summaryVi: string;
+  /** CIEDE2000 skin distance between Photo 1 and Photo 2 before fusion. */
+  preFusionDeltaE00: number;
+  /** Lightness L* difference (Photo 2 - Photo 1) before fusion. */
+  preFusionDeltaL: number;
+  /** Lighting diversity score [0..1]: higher when the two photos come from genuinely different illuminants. */
+  lightingDiversityScore: number;
+  /** Relative contribution weights [0..1] for Lightness L* (sum to 1). */
+  lightnessWeights: [number, number];
+  /** Relative contribution weights [0..1] for Chromaticity a* and b* (sum to 1). */
+  chromaWeights: [number, number];
+  /** Relative contribution weights [0..1] for Lip Lab (sum to 1). */
+  lipWeights: [number, number];
+  primaryUncertaintyL: number;
+  secondUncertaintyL: number;
+  fusedUncertaintyL: number;
+  primarySeason: SeasonName;
+  secondSeason: SeasonName;
+  fusedSeason: SeasonName;
+  primaryLightingLabelVi: string;
+  secondLightingLabelVi: string;
+  /** Classified indoor vs outdoor lighting environments for each input photo. */
+  primaryEnvironment: LightingEnvironmentKind;
+  secondEnvironment: LightingEnvironmentKind;
+  /** True when one photo is indoor artificial light and the other is outdoor/natural daylight. */
+  isIndoorOutdoorPair: boolean;
+  /** Indicates which photo anchored natural lip chroma to prevent lipstick drift during fusion. */
+  lipAnchorSource: "primary" | "second" | "balanced";
+  lipAnchorNoteVi: string;
+  /** Overall 0-100% reliability score computed after fusion. */
+  postFusionConfidenceScore: number;
+  /** True only when post-fusion confidence meets the >=75% certainty gate without conflict. */
+  meetsCertaintyThreshold: boolean;
+  /** Which captured portrait canvas is visually cleanest for Virtual Try-On rendering. */
+  selectedDisplaySource: "primary" | "second";
+  selectedDisplayReasonVi: string;
+}
+
 export interface ConsultationReport {
   whiteBalance: WhiteBalanceDiagnostics;
   faceShape: FaceShapeResult;
@@ -452,6 +508,8 @@ export interface ConsultationReport {
   measurementDiagnostics?: MeasurementDiagnostics;
   determinism?: PipelineDeterminismMetadata;
   foreheadHairline?: ForeheadHairlineBoundary;
+  /** Populated when this report was synthesized by fusing two photos taken under different lighting. */
+  fusion?: MultiLightFusionSummary;
   neuralLandmarks: Array<[number, number, number]> | null;
   skinMask: Uint8Array;
   faceHullMask: Uint8Array;

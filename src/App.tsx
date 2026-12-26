@@ -65,6 +65,11 @@ import {
   evaluateTwoPhotoConsistency,
   type TwoPhotoConsistencyReport,
 } from "./lib/beauty/multiPhotoCheck";
+import {
+  diagnoseLightingComplement,
+  fusePortraitReports,
+  type LightingComplementAdvice,
+} from "./lib/beauty/multiLightFusion";
 import { matchProducts } from "./lib/beauty/productMatcher";
 import type { ShareCardSwatch } from "./lib/beauty/shareCard";
 import { analyzeVnFacialFeaturesFromReport } from "./lib/beauty/vnFeatureAnalysis";
@@ -208,6 +213,8 @@ export default function App() {
   const uploadedObjectUrlRef = useRef<string | null>(null);
   const secondCheckTokenRef = useRef(0);
   const pendingSecondPhotoRef = useRef(false);
+  const isAnalysisCertainRef = useRef(true);
+  const primaryReportRef = useRef<ConsultationReport | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const toastSeqRef = useRef(0);
 
@@ -455,6 +462,16 @@ export default function App() {
     (step: GuidedStep) => {
       const token = processTokenRef.current;
       const hasActiveReport = Boolean(imageBuffer);
+      if (
+        step === "studio" &&
+        activeStep === "verdict" &&
+        hasActiveReport &&
+        !isAnalysisCertainRef.current
+      ) {
+        triggerHaptic("soft");
+        showToast("Ảnh dưới 75% — hãy chụp bù sáng trước", "info");
+        return;
+      }
       if (step === "verdict" && hasActiveReport && token > 0) {
         visitedVerdictTokenRef.current = token;
       }
@@ -647,7 +664,28 @@ export default function App() {
           landmarks: secondLandmarks,
           faceBox: autoBox,
         });
-        showToast("Đã đối chiếu xong 2 ảnh", "success");
+        const basePrimary = primaryReportRef.current;
+        if (basePrimary) {
+          const previewFusion = fusePortraitReports(basePrimary, secondReport, {
+            occasion,
+            texture,
+          });
+          if (previewFusion.fusion?.meetsCertaintyThreshold) {
+            showToast(
+              previewFusion.fusion.isIndoorOutdoorPair
+                ? "Đã ghép 2 nguồn sáng & giữ màu môi"
+                : "Đã ghép 2 nguồn sáng & cập nhật màu son",
+              "success"
+            );
+          } else {
+            showToast(
+              `Độ tự tin sau ghép mới đạt ${previewFusion.fusion?.postFusionConfidenceScore ?? 0}% (< 75%)`,
+              "info"
+            );
+          }
+        } else {
+          showToast("Đã ghép 2 nguồn sáng & cập nhật màu son", "success");
+        }
       } catch {
         if (checkToken === secondCheckTokenRef.current) {
           showToast("Không đọc được ảnh thứ 2 để đối chiếu.", "info");
@@ -1192,18 +1230,39 @@ export default function App() {
         : null,
     [rawReport, faceDetection]
   );
-  const report = analysisValidity?.status === "reject" ? null : rawReport;
+  const primaryReport = analysisValidity?.status === "reject" ? null : rawReport;
+  const fusedReport = useMemo(
+    () =>
+      primaryReport && secondPhotoCandidate
+        ? fusePortraitReports(primaryReport, secondPhotoCandidate.report, {
+            occasion,
+            texture,
+          })
+        : null,
+    [primaryReport, secondPhotoCandidate, occasion, texture]
+  );
+  const report = fusedReport ?? primaryReport;
+  const activeFaceBox =
+    fusedReport?.fusion?.selectedDisplaySource === "second" && secondPhotoCandidate
+      ? secondPhotoCandidate.faceBox
+      : faceBox;
+  const lightingComplement: LightingComplementAdvice | null = useMemo(
+    () => (report ? diagnoseLightingComplement(report) : null),
+    [report]
+  );
   const twoPhotoCheck: TwoPhotoConsistencyReport | null = useMemo(
     () =>
-      report && secondPhotoCandidate
-        ? evaluateTwoPhotoConsistency(report, secondPhotoCandidate.report)
+      primaryReport && secondPhotoCandidate
+        ? evaluateTwoPhotoConsistency(primaryReport, secondPhotoCandidate.report)
         : null,
-    [report, secondPhotoCandidate]
+    [primaryReport, secondPhotoCandidate]
   );
   const analysisConfidence = useMemo(
     () => (report ? computeAnalysisConfidence(report) : null),
     [report]
   );
+  primaryReportRef.current = primaryReport;
+  isAnalysisCertainRef.current = analysisConfidence ? analysisConfidence.isCertain : true;
 
   const isProcessingPortrait = isDecodingImage && !report;
 
@@ -1744,7 +1803,7 @@ export default function App() {
               isProcessing={isProcessingPortrait}
               processingLabel={processingLabel}
               skinSwatchHex={skinSwatchHex}
-              faceBox={faceBox}
+              faceBox={activeFaceBox}
               viewportMode={viewportMode}
               onViewportModeChange={setViewportMode}
               showMeshOverlay={showOverlay}
@@ -1760,6 +1819,8 @@ export default function App() {
               onOpenPhotoPicker={openPrimaryPhotoSheet}
               onRetakePhoto={openLiveCamera}
               onRetakeWithWhitePaper={openLiveCameraWithWhitePaper}
+              analysisConfidence={analysisConfidence}
+              lightingComplement={lightingComplement}
               twoPhotoCheck={twoPhotoCheck}
               isCheckingSecondPhoto={isCheckingSecondPhoto}
               onStartSecondPhotoCheck={handleStartSecondPhotoCheck}
@@ -1861,7 +1922,7 @@ export default function App() {
                 <Suspense fallback={lazyTabFallback}>
                   <LipTryOnView
                     report={report}
-                    faceBox={faceBox}
+                    faceBox={activeFaceBox}
                     selectedLipstick={inspectedLipstick}
                     availableLipsticks={topMatches.lipsticks}
                     availableBlushes={topMatches.blushes}
@@ -2068,6 +2129,13 @@ export default function App() {
       <PhotoPickerSheet
         open={photoSheetOpen}
         mode={photoPickerMode}
+        customTitle={photoPickerMode === "second_check" ? lightingComplement?.sheetTitleVi : undefined}
+        customSubtitle={
+          photoPickerMode === "second_check" ? lightingComplement?.sheetSubtitleVi : undefined
+        }
+        targetLightHint={
+          photoPickerMode === "second_check" ? lightingComplement?.targetLightShortVi : undefined
+        }
         demoPresets={DEMO_PORTRAIT_PRESETS}
         activeDemoId={photoPickerMode === "primary" ? activeDemoId : null}
         hasPortrait={Boolean(report)}
@@ -2076,7 +2144,7 @@ export default function App() {
           if (photoPickerMode === "second_check") {
             pendingSecondPhotoRef.current = true;
             setCameraCapturePurpose("second_check");
-            setCameraWhitePaperMode(true);
+            setCameraWhitePaperMode(false);
             const strategy = resolveCameraCaptureStrategy(getRuntimeCameraPlatformEnv());
             if (strategy === "native_photo_input") {
               triggerNativePhotoInput(cameraInputRef.current);
@@ -2109,7 +2177,7 @@ export default function App() {
         product={quickTryOnProduct}
         allProducts={quickTryOnPool}
         report={report}
-        faceBox={faceBox}
+        faceBox={activeFaceBox}
         demoPresets={DEMO_PORTRAIT_PRESETS}
         savedIds={savedIds}
         onClose={() => setQuickTryOnProduct(null)}
@@ -2173,7 +2241,7 @@ export default function App() {
         open={shareCardOpen}
         onClose={() => setShareCardOpen(false)}
         report={report}
-        faceBox={faceBox}
+        faceBox={activeFaceBox}
         occasion={occasion}
         swatches={shareCardSwatches}
         activeVirtualMakeup={shareCardMakeupOverride}
@@ -2187,7 +2255,12 @@ export default function App() {
         open={cameraModalOpen}
         initialWhitePaperMode={cameraWhitePaperMode}
         headerTitle={
-          cameraCapturePurpose === "second_check" ? "Chụp ảnh thứ 2 để đối chiếu" : undefined
+          cameraCapturePurpose === "second_check"
+            ? lightingComplement?.sheetTitleVi ?? "Chụp ảnh nguồn sáng khác để ghép"
+            : undefined
+        }
+        headerSubtitle={
+          cameraCapturePurpose === "second_check" ? lightingComplement?.cameraHintVi : undefined
         }
         onClose={() => {
           setCameraModalOpen(false);

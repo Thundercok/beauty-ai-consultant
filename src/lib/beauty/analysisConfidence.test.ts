@@ -93,4 +93,61 @@ test("computeAnalysisConfidence drops noticeably under harsh warm cast without W
     `Expected warmWithWb (${warmWithWb.score}) > harshNoWbFallback (${harshNoWbFallback.score})`
   );
   assert.equal(harshNoWbFallback.level, "low");
+  assert.equal(harshNoWbFallback.isCertain, false);
 });
+
+test("computeAnalysisConfidence pauses certainty (<75%) under severe dim light or harsh side shadow", () => {
+  const clean = computeAnalysisConfidence(makeBaseReport());
+  assert.equal(clean.isCertain, true);
+  assert.equal(clean.blockingReason, "none");
+
+  const dimPhoto = computeAnalysisConfidence(
+    makeBaseReport({
+      whiteBalance: {
+        method: "adaptive",
+        estimatedCctK: 5200,
+        offLocusDeg: 2.0,
+        illuminantLinear: [1.02, 1.0, 0.96],
+        lightingCondition: "dim",
+        brightness: {
+          exposureGain: 2.15,
+          logExposureGain: Math.log(2.15),
+          scleraLuma: 0.11,
+          scleraPixelCount: 120,
+          scleraWeight: 0.4,
+          backgroundLuma: 0.14,
+          backgroundCellCount: 16,
+          backgroundWeight: 0.3,
+          brightnessUncertaintyL: 7.4,
+          uncertaintyLevel: "high",
+          showWhitePaperRetakeTip: true,
+          retakeTipVi: null,
+        },
+      },
+    })
+  );
+  assert.ok(dimPhoto.score < 75, `Expected dim photo score < 75, got ${dimPhoto.score}`);
+  assert.equal(dimPhoto.isCertain, false);
+  assert.equal(dimPhoto.blockingReason, "dim_light");
+
+  const sideShadowPhoto = computeAnalysisConfidence(
+    makeBaseReport({
+      whiteBalance: {
+        method: "adaptive",
+        estimatedCctK: 5600,
+        offLocusDeg: 1.8,
+        illuminantLinear: [1.0, 1.0, 1.0],
+        sideShadowAsymmetry: 0.34,
+        brighterSide: "left",
+        lightingCondition: "side_lit",
+      },
+    })
+  );
+  assert.ok(
+    sideShadowPhoto.score < 75,
+    `Expected strong side-shadow score < 75, got ${sideShadowPhoto.score}`
+  );
+  assert.equal(sideShadowPhoto.isCertain, false);
+  assert.equal(sideShadowPhoto.blockingReason, "side_shadow");
+});
+
