@@ -205,3 +205,21 @@ def test_grey_edge_claim_matches_its_evidence() -> None:
     assert round(ge["wilcoxon_p_chroma_vs_nowb"], 3) == 0.257
     assert not re.search(r"Grey-Edge[^.]{0,80}degrades real", PAPER)
     assert "does not improve real post-ISP portraits" in PAPER
+
+
+def test_trace_catalog_counts_are_the_eval_script_snapshot() -> None:
+    """The 152/206 catalog sizes come from the evaluation script, not the app's CSV (C8)."""
+    import ast
+
+    src = (REPO / "experiments/geophys_cc/kaggle_lfw_eval/eval_lfw_zeroshot.py").read_text(encoding="utf-8")
+    sizes = {}
+    for node in ast.parse(src).body:
+        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):
+            if node.targets[0].id in ("LIPSTICK_CATALOG", "FOUNDATION_CATALOG"):
+                sizes[node.targets[0].id] = len(node.value.elts)
+    assert sizes == {"LIPSTICK_CATALOG": 152, "FOUNDATION_CATALOG": 206}
+    with (REPO / "data" / "product_database.csv").open(encoding="utf-8") as fh:
+        app_lipsticks = sum(1 for row in csv.DictReader(fh) if row["product_type"] == "lipstick")
+    assert app_lipsticks != 152  # the app catalog has grown since the evaluation
+    # so the paper must not call it "our" (current) catalog
+    assert "152-lipstick / 206-foundation catalog snapshot" in PAPER
