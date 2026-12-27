@@ -193,3 +193,15 @@ def test_readme_catalog_count_matches_csv() -> None:
     with (REPO / "data/product_database.csv").open(encoding="utf-8", newline="") as f:
         actual = sum(1 for _ in csv.DictReader(f))
     assert claimed == actual, f"README says {claimed}, CSV has {actual}"
+
+
+def test_grey_edge_claim_matches_its_evidence() -> None:
+    """The paper's own LFW test gives Grey-Edge vs No WB chroma p = 0.257 and no test for skin/lip
+    ΔE00, so it may say "does not improve", not "degrades" real portraits."""
+    ge, nowb = LFW_BASE["baseline_grey_edge_planckian"], LFW_BASE["baseline_no_wb"]
+    assert round(ge["within_id_skin_de00"], 2) == 10.84 and round(nowb["within_id_skin_de00"], 2) == 10.46
+    assert round(ge["within_id_lip_de00"], 2) == 11.55 and round(nowb["within_id_lip_de00"], 2) == 11.23
+    assert round(ge["within_id_chroma_ab"], 2) == 10.39 and round(nowb["within_id_chroma_ab"], 2) == 10.43
+    assert round(ge["wilcoxon_p_chroma_vs_nowb"], 3) == 0.257
+    assert not re.search(r"Grey-Edge[^.]{0,80}degrades real", PAPER)
+    assert "does not improve real post-ISP portraits" in PAPER
