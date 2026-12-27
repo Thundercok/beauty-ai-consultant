@@ -103,3 +103,23 @@ test("native photo accept string restricts to still images only and never video 
   assert.equal(NATIVE_PHOTO_ACCEPT.includes("image/jpeg"), true);
   assert.equal(NATIVE_PHOTO_ACCEPT.includes("image/heic"), true);
 });
+
+test("camera start errors are described by their cause, not all as 'no camera'", async () => {
+  const { describeCameraError, CAMERA_ERROR_MESSAGES_VI: M } = await import("./cameraPlatform");
+  const domError = (name: string) => Object.assign(new Error(name), { name });
+  // A camera held by a video call rejects with NotReadableError: the device exists.
+  assert.equal(describeCameraError(domError("NotReadableError")), M.inUse);
+  assert.notEqual(describeCameraError(domError("NotReadableError")), M.notFound);
+  assert.equal(describeCameraError(domError("NotAllowedError")), M.permissionDenied);
+  assert.equal(describeCameraError(domError("SecurityError")), M.permissionDenied);
+  assert.equal(describeCameraError(domError("NotFoundError")), M.notFound);
+  assert.equal(describeCameraError(domError("OverconstrainedError")), M.notFound);
+  assert.equal(describeCameraError(new Error("weird")), M.generic);
+  assert.equal(describeCameraError(undefined), M.generic);
+  // Plain-HTTP pages (e.g. the dev server opened by LAN IP) hide navigator.mediaDevices.
+  assert.equal(
+    describeCameraError(null, { mediaDevicesMissing: true, isSecureContext: false }),
+    M.insecureContext
+  );
+  assert.equal(describeCameraError(null, { mediaDevicesMissing: true }), M.unsupported);
+});

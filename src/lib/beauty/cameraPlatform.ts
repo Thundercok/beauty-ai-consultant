@@ -101,3 +101,56 @@ export function triggerNativePhotoInput(input: HTMLInputElement | null): boolean
   input.click();
   return true;
 }
+
+export const CAMERA_ERROR_MESSAGES_VI = {
+  insecureContext:
+    "Camera chỉ mở được khi trang chạy qua HTTPS (hoặc localhost). Bạn vẫn có thể chụp bằng camera hệ thống hoặc tải ảnh lên.",
+  unsupported:
+    "Trình duyệt không hỗ trợ mở camera trực tiếp. Bạn có thể chụp bằng camera hệ thống hoặc tải ảnh lên.",
+  permissionDenied:
+    "Chưa được cấp quyền camera. Hãy cho phép quyền camera hoặc chọn ảnh từ thiết bị.",
+  inUse:
+    "Camera đang được ứng dụng khác sử dụng (ví dụ cuộc gọi video). Hãy đóng ứng dụng đó rồi thử lại, hoặc chọn ảnh có sẵn.",
+  notFound:
+    "Không tìm thấy camera trước khả dụng trên thiết bị này. Bạn vẫn có thể chọn ảnh có sẵn.",
+  generic:
+    "Không mở được camera. Hãy thử lại, chụp bằng camera hệ thống hoặc chọn ảnh có sẵn.",
+} as const;
+
+/**
+ * Vietnamese message for a camera that could not start. `getUserMedia` rejects with a
+ * DOMException whose `name` says why; a busy camera (NotReadableError) or a blocked
+ * permission policy must not be reported as "no camera on this device".
+ * `mediaDevicesMissing` covers the case where the API is absent: on plain-HTTP pages
+ * browsers hide `navigator.mediaDevices` entirely, which is not a browser limitation.
+ */
+export function describeCameraError(
+  err: unknown,
+  env: { mediaDevicesMissing?: boolean; isSecureContext?: boolean } = {}
+): string {
+  if (env.mediaDevicesMissing) {
+    return env.isSecureContext === false
+      ? CAMERA_ERROR_MESSAGES_VI.insecureContext
+      : CAMERA_ERROR_MESSAGES_VI.unsupported;
+  }
+  const name =
+    err && typeof err === "object" && "name" in err && typeof (err as { name: unknown }).name === "string"
+      ? (err as { name: string }).name
+      : "";
+  switch (name) {
+    case "NotAllowedError":
+    case "PermissionDeniedError":
+    case "SecurityError":
+      return CAMERA_ERROR_MESSAGES_VI.permissionDenied;
+    case "NotReadableError":
+    case "TrackStartError":
+    case "AbortError":
+      return CAMERA_ERROR_MESSAGES_VI.inUse;
+    case "NotFoundError":
+    case "DevicesNotFoundError":
+    case "OverconstrainedError":
+      return CAMERA_ERROR_MESSAGES_VI.notFound;
+    default:
+      return CAMERA_ERROR_MESSAGES_VI.generic;
+  }
+}

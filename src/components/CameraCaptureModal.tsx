@@ -9,7 +9,7 @@ import {
   type LightingReading,
   type WhitePaperGuideReading,
 } from "../lib/beauty/cameraAssistant";
-import { applyInlineCameraVideoGuards } from "../lib/beauty/cameraPlatform";
+import { applyInlineCameraVideoGuards, describeCameraError } from "../lib/beauty/cameraPlatform";
 import { FaceAlignmentGuideOverlay } from "./FaceAlignmentGuideOverlay";
 import { LightingAssistantOverlay } from "./LightingAssistantOverlay";
 
@@ -129,7 +129,10 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
         if (!cancelled) {
           setCameraState("unavailable");
           setCameraError(
-            "Trình duyệt không hỗ trợ mở camera trực tiếp. Bạn có thể chụp bằng camera hệ thống hoặc tải ảnh lên."
+            describeCameraError(null, {
+              mediaDevicesMissing: true,
+              isSecureContext: typeof window !== "undefined" ? window.isSecureContext : undefined,
+            })
           );
         }
         return;
@@ -174,11 +177,7 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
         }
       } catch (err) {
         if (cancelled) return;
-        const msg =
-          err instanceof DOMException && err.name === "NotAllowedError"
-            ? "Chưa được cấp quyền camera. Hãy cho phép quyền camera hoặc chọn ảnh từ thiết bị."
-            : "Không tìm thấy camera trước khả dụng trên thiết bị này. Bạn vẫn có thể chọn ảnh có sẵn.";
-        setCameraError(msg);
+        setCameraError(describeCameraError(err));
         setCameraState("unavailable");
       }
     }
