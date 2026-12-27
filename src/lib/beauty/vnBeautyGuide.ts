@@ -13,7 +13,7 @@ export interface ProductPriceEstimate {
 
 export interface VnStudentTraits {
   bareFaceFriendly: boolean;
-  teethBrightening: boolean;
+  cleanRedPigment: boolean;
   badges: string[];
 }
 
@@ -362,8 +362,8 @@ const SHEER_BAREFACE_TEXTURES = new Set([
  * Evaluates Vietnamese college-student beauty priorities directly from colorimetry + texture:
  * 1) "Hợp mặt mộc đi học": natural wearable MLBB / sheer shades that brighten bare faces
  *    without looking heavy, ghostly pale, or garishly neon.
- * 2) "Sáng răng · Không xỉn da": lip colors with clean red/berry/brick pigment balance
- *    (avoiding yellow-heavy orange or chalky pastel tones that yellow teeth).
+ * 2) "Đỏ hồng sạch · Không xỉn da": lip colors with clean red/berry/brick pigment balance
+ *    (avoiding yellow-heavy orange or chalky pastel tones).
  */
 export function evaluateVnStudentTraits(input: {
   productType: string;
@@ -378,7 +378,7 @@ export function evaluateVnStudentTraits(input: {
   const t = input.productType.toLowerCase();
 
   let bareFaceFriendly = false;
-  let teethBrightening = false;
+  let cleanRedPigment = false;
 
   if (t === "lipstick") {
     const isSheerTexture = SHEER_BAREFACE_TEXTURES.has(input.texture);
@@ -389,13 +389,13 @@ export function evaluateVnStudentTraits(input: {
     bareFaceFriendly =
       isNaturalDepth && isBalancedChroma && isGoodMatch && (isSheerTexture || (L >= 40 && L <= 60));
 
-    // Teeth brightening: red/berry/clean-brick shades with clear redness (a* >= 24),
+    // Clean red pigment: red/berry/clean-brick shades with clear redness (a* >= 24),
     // controlled yellowness relative to redness (b* <= a* * 0.62 and b* <= 24), and crisp contrast (L* <= 56)
-    teethBrightening = a >= 24 && L >= 24 && L <= 56 && b <= 24 && b <= a * 0.62;
+    cleanRedPigment = a >= 24 && L >= 24 && L <= 56 && b <= 24 && b <= a * 0.62;
   } else if (t === "blush") {
     // Soft translucent East-Asian blush (peach milk, soft baby pink, muted rose)
     bareFaceFriendly = L >= 54 && L <= 82 && chroma >= 12 && chroma <= 42;
-    teethBrightening = false;
+    cleanRedPigment = false;
   } else if (t === "foundation") {
     bareFaceFriendly =
       input.texture.includes("Cushion") || input.texture.includes("Glow") || input.texture.includes("Semi-Matte");
@@ -405,11 +405,11 @@ export function evaluateVnStudentTraits(input: {
 
   const badges: string[] = [];
   if (bareFaceFriendly) badges.push("Hợp mặt mộc đi học");
-  if (teethBrightening) badges.push("Sáng răng · Không xỉn da");
+  if (cleanRedPigment) badges.push("Đỏ hồng sạch · Không xỉn da");
 
   return {
     bareFaceFriendly,
-    teethBrightening,
+    cleanRedPigment,
     badges,
   };
 }
@@ -472,7 +472,7 @@ export const VN_SEASON_PLAIN_GUIDE: Record<SeasonName, VnPlainSeasonSummary> = {
     plainTitle: "Da tông lạnh ánh hồng thanh thoát",
     shortTag: "Hạ Mát",
     oneLiner:
-      "Bạn hợp các gam hồng đất lạnh, hồng dâu dịu và đỏ mận nhẹ giúp da sáng hẳn và răng trắng hơn — nên tránh cam cháy hoặc nâu cam gắt.",
+      "Bạn hợp các gam hồng đất lạnh, hồng dâu dịu và đỏ mận nhẹ giúp da sáng hẳn — nên tránh cam cháy hoặc nâu cam gắt.",
     studentTip: "Chọn má hồng phấn lạnh tán nhẹ dưới bọng mắt và son hồng đất lạnh sẽ rất trong trẻo và tôn da.",
   },
   "Soft Summer": {
@@ -501,21 +501,21 @@ export const VN_SEASON_PLAIN_GUIDE: Record<SeasonName, VnPlainSeasonSummary> = {
     shortTag: "Thu Sâu",
     oneLiner:
       "Làn da ấm sâu cực kỳ cuốn hút với đỏ nâu đất, đỏ gạch trầm và nâu cà phê — tránh các màu hồng phấn quá nhạt làm lộ viền môi và xỉn da.",
-    studentTip: "Son đỏ nâu hoặc đỏ gạch tán mờ viền vừa giúp răng trắng sáng rõ rệt vừa hợp da ngăm tự nhiên của người Việt.",
+    studentTip: "Son đỏ nâu hoặc đỏ gạch tán mờ viền vừa hợp da ngăm tự nhiên của người Việt.",
   },
   "Bright Winter": {
     plainTitle: "Da tông lạnh sắc nét, hợp màu tươi",
     shortTag: "Đông Rực",
     oneLiner:
       "Gương mặt bạn rất sáng và nổi bật với đỏ dâu lạnh, đỏ lạnh tươi và hồng mâm xôi — tránh son cam đất mờ hoặc vàng be dễ làm da trông mệt mỏi.",
-    studentTip: "Chỉ cần một lớp son tint bóng đỏ dâu hoặc đỏ lạnh tán lòng môi là da bật tông và răng trắng sáng hẳn lên.",
+    studentTip: "Chỉ cần một lớp son tint bóng đỏ dâu hoặc đỏ lạnh tán lòng môi là da bật tông hẳn lên.",
   },
   "Cool Winter": {
     plainTitle: "Da tông lạnh rõ nét, sáng bật tông",
     shortTag: "Đông Mát",
     oneLiner:
-      "Bạn cực kỳ hợp đỏ lạnh, đỏ hồng mận và má hồng lạnh phớt nhẹ giúp da trông trắng hồng tự nhiên — nên tránh cam cháy và vàng nâu.",
-    studentTip: "Son đỏ lạnh hoặc hồng dâu lạnh đánh mỏng lòng môi cực hợp mặt mộc đi học và làm răng sáng rất rõ.",
+      "Bạn cực kỳ hợp đỏ lạnh, đỏ hồng mận và má hồng lạnh phớt nhẹ giúp da trông tươi tự nhiên — nên tránh cam cháy và vàng nâu.",
+    studentTip: "Son đỏ lạnh hoặc hồng dâu lạnh đánh mỏng lòng môi cực hợp mặt mộc đi học.",
   },
   "Deep Winter": {
     plainTitle: "Da lạnh có chiều sâu, đường nét rõ",
@@ -547,7 +547,7 @@ export const VN_FAMILY_PLAIN_GUIDE: Record<SeasonFamily, VnPlainSeasonSummary> =
     shortTag: "Thu",
     oneLiner:
       "Da bạn hợp những gam ấm có chiều sâu như đỏ gạch, cam đất, nâu đào — tránh hồng phấn quá nhạt hoặc tím lạnh làm da kém sắc.",
-    studentTip: "Son đỏ gạch hoặc cam đất tán mỏng giúp da khỏe khoắn và răng trông trắng hơn.",
+    studentTip: "Son đỏ gạch hoặc cam đất tán mỏng giúp da khỏe khoắn.",
   },
   Winter: {
     plainTitle: "Da tông lạnh, hợp màu rõ nét",
@@ -660,7 +660,7 @@ export const VN_BEAUTY_STYLE_OPTIONS: readonly VnBeautyStyleOption[] = [
     id: "thanh_lich",
     label: "Thanh lịch tôn da",
     shortTag: "Công sở · Đi tiệc",
-    taglineVi: "Phối màu đơn sắc gọn nét, nền bán lì lâu trôi trời nóng ẩm và son sáng răng bật tông.",
+    taglineVi: "Phối màu đơn sắc gọn nét, nền bán lì lâu trôi trời nóng ẩm và son bật tông.",
   },
 ] as const;
 
@@ -802,8 +802,8 @@ function getVnLipStep(
     };
   }
   return {
-    lipsVi: `Tán đều son kem nhung lì mịn hoặc bán bóng sắc nét tông ${shadeCue}, nhấn nhẹ lòng môi để bật tông da và giúp răng trông trắng sáng hơn dưới đèn.`,
-    recommendedFinishLabel: "Son nhung · Sáng răng",
+    lipsVi: `Tán đều son kem nhung lì mịn hoặc bán bóng sắc nét tông ${shadeCue}, nhấn nhẹ lòng môi để bật tông da dưới đèn.`,
+    recommendedFinishLabel: "Son nhung · Bật tông",
   };
 }
 

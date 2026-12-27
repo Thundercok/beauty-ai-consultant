@@ -3,7 +3,7 @@ import type { ConfidenceBlockingReason } from "./analysisConfidence";
 import type { AnalysisValidity } from "./analysisValidity";
 import { evaluateHonestMakeupAudit, honestDeltaEToScore } from "./honestMakeupAudit";
 import { DEFAULT_KS, TEXTURE_KS_MAP, kubelkaMunkLipBlend } from "./kubelkaMunk";
-import { ciede2000 } from "./productMatcher";
+import { ciede2000, classifyColorSimilarityTier } from "./productMatcher";
 import {
   answerShadeStabilityCached,
   hardBlockReason,
@@ -163,16 +163,8 @@ export function catalogToMatchedProduct(
   deltaE: number | null,
   renderedHex?: string
 ): MatchedProduct {
-  const matchTier: MatchedProduct["matchTier"] =
-    score === null
-      ? null
-      : score >= 82
-        ? "Exact Match"
-        : score >= 68
-          ? "Great Match"
-          : score >= 52
-            ? "Close Alternative"
-            : "Distant Shade";
+  // The tier comes from the colour distance only, never from the score.
+  const matchTier: MatchedProduct["matchTier"] = classifyColorSimilarityTier(deltaE);
 
   return {
     id: product.id,
@@ -283,7 +275,7 @@ export function sampleSwatchColorFromRgba(
   normX: number,
   normY: number,
   radiusPx = 7
-): SampledSwatchResult {
+): SampledSwatchResult | null {
   const cx = Math.max(0, Math.min(width - 1, Math.round(normX * (width - 1))));
   const cy = Math.max(0, Math.min(height - 1, Math.round(normY * (height - 1))));
   const r = Math.max(2, Math.min(24, Math.round(radiusPx)));
@@ -333,14 +325,14 @@ export function sampleSwatchColorFromRgba(
   const useGs = gs.length >= 4 ? gs : fallbackGs;
   const useBs = bs.length >= 4 ? bs : fallbackBs;
 
-  const rgb: [number, number, number] =
-    useRs.length > 0
-      ? [
-          Math.round(medianNumber(useRs)),
-          Math.round(medianNumber(useGs)),
-          Math.round(medianNumber(useBs)),
-        ]
-      : [184, 92, 92];
+  // No pixel read (outside the picture or fully transparent): do not invent a colour.
+  if (useRs.length === 0) return null;
+
+  const rgb: [number, number, number] = [
+    Math.round(medianNumber(useRs)),
+    Math.round(medianNumber(useGs)),
+    Math.round(medianNumber(useBs)),
+  ];
 
   return {
     hex: rgbToHex(rgb),
@@ -380,7 +372,7 @@ export function describeShadeProfileVi(hex: string): {
 
   const undertoneSummaryVi = `Sắc màu ${depthVi}, nghiêng ${familyVi}.`;
 
-  let bestForVi = "Hợp nhiều nền da châu Á, dễ đánh hằng ngày khi đi học hoặc đi làm.";
+  let bestForVi = "Thêm ảnh mặt để biết màu này hợp hay lệch với da của bạn.";
   let avoidIfVi = "Tránh chồng quá nhiều lớp nếu nền môi khô hoặc viền môi sẫm.";
 
   if (isWarmPigment) {
@@ -393,8 +385,8 @@ export function describeShadeProfileVi(hex: string): {
   } else if (isCoolPigment) {
     bestForVi =
       L >= 62
-        ? "Hợp da sáng tông lạnh hoặc hồng dịu; tôn da trắng trong trẻo."
-        : "Hợp da tông lạnh hoặc trung tính; sắc đỏ hồng/berry thường giúp răng trông sáng hơn.";
+        ? "Hợp da sáng tông lạnh hoặc hồng dịu."
+        : "Hợp da tông lạnh hoặc trung tính.";
     avoidIfVi =
       "Nếu da bạn ngả vàng ấm rõ hoặc đánh không trang điểm nền, sắc hồng tím lạnh dễ bị tách tông.";
   } else if (L >= 66) {
@@ -425,7 +417,7 @@ export function findClosestCatalogShades(
     if (product.product_type.trim().toLowerCase() !== category) continue;
     if (excludeProductId != null && product.id === excludeProductId) continue;
     const deltaE = ciede2000(targetLab, hexToLab(product.hex_color));
-    const similarityPct = Math.round(Math.max(40, Math.min(99, 100 - deltaE * 2.15)));
+    const similarityPct = Math.round(Math.max(0, Math.min(99, 100 - deltaE * 2.15)));
     scored.push({
       product,
       deltaE: Number(deltaE.toFixed(2)),
@@ -501,13 +493,13 @@ export function scoreCandidateForPortrait(
         score: honest.overallScore,
         deltaE: honest.diagnostics.lipDeltaE,
         renderedHex,
-        headlineVi: "Hợp da và nền môi thật của bạn — yên tâm chốt đơn.",
+        headlineVi: "Hợp màu với da và nền môi đo được của bạn.",
         reasonVi:
           honest.brutalSummaryVi ||
           "Sắc son lên môi hài hòa với tông da, không làm xỉn mặt hay tách viền môi.",
         tipVi: hasDarkBorder && isSheerTexture
           ? "Dặm nhẹ 1 lớp che khuyết điểm viền môi trước khi chồng 2 lớp son để màu lên đều và tươi nhất."
-          : "Bấm «Thử lên mặt» bên dưới để xem độ đậm nhạt thật trên môi bạn trước khi đặt mua.",
+          : "Bấm «Thử lên mặt» bên dưới để xem độ đậm nhạt trên môi bạn.",
       };
     }
 
@@ -517,7 +509,7 @@ export function scoreCandidateForPortrait(
         score: honest.overallScore,
         deltaE: honest.diagnostics.lipDeltaE,
         renderedHex,
-        headlineVi: "Dùng được nhưng hơi kén — cân nhắc trước khi mua.",
+        headlineVi: "Tạm hợp — hơi lệch so với tông da đo được.",
         reasonVi: primaryIssue
           ? `${primaryIssue.verdictShort}. ${primaryIssue.detailVi}`
           : "Màu son hơi lệch so với tông da tối ưu của bạn, dễ khác ảnh mẫu khi đánh dày.",
@@ -532,12 +524,12 @@ export function scoreCandidateForPortrait(
       score: honest.overallScore,
       deltaE: honest.diagnostics.lipDeltaE,
       renderedHex,
-      headlineVi: "Dễ dìm da hoặc lệch tông — nên đổi sang màu an toàn hơn.",
+      headlineVi: "Lệch màu so với tông da đo được của bạn.",
       reasonVi: primaryIssue
         ? `${primaryIssue.verdictShort}. ${primaryIssue.detailVi}`
         : "Khi lên sắc môi thật của bạn, màu này lệch khá xa bảng màu hợp da và dễ làm mặt trông tối.",
       tipVi:
-        "Tiết kiệm tiền cho màu hợp da hơn: chọn 1 trong 3 màu an toàn gợi ý ngay bên dưới và bấm «Thử ngay» hoặc «So A↔B» để đối chiếu trực tiếp.",
+        "Xem 3 màu gần tông da hơn ngay bên dưới, bấm «Thử ngay» hoặc «So A↔B» để đối chiếu trực tiếp.",
     };
   }
 
@@ -565,7 +557,7 @@ export function scoreCandidateForPortrait(
       score,
       deltaE,
       renderedHex: candidate.hex,
-      headlineVi: `Rất hợp tông da của bạn — ${itemVi} này an toàn để mua.`,
+      headlineVi: `Hợp màu với tông da đo được — ${itemVi} này.`,
       reasonVi:
         category === "blush"
           ? "Sắc má tệp vào nền da tự nhiên, tán lên cho hiệu ứng ửng hồng tươi mà không bị tách bệt."
@@ -583,7 +575,7 @@ export function scoreCandidateForPortrait(
       score,
       deltaE,
       renderedHex: candidate.hex,
-      headlineVi: `Hơi lệch nhiệt màu da — chỉ nên mua nếu bạn thích tán rất mỏng.`,
+      headlineVi: `Tạm hợp — hơi lệch nhiệt màu da, nên tán rất mỏng.`,
       reasonVi: tempClash
         ? `Nền da bạn nghiêng ${isCoolSkin ? "tông lạnh" : "tông ấm"} trong khi ${itemVi} này ngả chiều ngược lại, tán đậm dễ bị lộ vệt.`
         : `Sắc ${itemVi} ở mức dùng tạm ổn nhưng chưa phải màu tôn da nhất của bạn.`,
@@ -599,7 +591,7 @@ export function scoreCandidateForPortrait(
     score,
     deltaE,
     renderedHex: candidate.hex,
-    headlineVi: `Không hợp nền da — nên né ${itemVi} này để đỡ phí tiền.`,
+    headlineVi: `Lệch màu so với nền da đo được — ${itemVi} này.`,
     reasonVi: tempClash
       ? `${itemVi === "màu má" ? "Màu má" : "Màu mắt"} ngược nhiệt màu với nền da, tán lên dễ làm mặt xỉn hoặc gắt rõ.`
       : `Độ lệch màu quá xa sắc độ hợp da của bạn, lên mặt dễ bị bệt hoặc lệch tông cổ.`,
@@ -693,7 +685,7 @@ export function evaluatePrePurchaseShade(params: {
       checkedMatchedProduct: product ? catalogToMatchedProduct(product, null, null) : null,
       verdictTier: null,
       verdictBadgeVi: "Chưa có ảnh da",
-      headlineVi: "Thêm 1 tấm ảnh mặt để chốt Nên mua hay Nên né cho riêng bạn.",
+      headlineVi: "Thêm 1 tấm ảnh mặt để biết màu này Hợp màu hay Lệch màu với bạn.",
       reasonVi: shadeProfile.undertoneSummaryVi,
       tipVi: shadeProfile.bestForVi,
       undertoneSummaryVi: shadeProfile.undertoneSummaryVi,
@@ -726,7 +718,7 @@ export function evaluatePrePurchaseShade(params: {
       checkedMatchedProduct: product ? catalogToMatchedProduct(product, null, null) : null,
       verdictTier: null,
       verdictBadgeVi: "Chưa đủ chắc chắn để chốt",
-      headlineVi: "Ảnh này chưa đủ tốt để quyết định nên mua hay nên né.",
+      headlineVi: "Ảnh này chưa đủ tốt để xét màu này hợp hay lệch.",
       reasonVi,
       tipVi: nextStepVi,
       undertoneSummaryVi: shadeProfile.undertoneSummaryVi,
@@ -761,7 +753,6 @@ export function evaluatePrePurchaseShade(params: {
     firm: boolean;
     item: SaferAlternativeItem;
     sortRank: number;
-    minK: number;
   }> = [];
 
   for (const cand of catalog) {
@@ -805,12 +796,10 @@ export function evaluatePrePurchaseShade(params: {
     if (!candFirm && candAnswer.kind !== "likely") continue;
 
     const deltaEToChecked = Number(ciede2000(checkedLab, hexToLab(cand.hex_color)).toFixed(2));
-    const isVnPopular = VN_TRUSTED_BRANDS.has(normalizeText(cand.brand));
     const price = estimateProductPriceVn(cand.brand, cand.product_type, cand.product_name);
-    const budgetBonus = price.tier === "under_200k" ? 6 : price.tier === "mid_200_350k" ? 4 : 0;
 
-    const sortRank =
-      candEval.score * 1.35 - deltaEToChecked * 0.65 + (isVnPopular ? 7 : 0) + budgetBonus;
+    // Ranked by fit and closeness of colour only: no brand or price bonus.
+    const sortRank = candEval.score * 1.35 - deltaEToChecked * 0.65;
 
     const whySaferVi =
       !candFirm
@@ -838,11 +827,10 @@ export function evaluatePrePurchaseShade(params: {
         whySaferVi,
       },
       sortRank,
-      minK: price.minK,
     });
   }
 
-  altCandidates.sort((a, b) => Number(b.firm) - Number(a.firm) || b.sortRank - a.sortRank || a.minK - b.minK || a.item.product.id - b.item.product.id);
+  altCandidates.sort((a, b) => Number(b.firm) - Number(a.firm) || b.sortRank - a.sortRank || a.item.product.id - b.item.product.id);
 
   // Deduplicate by brand so shoppers see diverse alternatives
   const saferAlternatives: SaferAlternativeItem[] = [];
@@ -907,10 +895,10 @@ export function evaluatePrePurchaseShade(params: {
 
   const verdictBadgeVi =
     primaryEval.verdictTier === "buy"
-      ? "Nên mua"
+      ? "Hợp màu"
       : primaryEval.verdictTier === "consider"
-        ? "Cân nhắc"
-        : "Nên né";
+        ? "Tạm hợp"
+        : "Lệch màu";
 
   return {
     mode,

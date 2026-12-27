@@ -166,6 +166,7 @@ export const ShadeCheckerView: React.FC<ShadeCheckerViewProps> = ({
   const [swatchCategory, setSwatchCategory] = useState<CheckerProductCategory>("lipstick");
   const [swatchTexture, setSwatchTexture] = useState<ProductTexture>("glossy");
   const [sampledSwatchHex, setSampledSwatchHex] = useState<string>(DEMO_SWATCH_STRIPES[0].hex);
+  const [swatchReadFailed, setSwatchReadFailed] = useState(false);
   const [crosshairNorm, setCrosshairNorm] = useState<{ x: number; y: number }>({
     x: 0.16,
     y: 0.46,
@@ -195,6 +196,11 @@ export const ShadeCheckerView: React.FC<ShadeCheckerViewProps> = ({
       ctx.drawImage(img, 0, 0, w, h);
       const id = ctx.getImageData(0, 0, w, h);
       const sampled = sampleSwatchColorFromRgba(id.data, w, h, 0.5, 0.5, 8);
+      if (!sampled) {
+        setSwatchReadFailed(true);
+        return;
+      }
+      setSwatchReadFailed(false);
       setSampledSwatchHex(sampled.hex);
       setCrosshairNorm({ x: 0.5, y: 0.5 });
     };
@@ -233,6 +239,11 @@ export const ShadeCheckerView: React.FC<ShadeCheckerViewProps> = ({
     if (!ctx) return;
     const id = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const sampled = sampleSwatchColorFromRgba(id.data, canvas.width, canvas.height, normX, normY, 8);
+    if (!sampled) {
+      setSwatchReadFailed(true);
+      return;
+    }
+    setSwatchReadFailed(false);
     setSampledSwatchHex(sampled.hex);
     setCrosshairNorm({ x: normX, y: normY });
   }, []);
@@ -593,6 +604,7 @@ export const ShadeCheckerView: React.FC<ShadeCheckerViewProps> = ({
                     type="button"
                     onClick={() => {
                       setUploadedSwatchUrl(null);
+                      setSwatchReadFailed(false);
                       setSampledSwatchHex(DEMO_SWATCH_STRIPES[0].hex);
                       setCrosshairNorm({ x: 0.16, y: 0.46 });
                     }}
@@ -602,6 +614,15 @@ export const ShadeCheckerView: React.FC<ShadeCheckerViewProps> = ({
                   </button>
                 )}
               </div>
+
+              {swatchReadFailed && (
+                <p data-testid="checker-swatch-read-failed" role="alert" className="text-[11px] text-[#9A5B13]">
+                  Chưa đọc được màu ở chỗ này. Bấm vào một điểm khác trên ảnh.
+                </p>
+              )}
+              <p data-testid="checker-swatch-photo-note" className="text-[11px] text-[#52524E]">
+                Ảnh của shop có thể khác màu sản phẩm thật.
+              </p>
 
               {/* Product Type & Texture Selectors for Custom Swatch */}
               <div className="space-y-2.5 pt-1">
@@ -769,8 +790,8 @@ export const ShadeCheckerView: React.FC<ShadeCheckerViewProps> = ({
 
                   <div className="p-3.5 bg-[#FFF1F2] border border-[#E11D2E]/35 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <p className="text-xs text-[#0D0D0D] leading-relaxed">
-                      Thêm ảnh gương mặt để Sắc Tông mô phỏng lên đúng sắc môi thật và chốt rõ{" "}
-                      <strong>Nên mua</strong> hay <strong>Nên né</strong> cho riêng bạn.
+                      Thêm ảnh gương mặt để Sắc Tông mô phỏng lên đúng sắc môi thật và xem màu này{" "}
+                      <strong>Hợp màu</strong> hay <strong>Lệch màu</strong> với riêng bạn.
                     </p>
                     <button
                       type="button"

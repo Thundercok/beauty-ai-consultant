@@ -184,7 +184,7 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
   const [selectedUndertone, setSelectedUndertone] = useState<UndertoneFilterId>("all");
   const [selectedTexture, setSelectedTexture] = useState<TextureFilterId>("all");
   const [onlyBareFace, setOnlyBareFace] = useState(false);
-  const [onlyTeethBright, setOnlyTeethBright] = useState(false);
+  const [onlyCleanRed, setOnlyCleanRed] = useState(false);
   const [query, setQuery] = useState("");
   const [visibleCount, setVisibleCount] = useState(12);
   const [comparePair, setComparePair] = useState<MatchedProduct[]>([]);
@@ -207,7 +207,7 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
     (selectedUndertone !== "all" ? 1 : 0) +
     (selectedTexture !== "all" ? 1 : 0) +
     (onlyBareFace ? 1 : 0) +
-    (onlyTeethBright ? 1 : 0);
+    (onlyCleanRed ? 1 : 0);
 
   const resetSecondaryFilters = () => {
     setBudgetTier("all");
@@ -215,7 +215,7 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
     setSelectedUndertone("all");
     setSelectedTexture("all");
     setOnlyBareFace(false);
-    setOnlyTeethBright(false);
+    setOnlyCleanRed(false);
     setVisibleCount(12);
   };
 
@@ -348,7 +348,7 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
         if (!matchesUndertoneFilter(item.undertone, selectedUndertone)) return false;
         if (selectedTexture !== "all" && item.textureCategory !== selectedTexture) return false;
         if (onlyBareFace && !traits.bareFaceFriendly) return false;
-        if (onlyTeethBright && !traits.teethBrightening) return false;
+        if (onlyCleanRed && !traits.cleanRedPigment) return false;
         if (q) {
           const finishLabel = item.finish ? PRODUCT_FINISH_VI_LABELS[item.finish].toLowerCase() : "";
           return (
@@ -369,7 +369,7 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
     selectedUndertone,
     selectedTexture,
     onlyBareFace,
-    onlyTeethBright,
+    onlyCleanRed,
     query,
   ]);
 
@@ -637,19 +637,19 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
                 </button>
                 <button
                   type="button"
-                  data-testid="filter-teeth-bright"
-                  aria-pressed={onlyTeethBright}
+                  data-testid="filter-clean-red"
+                  aria-pressed={onlyCleanRed}
                   onClick={() => {
-                    setOnlyTeethBright((v) => !v);
+                    setOnlyCleanRed((v) => !v);
                     setVisibleCount(12);
                   }}
                   className={`min-h-[32px] px-3 py-1 text-[11px] font-bold whitespace-nowrap border-2 border-[#0D0D0D] transition-colors cursor-pointer ${
-                    onlyTeethBright
+                    onlyCleanRed
                       ? "bg-[#E11D2E] text-white"
                       : "bg-[#F5F4F0] text-[#0D0D0D] hover:bg-[#ECEAE4]"
                   }`}
                 >
-                  Sáng răng
+                  Đỏ hồng sạch
                 </button>
               </div>
             </div>
@@ -922,12 +922,12 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
 
                     <div className="text-[11px] leading-snug truncate text-[#52524E]">
                       <span>{finishLabel}</span>
-                      {(traits.bareFaceFriendly || traits.teethBrightening) && (
+                      {(traits.bareFaceFriendly || traits.cleanRedPigment) && (
                         <span className="font-bold text-[#0D0D0D]">
                           {" · "}
                           {[
                             traits.bareFaceFriendly ? "Hợp mặt mộc" : null,
-                            traits.teethBrightening ? "Sáng răng" : null,
+                            traits.cleanRedPigment ? "Đỏ hồng sạch" : null,
                           ]
                             .filter(Boolean)
                             .join(" · ")}

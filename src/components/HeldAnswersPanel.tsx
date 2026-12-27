@@ -48,10 +48,10 @@ export function HeldAnswersPanel({ report, catalog, onTryLipstick, skinShadeId =
   return (
     <section
       data-testid="held-answers-panel"
-      aria-label="Những điều chắc từ ảnh này"
+      aria-label="Từ ảnh này"
       className="shrink-0 border border-[#0D0D0D]/20 bg-white px-3 py-2.5 flex flex-col gap-2"
     >
-      <h3 className="text-sm font-semibold text-[#0D0D0D]">Những điều chắc từ ảnh này</h3>
+      <h3 className="text-sm font-semibold text-[#0D0D0D]">Từ ảnh này</h3>
       <p data-testid="held-tone" className="text-xs text-[#0D0D0D]">
         {heldToneLabelVi(held.tone)}
       </p>
@@ -91,6 +91,9 @@ export function HeldAnswersPanel({ report, catalog, onTryLipstick, skinShadeId =
           {held.unclearCount} màu chưa rõ với ảnh này
         </p>
       )}
+      <p data-testid="held-scope-note" className="text-[11px] text-[#52524E]">
+        Chỉ xét màu sắc, chưa xét chất son, độ bền hay dị ứng.
+      </p>
       {onPickSkinShade && (
         <div data-testid="skin-shade-row" className="flex flex-col gap-1.5">
           <p className="text-xs font-semibold text-[#0D0D0D]">Da bạn gần ô nào nhất?</p>

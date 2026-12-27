@@ -236,7 +236,7 @@ export const PERSONAL_STYLE_GUIDES: Record<SeasonName, PersonalStyleGuide> = {
       salonTipVi: "Ưu tiên sắc nâu trung tính thiên lạnh nhẹ, tránh ánh cam đồng đỏ vì dễ làm mặt kém trong trẻo.",
       best: [
         { name: "Nâu trà sữa lạnh", hex: "#8A7A71", note: "Cực hợp vibe trong veo kiểu Hàn" },
-        { name: "Nâu socola lạnh dịu", hex: "#5A4D49", note: "Tự nhiên, tôn da trắng hồng mà không gắt" },
+        { name: "Nâu socola lạnh dịu", hex: "#5A4D49", note: "Tự nhiên, dịu mà không gắt" },
         { name: "Nâu khói ánh tro nhẹ", hex: "#766D6B", note: "Khử sắc vàng cam, rất nhẹ mắt" },
         { name: "Nâu hạt dẻ trung tính", hex: "#6B584F", note: "Dễ chăm khi tóc mọc chân đen" },
       ],
@@ -291,7 +291,7 @@ export const PERSONAL_STYLE_GUIDES: Record<SeasonName, PersonalStyleGuide> = {
       headlineVi: "Đen tự nhiên dịu, nâu đen lạnh và nâu khói trà lạnh",
       salonTipVi: "Tóc đen tự nhiên hoặc nâu lạnh pha ánh tro/tím nhẹ giúp da bật sáng hồng cực rõ.",
       best: [
-        { name: "Nâu đen lạnh", hex: "#2E2A2E", note: "Sang trọng, làm da trắng hồng rõ rệt" },
+        { name: "Nâu đen lạnh", hex: "#2E2A2E", note: "Sang trọng, tạo chiều sâu" },
         { name: "Nâu khói lạnh", hex: "#595256", note: "Hòa quyện với undertone lạnh thanh thoát" },
         { name: "Nâu trà lạnh", hex: "#675958", note: "Mềm mại hơn đen tuyền, dễ phối đồ" },
         { name: "Nâu ánh tím khói nhẹ", hex: "#574452", note: "Tôn son hồng dâu và đỏ mận nhẹ" },
@@ -513,7 +513,7 @@ export const PERSONAL_STYLE_GUIDES: Record<SeasonName, PersonalStyleGuide> = {
     editorialSubtitleVi: "Đậm nét, ấm sâu và đầy khí chất cuốn hút",
     hair: {
       headlineVi: "Nâu espresso, nâu socola đậm và đen ánh nâu hạt dẻ",
-      salonTipVi: "Sắc tóc tối ấm có chiều sâu giúp da khỏe khoắn, sáng răng và làm đường nét gương mặt sắc sảo hơn.",
+      salonTipVi: "Sắc tóc tối ấm có chiều sâu giúp da khỏe khoắn và làm đường nét gương mặt sắc sảo hơn.",
       best: [
         { name: "Nâu espresso đậm", hex: "#3B261C", note: "Sang trọng, tôn da ngăm ấm cực kỳ" },
         { name: "Đen ánh nâu ấm", hex: "#281D18", note: "Giữ nét tự nhiên mà vẫn mềm mại" },
@@ -625,7 +625,7 @@ export const PERSONAL_STYLE_GUIDES: Record<SeasonName, PersonalStyleGuide> = {
     editorialSubtitleVi: "Sắc sảo, mát trong và thanh lịch chuẩn khí chất mùa đông",
     hair: {
       headlineVi: "Đen tự nhiên, đen ánh khói lạnh và nâu đen tro",
-      salonTipVi: "Giữ tóc ở tông đen hoặc nâu rất trầm không pha ánh cam — da sẽ trông trắng hồng và sáng răng hơn.",
+      salonTipVi: "Giữ tóc ở tông đen hoặc nâu rất trầm không pha ánh cam — tổng thể trông gọn và sạch tông hơn.",
       best: [
         { name: "Đen tự nhiên thanh lịch", hex: "#191A1F", note: "Tôn da sáng hồng và cực hợp son đỏ lạnh" },
         { name: "Đen ánh khói xanh", hex: "#232833", note: "Mát mắt, hiện đại và rất sang" },

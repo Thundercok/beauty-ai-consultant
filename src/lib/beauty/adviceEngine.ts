@@ -161,7 +161,7 @@ export const SEASON_COLOR_PALETTES: Record<SeasonName, SeasonPalette> = {
   },
   "Cool Winter": {
     undertone: "cool",
-    lip: "đỏ lạnh sáng răng hoặc đỏ hồng mận",
+    lip: "đỏ lạnh sạch hoặc đỏ hồng mận",
     lip_hex: "#A63F58",
     blush: "hồng lạnh trong veo",
     blush_hex: "#CC6F86",

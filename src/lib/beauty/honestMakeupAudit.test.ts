@@ -81,7 +81,7 @@ test("honestDeltaEToScore does not inflate severe mismatches to 52%", () => {
   assert.ok(honestDeltaEToScore(35) <= 15);
 });
 
-test("brutally rejects warm orange lipstick on cool skin and flags undertone + teeth yellowing", () => {
+test("brutally rejects warm orange lipstick on cool skin and flags undertone", () => {
   const res = evaluateHonestMakeupAudit({
     report: makeBaseReport({ warmProbability: 0.12, undertone: "Cool (Pink/Blue)" }),
     lipstick: {
@@ -103,9 +103,8 @@ test("brutally rejects warm orange lipstick on cool skin and flags undertone + t
   );
   assert.ok(res.overallScore < 55, `Expected low honest score, got ${res.overallScore}`);
   const undertoneCheck = res.checks.find((c) => c.id === "undertone");
-  const teethCheck = res.checks.find((c) => c.id === "teeth");
   assert.equal(undertoneCheck?.status, "fail");
-  assert.equal(teethCheck?.status, "warn");
+  assert.equal(res.checks.find((c) => c.id === ("teeth" as never)), undefined, "no teeth check");
   assert.ok(!/#[0-9a-fA-F]{6}/.test(res.headlineVi + res.brutalSummaryVi + res.actionableTipVi));
 });
 

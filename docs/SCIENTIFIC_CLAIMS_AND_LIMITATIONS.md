@@ -49,8 +49,11 @@
 - Photos confirm each other only when their light really differs (illuminant distance, exposure and side shadow, the same measure as in two-light fusion). Photos in nearly the same light count as one vote, and a repeated photo changes nothing.
 - The pool is "good" when two photos in different light agree within 4 dE00, or one photo is certain alone and no other usable photo disagrees. After 6 photos without "good" the app says it cannot judge.
 - A verdict (shade checker and try-on) is shown only when it is the same on the measured colour and on 10 shifted copies of it; otherwise the app shows "Chưa rõ" with the reason, and no score.
+- When the answer is not the same on all 11 colours, the app may say "Khả năng hợp" (likely: no copy gave a clash) or "Khả năng không hợp" (unlikely: no copy gave a fit). These are estimates from this photo, with no tier and no score, and only a firm fit or a "likely" is offered as a suggested shade.
+- The user may tap one of 9 skin shades. The pick replaces the photo's brightness guess (taken as right within 2 sigma = 6 L*); the measured hue and chroma are kept, and the answer is checked again with the same 10 shifted copies.
+- The app judges colour only, not texture, wear time or allergy. A colour picked from a shop's picture may differ from the real product.
 - Photos stay in memory only and are never stored.
-- **Limitation:** these rules and thresholds were checked on one portrait with simulated light and on synthetic reports, not on real users or real devices. They are heuristics, not calibrated error bounds.
+- **Limitation:** these rules and thresholds were checked on one portrait with simulated light and on synthetic reports, not on real users or real devices. The softer answers and the shade pick were tested on four portraits with simulated light, not on real people. They are heuristics, not calibrated error bounds.
 
 ## 5. Release wording checklist
 

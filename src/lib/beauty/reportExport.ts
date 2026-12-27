@@ -140,7 +140,7 @@ function mapProductToEntry(item: MatchedProduct): ReportProductEntry {
   });
   const tagsVi: string[] = [];
   if (traits.bareFaceFriendly) tagsVi.push("Hợp mặt mộc");
-  if (traits.teethBrightening) tagsVi.push("Sáng răng");
+  if (traits.cleanRedPigment) tagsVi.push("Đỏ hồng sạch");
   if (tagsVi.length === 0) {
     tagsVi.push(TEXTURE_VI_LABELS[item.texture] ?? item.texture);
   }

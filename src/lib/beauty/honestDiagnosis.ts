@@ -115,7 +115,7 @@ function resolveColorTrap(report: ConsultationReport): AvoidColorPreset {
         calloutLeadVi: "Son hồng sen & tím lạnh",
         calloutHighlightVi: "kéo da xám xịt ngay.",
         roastTitleVi: "Hồng sen và tím lạnh dìm da thấy rõ",
-        whyItHurtsVi: "Da nền ấm sâu mà đánh màu pha xanh tím là mặt xám lại, răng cũng xỉn theo.",
+        whyItHurtsVi: "Da nền ấm sâu mà đánh màu pha xanh tím là mặt xám lại.",
         detectedCueVi: "Nền da ấm trầm · kỵ sắc tím lạnh",
         avoidSwatches: [
           { name: "Hồng sen", hex: "#E04F9E", crossedOut: true },

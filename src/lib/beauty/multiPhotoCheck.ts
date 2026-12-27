@@ -115,7 +115,7 @@ export function evaluateTwoPhotoConsistency(
       ? `Cả 2 ảnh đều ra ${season1Vi}`
       : `2 ảnh khớp rất sát (${season1Vi})`;
     summaryVi =
-      "Màu da đo được gần như không đổi giữa 2 ảnh — bạn có thể yên tâm chọn son theo kết quả này.";
+      "Màu da đo được gần như không đổi giữa 2 ảnh — kết quả màu da này ổn định giữa 2 ảnh.";
   } else if (deltaE00 <= 7.0 && sameUndertone) {
     status = "close";
     badgeVi = "Gần khớp";

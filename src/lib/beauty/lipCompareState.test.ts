@@ -68,8 +68,8 @@ test("buildCompareBuyingVerdict recommends higher-match shade with plain Vietnam
       minK: 270,
       maxK: 320,
     },
-    traitsA: { bareFaceFriendly: true, teethBrightening: true, badges: ["Hợp mặt mộc đi học"] },
-    traitsB: { bareFaceFriendly: false, teethBrightening: true, badges: ["Không xỉn răng"] },
+    traitsA: { bareFaceFriendly: true, cleanRedPigment: true, badges: ["Hợp mặt mộc đi học"] },
+    traitsB: { bareFaceFriendly: false, cleanRedPigment: true, badges: ["Không xỉn da"] },
   });
 
   assert.equal(verdict.recommendedSlot, "A");
@@ -99,8 +99,8 @@ test("buildCompareBuyingVerdict highlights cheaper option when match percentages
       minK: 150,
       maxK: 180,
     },
-    traitsA: { bareFaceFriendly: false, teethBrightening: true, badges: [] },
-    traitsB: { bareFaceFriendly: true, teethBrightening: false, badges: [] },
+    traitsA: { bareFaceFriendly: false, cleanRedPigment: true, badges: [] },
+    traitsB: { bareFaceFriendly: true, cleanRedPigment: false, badges: [] },
   });
 
   assert.equal(verdict.recommendedSlot, "B");

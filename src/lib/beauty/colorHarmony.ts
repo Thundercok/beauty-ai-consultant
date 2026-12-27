@@ -226,7 +226,7 @@ function getSeasonSeed(season: SeasonName): SeasonHarmonySeed {
         eyeShift: [-4, 3, 4],
         blushShift: [-2, 3, 4],
         lipShift: [-5, 6, 4],
-        tip: "Má cam đất tán thật mỏng cùng son đỏ gạch sữa cực kỳ nịnh da vàng ấm và giúp răng trông trắng hơn.",
+        tip: "Má cam đất tán thật mỏng cùng son đỏ gạch sữa cực kỳ nịnh da vàng ấm.",
       },
       glam: {
         eyeLabel: "Nâu cà phê đậm",
@@ -319,7 +319,7 @@ function getSeasonSeed(season: SeasonName): SeasonHarmonySeed {
         eyeShift: [-14, 5, -7],
         blushShift: [-6, 7, -5],
         lipShift: [-10, 14, -7],
-        tip: "Chấm nhẹ má hồng dâu rồi nhấn vào đôi môi đỏ mâm xôi lạnh — vừa sáng da vừa làm răng trắng rõ rệt.",
+        tip: "Chấm nhẹ má hồng dâu rồi nhấn vào đôi môi đỏ mâm xôi lạnh — vừa sáng da vừa tươi môi.",
       },
       eyeshadowPairings: [
         {
@@ -394,7 +394,7 @@ function getSeasonSeed(season: SeasonName): SeasonHarmonySeed {
       eyeShift: [-3, 2, -5],
       blushShift: [-3, 4, -5],
       lipShift: [-4, 7, -6],
-      tip: "Phối mắt nâu xám lạnh nhẹ và son đỏ hoa hồng giúp bật tông da và sáng răng rất rõ khi đi chơi.",
+      tip: "Phối mắt nâu xám lạnh nhẹ và son đỏ hoa hồng giúp bật tông da khi đi chơi.",
     },
     glam: {
       eyeLabel: "Khói xám ánh bạc",
@@ -556,7 +556,7 @@ export function buildSeasonColorHarmonies(
     {
       id: "glam",
       title: "Nổi bật đi tiệc",
-      harmonyType: "Sắc nét · Tôn sáng răng",
+      harmonyType: "Sắc nét · Nổi bật",
       tip: seed.glam.tip,
       eyeshadow: {
         role: "eyeshadow",

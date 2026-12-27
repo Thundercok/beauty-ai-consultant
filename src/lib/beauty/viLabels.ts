@@ -46,7 +46,7 @@ export const SEASON_VI_LABELS: Record<SeasonName, { title: string; summary: stri
   },
   "Bright Winter": {
     title: "Đông Rực",
-    summary: "Da tông lạnh sắc nét. Hợp đỏ dâu lạnh, đỏ lạnh sáng răng và hồng mâm xôi.",
+    summary: "Da tông lạnh sắc nét. Hợp đỏ dâu lạnh, đỏ lạnh sạch và hồng mâm xôi.",
   },
   "Cool Winter": {
     title: "Đông Mát",

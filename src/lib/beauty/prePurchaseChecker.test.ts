@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  catalogToMatchedProduct,
   evaluatePrePurchaseShade,
+  findClosestCatalogShades,
   sampleSwatchColorFromRgba,
   searchCheckerCatalog,
 } from "./prePurchaseChecker";
@@ -265,6 +267,7 @@ test("sampleSwatchColorFromRgba extracts median pigment and rejects specular whi
   }
 
   const sampled = sampleSwatchColorFromRgba(rgba, W, H, 0.5, 0.5, 6);
+  assert.ok(sampled);
   assert.equal(sampled.rgb[0], 180);
   assert.equal(sampled.rgb[1], 90);
   assert.equal(sampled.rgb[2], 110);
@@ -282,7 +285,7 @@ test("evaluatePrePurchaseShade gives Buy for matching cool lipstick and Skip/Con
   });
   assert.equal(goodVerdict.hasPortrait, true);
   assert.equal(goodVerdict.verdictTier, "buy");
-  assert.equal(goodVerdict.verdictBadgeVi, "Nên mua");
+  assert.equal(goodVerdict.verdictBadgeVi, "Hợp màu");
   assert.ok(goodVerdict.renderedHex.startsWith("#"));
 
   const clashVerdict = evaluatePrePurchaseShade({
@@ -464,4 +467,39 @@ test("shade checker gives no verdict for reject or when no real skin was measure
     assert.equal(v.unclear ?? null, null);
     assert.equal(v.answer, "firm");
   }
+});
+
+test("sampleSwatchColorFromRgba returns null when it read no pixels", () => {
+  const W = 10;
+  const H = 10;
+  const transparent = new Uint8ClampedArray(W * H * 4);
+  assert.equal(sampleSwatchColorFromRgba(transparent, W, H, 0.5, 0.5, 6), null);
+  assert.equal(sampleSwatchColorFromRgba(new Uint8ClampedArray(0), 0, 0, 0.5, 0.5, 6), null);
+});
+
+test("catalogToMatchedProduct takes the tier from dE00, never from the score", () => {
+  const product = MOCK_CATALOG[0];
+  assert.equal(catalogToMatchedProduct(product, 99, 20).matchTier, "Distant Shade");
+  assert.equal(catalogToMatchedProduct(product, 10, 0.4).matchTier, "Exact Match");
+  assert.equal(catalogToMatchedProduct(product, 90, null).matchTier, null);
+  assert.equal(catalogToMatchedProduct(product, null, null).matchTier, null);
+});
+
+test("similarityPct has no 40% floor", () => {
+  const far = findClosestCatalogShades("#00FF00", MOCK_CATALOG, "lipstick", null, 3);
+  assert.ok(far.length > 0);
+  assert.ok(far.some((m) => m.similarityPct < 40), "a far colour may read below 40%");
+});
+
+test("verdict wording gives no buying order or promise, and badges are colour words", () => {
+  const report = makeCoolSummerReport();
+  const badges = new Set<string>();
+  for (const product of MOCK_CATALOG) {
+    const v = evaluatePrePurchaseShade({ mode: "catalog", product, report, catalog: MOCK_CATALOG });
+    const text = [v.headlineVi, v.reasonVi, v.tipVi, v.verdictBadgeVi, ...v.saferAlternatives.map((a) => a.whySaferVi)].join(" ");
+    assert.ok(!/yên tâm|chốt đơn|an toàn để mua|nên mua|nên né|phí tiền|tiết kiệm tiền|đặt mua/i.test(text), text);
+    assert.ok(!/răng|tôn da trắng|nhiều nền da/i.test(text + v.bestForVi + v.avoidIfVi), "no claim without evidence");
+    if (v.answer === "firm") badges.add(v.verdictBadgeVi);
+  }
+  for (const b of badges) assert.ok(["Hợp màu", "Tạm hợp", "Lệch màu"].includes(b), b);
 });

@@ -11,7 +11,6 @@ export interface HonestAuditCheck {
   id:
     | "undertone"
     | "contrast_coverage"
-    | "teeth"
     | "blush_harmony"
     | "measurement";
   label: string;
@@ -102,7 +101,7 @@ export function honestDeltaEToScore(deltaE: number): number {
  * Performs a multi-factor, brutally honest colorimetric audit of the active lipstick
  * (and optional blush pair) on the user's actual calibrated skin & natural lip substrate.
  * No people-pleasing flattery: flags undertone clashes, chalky washout, dark lip border leaks,
- * teeth-yellowing hues, lip-blush temperature conflicts, and photo-lighting uncertainty.
+ * lip-blush temperature conflicts, and photo-lighting uncertainty.
  */
 export function evaluateHonestMakeupAudit(
   input: HonestMakeupAuditInput
@@ -200,7 +199,7 @@ export function evaluateHonestMakeupAudit(
     totalPenalty += 12;
     coverageShort = "Khó che viền thâm";
     coverageDetail =
-      "Viền môi của bạn hơi sậm nên lớp son tint/bóng mỏng này sẽ lộ viền thâm rõ — nếu mua phải dặm che khuyết điểm môi trước hoặc đổi sang son bùn/kem lì.";
+      "Viền môi của bạn hơi sậm nên lớp son tint/bóng mỏng này sẽ lộ viền thâm rõ — nếu dùng thì nên dặm che khuyết điểm môi trước hoặc đổi sang son bùn/kem lì.";
   } else if (isTooHeavyBareFace) {
     coverageStatus = "warn";
     totalPenalty += 8;
@@ -217,38 +216,7 @@ export function evaluateHonestMakeupAudit(
     detailVi: coverageDetail,
   });
 
-  // 3. Teeth Optical Contrast (Simultaneous contrast along yellow b* axis)
-  const yellowsTeeth =
-    (lipB > lipA * 0.72 && lipB >= 14) || (lipHue >= 38 && lipHue <= 82 && lipChroma >= 22);
-  const brightensTeeth =
-    lipA >= 22 && lipL >= 24 && lipL <= 57 && lipB <= 22 && lipB <= lipA * 0.58;
-
-  let teethStatus: AuditCheckStatus = "pass";
-  let teethShort = "Trung tính";
-  let teethDetail = "Không làm xỉn men răng trong ánh sáng lớp học bình thường.";
-
-  if (yellowsTeeth) {
-    teethStatus = "warn";
-    totalPenalty += 9;
-    teethShort = "Dễ ngả vàng răng";
-    teethDetail =
-      "Tỷ lệ sắc cam/vàng trong màu son cao — hiệu ứng tương phản màu sẽ khiến men răng trông ngả vàng hơn khi cười.";
-  } else if (brightensTeeth) {
-    teethStatus = "pass";
-    teethShort = "Sáng răng rõ";
-    teethDetail =
-      "Nền đỏ/hồng lạnh hoặc đỏ gạch sạch sắc giúp men răng trông sáng trắng hơn rõ rệt.";
-  }
-
-  checks.push({
-    id: "teeth",
-    label: "Hiệu ứng màu răng",
-    status: teethStatus,
-    verdictShort: teethShort,
-    detailVi: teethDetail,
-  });
-
-  // 4. Lip + Blush Harmony Audit (active in 'So sánh Makeup' or whenever Blush is ON)
+  // 3. Lip + Blush Harmony Audit (active in 'So sánh Makeup' or whenever Blush is ON)
   let blushDeltaE: number | null = null;
   let blushFitScore: number | null = null;
   let blushHue: number | null = null;
@@ -346,10 +314,10 @@ export function evaluateHonestMakeupAudit(
 
   if (overallScore >= 82 && !checks.some((c) => c.status === "fail")) {
     verdictTier = "buy";
-    verdictTagVi = "Chốt được";
+    verdictTagVi = "Hợp màu";
     headlineVi = blushEnabled
       ? "Combo Son + Má này hợp thật, nâng sáng mặt rõ"
-      : "Màu son này hợp da thật, mua không phí tiền";
+      : "Màu son này hợp màu với da đo được";
     brutalSummaryVi = blushEnabled
       ? "Cả sắc son sau khi pha với nền môi thật lẫn màu má đều khớp nhiệt màu da — kéo thanh trượt sẽ thấy mặt tươi tỉnh hơn mà không bị giả."
       : "Màu son khi chồng lên sắc tố môi thật vẫn giữ đúng độ hài hòa với da, dùng đi học hằng ngày hay chụp cam thường đều ổn.";
@@ -359,37 +327,37 @@ export function evaluateHonestMakeupAudit(
         : "Có thể đánh thẳng không cần che viền môi cầu kỳ, kết hợp má hồng tán mỏng là đủ gọn.";
   } else if (overallScore >= 65) {
     verdictTier = "conditional";
-    verdictTagVi = "Có điều kiện";
+    verdictTagVi = "Tạm hợp";
     headlineVi = "Dùng tạm ổn nhưng chưa phải màu tối ưu nhất";
     const firstIssue = checks.find((c) => c.status === "fail" || c.status === "warn");
     brutalSummaryVi = firstIssue
       ? `Điểm trừ thật: ${firstIssue.detailVi}`
       : "Màu nằm ở mức an toàn nhưng chưa làm bật tông da rõ rệt bằng top 3 màu AI gợi ý đầu bảng.";
     actionableTipVi = isDarkBorderExposed
-      ? "Nếu vẫn muốn mua: bắt buộc che nhẹ viền môi bằng cushion trước, hoặc chuyển sang chất son bùn/kem lì."
+      ? "Nếu vẫn muốn dùng: nên che nhẹ viền môi bằng cushion trước, hoặc chuyển sang chất son bùn/kem lì."
       : "Chỉ nên tán mỏng lòng môi rồi bặm đều thay vì đánh dày full viền; tránh đánh cả môi lẫn má cùng đậm.";
   } else if (overallScore >= 46) {
     verdictTier = "risky";
-    verdictTagVi = "Dễ dìm da";
-    headlineVi = "Cân nhắc kỹ — màu này dễ làm mặt kém tươi";
+    verdictTagVi = "Hơi lệch màu";
+    headlineVi = "Màu này lệch tông da đo được, dễ làm mặt kém tươi";
     const failIssues = checks.filter((c) => c.status === "fail" || c.status === "warn");
     brutalSummaryVi =
       failIssues.length > 0
         ? failIssues.map((i) => i.detailVi).slice(0, 2).join(" ")
         : "Khoảng cách màu thực tế sau khi lên môi lệch khá xa bảng màu hợp tông da của bạn.";
     actionableTipVi =
-      "Nếu chưa mua thì đừng xuống tiền vội — bấm 'Dùng cặp AI gợi ý' để xem màu tôn da thật hơn, hoặc chỉ dùng làm màu trộn lòng môi với một cây son đất khác.";
+      "Bấm 'Dùng cặp AI gợi ý' để xem màu gần tông da hơn, hoặc chỉ dùng làm màu trộn lòng môi với một cây son đất khác.";
   } else {
     verdictTier = "skip";
-    verdictTagVi = "Nên bỏ qua";
-    headlineVi = "Nói thẳng: đừng mua màu này cho tông da của bạn";
+    verdictTagVi = "Lệch màu";
+    headlineVi = "Màu này lệch nhiều so với tông da đo được của bạn";
     const failIssues = checks.filter((c) => c.status === "fail" || c.status === "warn");
     brutalSummaryVi =
       failIssues.length > 0
         ? failIssues.map((i) => i.detailVi).slice(0, 2).join(" ")
         : "Sắc độ lên môi xung đột mạnh với tông da và nền môi thật, bôi lên sẽ bị tách mặt và xỉn da rõ rệt.";
     actionableTipVi =
-      "Tiết kiệm tiền cho màu khác! Chọn lại trong 4 màu đầu danh sách (đã lọc theo đúng nền môi & tông da của bạn) để thử trên thanh trượt.";
+      "Thử màu khác: chọn lại trong 4 màu đầu danh sách (đã lọc theo đúng nền môi & tông da của bạn) để thử trên thanh trượt.";
   }
 
   return {

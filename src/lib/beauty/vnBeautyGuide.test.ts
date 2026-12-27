@@ -64,7 +64,7 @@ test("estimateProductPriceVn assigns realistic Vietnamese student budget tiers",
   assert.equal(joocyeeGloss.tier, "under_200k");
 });
 
-test("evaluateVnStudentTraits identifies bare-face school shades and teeth-brightening reds accurately", () => {
+test("evaluateVnStudentTraits identifies bare-face school shades and clean red pigment accurately", () => {
   // Natural sheer rose-coral tint -> bare-face friendly
   const bareFaceTint = evaluateVnStudentTraits({
     productType: "lipstick",
@@ -75,24 +75,24 @@ test("evaluateVnStudentTraits identifies bare-face school shades and teeth-brigh
   assert.equal(bareFaceTint.bareFaceFriendly, true);
   assert.ok(bareFaceTint.badges.includes("Hợp mặt mộc đi học"));
 
-  // Cool blue-based ruby red -> teeth brightening
+  // Cool blue-based ruby red -> clean red
   const coolRuby = evaluateVnStudentTraits({
     productType: "lipstick",
     texture: "Velvet Tint",
     hex: "#A8243E",
     deltaE: 4.5,
   });
-  assert.equal(coolRuby.teethBrightening, true);
-  assert.ok(coolRuby.badges.includes("Sáng răng · Không xỉn da"));
+  assert.equal(coolRuby.cleanRedPigment, true);
+  assert.ok(coolRuby.badges.includes("Đỏ hồng sạch · Không xỉn da"));
 
-  // Bright yellow-orange neon -> NOT teeth brightening
+  // Bright yellow-orange neon -> NOT clean red
   const neonOrange = evaluateVnStudentTraits({
     productType: "lipstick",
     texture: "Matte Lipstick",
     hex: "#FF7B29",
     deltaE: 12.0,
   });
-  assert.equal(neonOrange.teethBrightening, false);
+  assert.equal(neonOrange.cleanRedPigment, false);
 });
 
 test("buildVnShopLinks encodes Vietnamese query cleanly for Shopee, TikTok Shop, and Hasaki", () => {
