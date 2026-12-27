@@ -9,7 +9,7 @@ The production app is a static Vite build. Face analysis, colorimetry, virtual m
 - **Photo analysis:** upload a portrait or use the camera, detect facial landmarks with MediaPipe Face Landmarker, estimate lighting and white balance, sample skin/lip regions, and derive CIELAB/ITA-based color guidance.
 - **Guided consultation:** a three-step flow takes the user from photo capture through an analysis verdict to try-on and product discovery.
 - **Virtual makeup:** preview lipstick and blush, compare looks, and explore product shades using the measured color information.
-- **Product discovery:** browse the bundled catalog of 465 products, filter and search, inspect product details, and find lower-cost alternatives with the dupe finder.
+- **Product discovery:** browse the bundled catalog of 495 products (206 foundation, 175 lipstick, 114 other), filter and search, inspect product details, and find lower-cost alternatives with the dupe finder.
 - **Beauty insights:** optional deeper diagnostics, including color variance, face-shape estimates, landmark/audit views, and report export.
 - **Local-first saved state:** saved products, palettes, analysis summaries, and preferences use browser storage (IndexedDB with fallbacks). This data stays in that browser and does not sync between devices.
 - **PWA and offline support:** installable app shell, offline status indicator, and cached application/model assets.
@@ -18,7 +18,7 @@ The interface is primarily Vietnamese. Users can explore the catalog without fir
 
 ## Privacy and claim boundaries
 
-- Portrait processing and analysis run in the browser; the app does not send portrait images to an application backend.
+- Portrait processing and analysis run in the browser; the app does not send portrait images to an application backend. The page does load web fonts from Google Fonts (no image data is sent), and the share card includes the portrait by default when you choose to share it.
 - Local profile data is stored on the current browser/device. Clearing browser data can remove it; it is not a cloud account or cross-device sync service.
 - Skin-tone seasons, face-shape descriptions, facial symmetry, analysis-quality indicators, and product matches are estimates. They are not medical diagnoses or validated probabilities of correctness.
 - CIEDE2000 expresses relative color difference; it does not establish that a cosmetic product is suitable for a person.
