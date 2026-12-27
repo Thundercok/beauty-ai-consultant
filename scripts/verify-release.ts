@@ -74,6 +74,17 @@ function verifyDistBundle(): void {
   const wasmFiles = fs.readdirSync(wasmDir).filter((f) => f.endsWith(".wasm"));
   assert.ok(wasmFiles.length >= 1, "No .wasm binaries copied into dist/mediapipe/wasm");
 
+  // The bundled sample portraits are the app's offline entry point ("Ảnh mẫu"); the
+  // service worker must precache them or tapping one offline fails with "Không tải được ảnh mẫu".
+  const swSource = fs.readFileSync(path.join(distDir, "sw.js"), "utf-8");
+  const bundledImages = fs
+    .readdirSync(path.join(distDir, "assets"))
+    .filter((f) => /\.(?:jpe?g|png|webp)$/i.test(f));
+  assert.ok(bundledImages.length >= 1, "No bundled sample portraits in dist/assets");
+  for (const img of bundledImages) {
+    assert.ok(swSource.includes(`assets/${img}`), `Service worker does not precache dist/assets/${img}`);
+  }
+
   console.log(
     `[verify] Bundle OK: dist/ contains index.html, PWA manifest/SW, face_landmarker.task, and ${wasmFiles.length} WASM binaries`
   );

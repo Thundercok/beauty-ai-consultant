@@ -84,8 +84,9 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Precache app shell and bundled UI assets; keep large MediaPipe WASM/model lazy-cached on demand
-        globPatterns: ["**/*.{js,css,html,ico,png,svg,woff,woff2}"],
+        // Precache app shell and bundled UI assets, including the sample portraits (the offline
+        // entry point); keep large MediaPipe WASM/model lazy-cached on demand
+        globPatterns: ["**/*.{js,css,html,ico,png,svg,woff,woff2}", "assets/*.{jpg,jpeg,webp}"],
         globIgnores: ["**/mediapipe/**"],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         navigateFallback: `${basePath}index.html`,
