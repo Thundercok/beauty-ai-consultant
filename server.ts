@@ -163,6 +163,11 @@ export function createBeautyApp(options: BeautyServerOptions = {}): BeautyAppCon
         })
       );
     }
+    // A hashed chunk that is not in this build (an open tab from before a redeploy) must 404:
+    // falling through to the SPA route served index.html as the script, a MIME error under nosniff.
+    app.use("/assets", (_req, res) => {
+      res.status(404).json({ error: "Asset not found." });
+    });
 
     app.use(
       express.static(distDir, {

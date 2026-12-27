@@ -56,3 +56,30 @@ test("dev server listens on loopback unless HOST says otherwise; production keep
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 });
+
+test("a missing hashed asset is a 404, not index.html served as JavaScript", async () => {
+  const fs = await import("node:fs");
+  const os = await import("node:os");
+  const path = await import("node:path");
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "beauty-dist-"));
+  fs.mkdirSync(path.join(root, "dist", "assets"), { recursive: true });
+  fs.writeFileSync(path.join(root, "dist", "index.html"), "<!doctype html><title>app</title>");
+  fs.writeFileSync(path.join(root, "dist", "assets", "app-abc123.js"), "console.log(1)");
+  const { server, port } = await startServer({ rootDir: root, isProd: true, port: 0, host: "127.0.0.1" });
+  const base = `http://127.0.0.1:${port}`;
+  try {
+    const ok = await fetch(`${base}/assets/app-abc123.js`);
+    assert.equal(ok.status, 200);
+    assert.equal(await ok.text(), "console.log(1)");
+    // after a redeploy, an open tab asks for the previous build's chunk names
+    const stale = await fetch(`${base}/assets/app-old999.js`);
+    assert.equal(stale.status, 404);
+    assert.ok(!(stale.headers.get("content-type") ?? "").includes("text/html"));
+    const route = await fetch(`${base}/catalog/some-product`);
+    assert.equal(route.status, 200);
+    assert.match(await route.text(), /<title>app<\/title>/);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
