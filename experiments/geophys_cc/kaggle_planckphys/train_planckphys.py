@@ -492,6 +492,14 @@ def main() -> None:
     # Extract masks for 1,600 CelebA-HQ D65 anchor portraits
     rng_c = np.random.default_rng(SEED)
     sel_celeba = [celeba_paths[i] for i in rng_c.permutation(len(celeba_paths))[:1600]]
+    # Persist the exact split so later kernels can assert disjointness instead of
+    # re-deriving it from a seed over a directory listing that may differ.
+    Path("/kaggle/working/split_manifest.json").write_text(json.dumps({
+        "celeba_train": sorted(p.name for p in sel_celeba),
+        "celeba_listing_count": len(celeba_paths),
+        "lfw_test_ids": sorted(test_id_names),
+        "lfw_train_ids": sorted(k for k, _ in train_lfw_candidates),
+    }, indent=1))
     synth_items: List[SynthItem] = []
     for p in sel_celeba:
         arr = np.asarray(Image.open(p).convert("RGB").resize((IMG_SIZE, IMG_SIZE), Image.BICUBIC), dtype=np.uint8)

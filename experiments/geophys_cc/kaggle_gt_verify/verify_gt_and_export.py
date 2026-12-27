@@ -328,6 +328,15 @@ def main() -> None:
     perm = rng_c.permutation(len(celeba_paths))
     # Indices 0..1600 were used in training; 1600..1850 are STRICTLY UNSEEN held-out portraits!
     val_paths = [celeba_paths[i] for i in perm[1600:1820]]
+    manifests = list(input_root.rglob("split_manifest.json"))
+    assert manifests, "split_manifest.json from the training kernel is required to prove held-out status"
+    manifest = json.loads(manifests[0].read_text())
+    trained = set(manifest["celeba_train"])
+    if len(celeba_paths) != manifest["celeba_listing_count"]:
+        print(f"WARNING: CelebA listing {len(celeba_paths)} != training listing {manifest['celeba_listing_count']}", flush=True)
+    val_paths = [p for p in val_paths if p.name not in trained]
+    assert val_paths and not ({p.name for p in val_paths} & trained), "held-out CelebA overlaps training"
+    print(f"[split] {len(val_paths)} held-out CelebA portraits verified disjoint from {len(trained)} training files", flush=True)
 
     val_items = []
     for p in val_paths:
