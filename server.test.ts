@@ -38,3 +38,21 @@ test("Express API serves healthy catalog, returns JSON 404s, and sets hardening 
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 });
+
+test("dev server listens on loopback unless HOST says otherwise; production keeps every interface", async () => {
+  const { resolveListenHost } = await import("./server");
+  assert.equal(resolveListenHost(false, {}), "127.0.0.1");
+  assert.equal(resolveListenHost(false, { HOST: "0.0.0.0" }), "0.0.0.0");
+  assert.equal(resolveListenHost(false, { HOST: "  " }), "127.0.0.1");
+  assert.equal(resolveListenHost(true, {}), "0.0.0.0");
+  assert.equal(resolveListenHost(true, { HOST: "127.0.0.1" }), "127.0.0.1");
+
+  const { server, host } = await startServer({ isProd: true, port: 0, host: "127.0.0.1" });
+  try {
+    const addr = server.address();
+    assert.equal(host, "127.0.0.1");
+    assert.equal(typeof addr === "object" && addr ? addr.address : null, "127.0.0.1");
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});

@@ -36,7 +36,7 @@ bun install
 bun run dev
 ```
 
-Open http://localhost:3000.
+Open http://localhost:3000. The development server listens on loopback only (`127.0.0.1`), since it also serves Vite's dev middleware and the source tree; set `HOST=0.0.0.0` (e.g. `HOST=0.0.0.0 bun run dev`) to open it from a phone on the same network. `PORT` changes the port. The production server (`NODE_ENV=production`, as in the Dockerfile) still listens on every interface unless `HOST` is set.
 
 ## Verify and build
 

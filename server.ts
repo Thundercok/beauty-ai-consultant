@@ -15,6 +15,17 @@ export interface BeautyServerOptions {
   disableHmr?: boolean;
 }
 
+/**
+ * Interface to listen on. `HOST` wins; otherwise the production server (the Docker image) listens on
+ * every interface and the development server, which also serves Vite's dev middleware and source
+ * files, only on loopback. Set `HOST=0.0.0.0` to reach a dev server from another device.
+ */
+export function resolveListenHost(isProd: boolean, env: NodeJS.ProcessEnv = process.env): string {
+  const host = env.HOST?.trim();
+  if (host) return host;
+  return isProd ? "0.0.0.0" : "127.0.0.1";
+}
+
 export interface BeautyAppContext {
   app: Express;
   products: CatalogProduct[];
@@ -203,10 +214,11 @@ export function createBeautyApp(options: BeautyServerOptions = {}): BeautyAppCon
 }
 
 export async function startServer(
-  options: BeautyServerOptions & { port?: number } = {}
-): Promise<{ server: http.Server; port: number; context: BeautyAppContext }> {
+  options: BeautyServerOptions & { port?: number; host?: string } = {}
+): Promise<{ server: http.Server; port: number; host: string; context: BeautyAppContext }> {
   const port = options.port !== undefined ? options.port : Number(process.env.PORT || 3000);
   const context = createBeautyApp(options);
+  const host = options.host ?? resolveListenHost(context.isProd);
   const httpServer = http.createServer(context.app);
 
   if (!context.isProd) {
@@ -280,12 +292,12 @@ export class ErrorOverlay extends HTMLElement {
   }
 
   await new Promise<void>((resolve) => {
-    httpServer.listen(port, "0.0.0.0", () => resolve());
+    httpServer.listen(port, host, () => resolve());
   });
 
   const addr = httpServer.address();
   const actualPort = typeof addr === "object" && addr ? addr.port : port;
-  return { server: httpServer, port: actualPort, context };
+  return { server: httpServer, port: actualPort, host, context };
 }
 
 const isDirectExecution =
@@ -294,9 +306,9 @@ const isDirectExecution =
 
 if (isDirectExecution) {
   startServer()
-    .then(({ server, port, context }) => {
+    .then(({ server, port, host, context }) => {
       console.log(
-        `Beauty AI Consultant (${context.isProd ? "production" : "development"}) listening on http://0.0.0.0:${port} [${context.products.length} products, schema=${context.schemaVersion}]`
+        `Beauty AI Consultant (${context.isProd ? "production" : "development"}) listening on http://${host}:${port} [${context.products.length} products, schema=${context.schemaVersion}]`
       );
 
       let shuttingDown = false;
