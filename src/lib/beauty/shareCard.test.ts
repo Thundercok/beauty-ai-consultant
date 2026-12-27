@@ -169,3 +169,48 @@ test("buildShareCardSpec creates exact 9:16 and 4:5 editorial specs with style c
   assert.ok(roastCard.kicker.includes("GÓC NÓI THẲNG"));
   assert.ok(roastCard.oneLiner.includes("→"));
 });
+
+test("exportOrShareCanvasCard: closing the share sheet is a cancel, not a failure; download URL outlives the click", async () => {
+  const { exportOrShareCanvasCard } = await import("./shareCard");
+  const g = globalThis as Record<string, unknown>;
+  const saved = { navigator: g.navigator, document: g.document, URL: g.URL, File: g.File };
+  const canvas = { toBlob: (cb: (b: Blob | null) => void) => cb(new Blob(["png"], { type: "image/png" })) };
+  const revoked: string[] = [];
+  const clicked: string[] = [];
+  try {
+    Object.defineProperty(globalThis, "navigator", {
+      configurable: true,
+      value: {
+        canShare: () => true,
+        share: async () => {
+          throw Object.assign(new Error("Share canceled"), { name: "AbortError" });
+        },
+      },
+    });
+    assert.equal(await exportOrShareCanvasCard(canvas as never, "card.png", "t", "share"), "cancelled");
+
+    Object.defineProperty(globalThis, "navigator", {
+      configurable: true,
+      value: { share: async () => { throw new Error("NotAllowedError"); } },
+    });
+    assert.equal(await exportOrShareCanvasCard(canvas as never, "card.png", "t", "share"), "failed");
+
+    g.document = {
+      createElement: () => ({ href: "", download: "", click() { clicked.push(this.href); } }),
+      body: { appendChild() {}, removeChild() {} },
+    };
+    g.URL = Object.assign(Object.create(URL), {
+      createObjectURL: () => "blob:card",
+      revokeObjectURL: (u: string) => revoked.push(u),
+    });
+    assert.equal(await exportOrShareCanvasCard(canvas as never, "card.png", "t", "download"), "downloaded");
+    assert.deepEqual(clicked, ["blob:card"]);
+    assert.deepEqual(revoked, [], "revoked in the same task as the click");
+    await new Promise((r) => setTimeout(r, 1100));
+    assert.deepEqual(revoked, ["blob:card"]);
+  } finally {
+    Object.defineProperty(globalThis, "navigator", { configurable: true, value: saved.navigator });
+    g.document = saved.document;
+    g.URL = saved.URL;
+  }
+});

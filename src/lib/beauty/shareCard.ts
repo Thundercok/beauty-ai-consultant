@@ -697,7 +697,7 @@ export async function exportOrShareCanvasCard(
   filename: string,
   title: string,
   mode: "download" | "share"
-): Promise<"shared" | "downloaded" | "failed"> {
+): Promise<"shared" | "downloaded" | "cancelled" | "failed"> {
   try {
     const blob: Blob | null = await new Promise((resolve) =>
       canvas.toBlob((b) => resolve(b), "image/png", 0.96)
@@ -725,9 +725,12 @@ export async function exportOrShareCanvasCard(
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    // Revoking in the same task can abort the download in Safari/Firefox before it starts.
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
     return "downloaded";
-  } catch {
+  } catch (err) {
+    // Closing the share sheet rejects with AbortError: the user cancelled, nothing failed.
+    if (err instanceof Error && err.name === "AbortError") return "cancelled";
     return "failed";
   }
 }

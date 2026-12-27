@@ -134,6 +134,8 @@ export const ShareResultCardModal: React.FC<ShareResultCardModalProps> = ({
     } else if (res === "downloaded") {
       setStatusMessage("Đã tải ảnh PNG độ nét cao");
       onNotify?.("Đã tải thẻ kết quả PNG");
+    } else if (res === "cancelled") {
+      setStatusMessage(null);
     } else {
       setStatusMessage("Không thể xuất ảnh trên trình duyệt này");
     }
