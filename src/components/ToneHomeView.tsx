@@ -83,6 +83,8 @@ export type VerdictAct = "roast" | "fix";
 type FixWorkspaceTab = "fixes" | "products" | "style" | "facemap";
 
 interface ToneHomeViewProps {
+  skinShadeId?: string | null;
+  onPickSkinShade?: (id: string | null) => void;
   report: ConsultationReport | null;
   previewImage?: PreviewPortraitBuffer | null;
   pendingPreviewSrc?: string | null;
@@ -143,6 +145,8 @@ const OCCASION_QUICK_OPTIONS: Array<{ id: OccasionType; label: string }> = [
 ];
 
 export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
+  skinShadeId = null,
+  onPickSkinShade,
   report,
   previewImage = null,
   pendingPreviewSrc = null,
@@ -769,6 +773,15 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
             showFullMobilePortrait ? "shrink-0" : "flex-1 min-h-0"
           } lg:col-span-7 lg:h-full bg-white px-3.5 py-2.5 sm:p-6 flex flex-col justify-between gap-2 sm:gap-4`}
         >
+          {!isCertainVerdict && (
+            <HeldAnswersPanel
+              report={report}
+              catalog={catalog}
+              onTryLipstick={onTryLipstick}
+              skinShadeId={skinShadeId}
+              onPickSkinShade={onPickSkinShade}
+            />
+          )}
           {/* CERTAINTY GATE (< 75%): Pause definitive season & lipstick verdicts until lighting is trustworthy */}
           {photoPool && onStartSecondPhotoCheck && onDismissPoolPrompt && onRemovePoolPhoto && (
             <PhotoPoolLine
@@ -802,10 +815,6 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
                 (onRetakePhoto ?? onOpenPhotoPicker)();
               }}
             />
-          )}
-
-          {!isCertainVerdict && (
-            <HeldAnswersPanel report={report} catalog={catalog} onTryLipstick={onTryLipstick} />
           )}
 
           {/* ACT 1: SPOT-BY-SPOT EDITORIAL VERDICT (only shown when certainty >= 75%) */}

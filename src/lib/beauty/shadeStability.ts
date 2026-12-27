@@ -38,13 +38,20 @@ function clamp(v: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, v));
 }
 
-function shiftReport(report: ConsultationReport, shift: ColourShift): ConsultationReport {
+/**
+ * Rebuild everything that follows from the skin and lip colour (ITA, category, season, blended
+ * targets) on a copy of the report. Shared by the shifted copies and the user's shade pick.
+ */
+export function rebuildReportFromLab(
+  report: ConsultationReport,
+  skinLab: [number, number, number],
+  lipLab: [number, number, number],
+  whiteBalance: ConsultationReport["whiteBalance"] = report.whiteBalance
+): ConsultationReport {
   const sm = report.skinMetrics;
-  const L = clamp(sm.L_star + shift.dL, 5, 98);
-  const a = sm.a_star + shift.dA;
-  const b = sm.b_star + shift.dB;
+  const [L, a, b] = skinLab;
   const { itaDeg, category } = classifyItaCategory(L, b);
-  const wb = report.whiteBalance;
+  const wb = whiteBalance;
   const season = classifySeason(
     L,
     a,
@@ -58,16 +65,12 @@ function shiftReport(report: ConsultationReport, shift: ColourShift): Consultati
         }
       : undefined
   );
-  // A brightness error moves the lips too; a* / b* shifts describe skin tone only.
-  const lipLab: [number, number, number] = [
-    clamp(report.lipMetrics.lipBaseLab[0] + shift.dL, 5, 98),
-    report.lipMetrics.lipBaseLab[1],
-    report.lipMetrics.lipBaseLab[2],
-  ];
-  const lipBaseHex =
-    shift.dL === 0 ? report.lipMetrics.lipBaseHex : rgbToHex(labToRgb(lipLab));
+  const before = report.lipMetrics.lipBaseLab;
+  const lipMoved = lipLab[0] !== before[0] || lipLab[1] !== before[1] || lipLab[2] !== before[2];
+  const lipBaseHex = lipMoved ? rgbToHex(labToRgb(lipLab)) : report.lipMetrics.lipBaseHex;
   return {
     ...report,
+    whiteBalance,
     skinMetrics: {
       ...sm,
       L_star: L,
@@ -80,6 +83,17 @@ function shiftReport(report: ConsultationReport, shift: ColourShift): Consultati
     season,
     blendedTargets: blendTargetColorsLab(season.probabilities),
   };
+}
+
+function shiftReport(report: ConsultationReport, shift: ColourShift): ConsultationReport {
+  const sm = report.skinMetrics;
+  // A brightness error moves the lips too; a* / b* shifts describe skin tone only.
+  const lip = report.lipMetrics.lipBaseLab;
+  return rebuildReportFromLab(
+    report,
+    [clamp(sm.L_star + shift.dL, 5, 98), sm.a_star + shift.dA, sm.b_star + shift.dB],
+    [clamp(lip[0] + shift.dL, 5, 98), lip[1], lip[2]]
+  );
 }
 
 function brightnessSigma(report: ConsultationReport): number {
@@ -95,6 +109,8 @@ function brightnessSigma(report: ConsultationReport): number {
  * or the exposure gain hit its limit. A "buy" never holds on such a photo (9 of 19 were right).
  */
 export function isBrightnessUntrusted(report: ConsultationReport): boolean {
+  // A brightness picked by the user is taken as right within 6 L*.
+  if (report.whiteBalance.brightness?.brightnessFromUser === true) return false;
   return (
     brightnessSigma(report) >= MODERATE_UNCERTAINTY_L ||
     report.whiteBalance.brightness?.exposureGainClamped === true
@@ -201,6 +217,11 @@ export type ShadeAnswer<T extends string> =
   | { kind: "likely" | "unlikely" | "unclear"; tier: null; reasonVi: string };
 
 export type ShadeAnswerKind = ShadeAnswer<string>["kind"];
+
+/** Badge for an answer that is not firm. */
+export function softAnswerBadgeVi(kind: Exclude<ShadeAnswerKind, "firm">): string {
+  return kind === "likely" ? "Khả năng hợp" : kind === "unlikely" ? "Khả năng không hợp" : "Chưa rõ";
+}
 
 /**
  * Answer one shade on the measured colour and 10 shifted copies. Needs every tier, no early stop.

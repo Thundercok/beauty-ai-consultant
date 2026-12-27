@@ -1,5 +1,6 @@
 import React from "react";
 import { AlertTriangle, CheckCircle2, Info, XCircle } from "lucide-react";
+import { softAnswerBadgeVi, type ShadeAnswerKind } from "../lib/beauty/shadeStability";
 import type {
   AuditCheckStatus,
   HonestMakeupAuditResult,
@@ -10,6 +11,8 @@ interface HonestMakeupVerdictCardProps {
   audit: HonestMakeupAuditResult;
   /** Set when the verdict changes under small colour errors: show "Chưa rõ", no score or tag. */
   unclearReasonVi?: string | null;
+  /** The answer kind; picks the badge when the verdict is not firm. */
+  answerKind?: ShadeAnswerKind;
   onApplyBestAiPair?: () => void;
   showAiPairCta?: boolean;
 }
@@ -47,6 +50,7 @@ function statusTextClass(status: AuditCheckStatus): string {
 export const HonestMakeupVerdictCard: React.FC<HonestMakeupVerdictCardProps> = ({
   audit,
   unclearReasonVi = null,
+  answerKind,
   onApplyBestAiPair,
   showAiPairCta = false,
 }) => {
@@ -77,7 +81,7 @@ export const HonestMakeupVerdictCard: React.FC<HonestMakeupVerdictCardProps> = (
             }`}
           >
             {unclear ? (
-              <span className="uppercase">Chưa rõ</span>
+              <span className="uppercase">{softAnswerBadgeVi(answerKind && answerKind !== "firm" ? answerKind : "unclear")}</span>
             ) : (
               <>
                 <span>{audit.overallScore}/100</span>

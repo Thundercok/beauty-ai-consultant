@@ -13,7 +13,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import { hexToLab, hexToRgb, rgbToHex, rgbToLab } from "../lib/beauty/bradfordCat";
-import { evaluateStableMakeupAudit } from "../lib/beauty/shadeStability";
+import { evaluateStableMakeupAudit, softAnswerBadgeVi, type StableMakeupAudit } from "../lib/beauty/shadeStability";
 import { DEFAULT_KS, TEXTURE_KS_MAP, kubelkaMunkLipBlend } from "../lib/beauty/kubelkaMunk";
 import {
   buildCompareBuyingVerdict,
@@ -155,6 +155,10 @@ const LIP_MIX_RATIO_PRESETS: Array<{ value: number; label: string }> = [
   { value: 0.5, label: "50%" },
   { value: 0.75, label: "75%" },
 ];
+
+function auditTagVi(a: StableMakeupAudit): string {
+  return a.answer.kind === "firm" ? a.audit.verdictTagVi : softAnswerBadgeVi(a.answer.kind);
+}
 
 export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
   report,
@@ -1222,7 +1226,7 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
                           <>
                             <span aria-hidden="true">/</span>
                             <span className="font-bold text-[#C81D2E] truncate">
-                              {focusedAudit.unclear ? "Chưa rõ" : focusedAudit.audit.verdictTagVi}
+                              {auditTagVi(focusedAudit)}
                             </span>
                           </>
                         )}
@@ -1886,8 +1890,8 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
                     {compareVerdict.headlineVi}
                   </span>
                   <span className="font-mono text-[11px] text-[#C81D2E] font-semibold whitespace-nowrap shrink-0">
-                    A: {auditA.unclear ? "Chưa rõ" : auditA.audit.verdictTagVi} · B:{" "}
-                    {auditB.unclear ? "Chưa rõ" : auditB.audit.verdictTagVi}
+                    A: {auditTagVi(auditA)} · B:{" "}
+                    {auditTagVi(auditB)}
                   </span>
                 </div>
               )}
@@ -2061,6 +2065,7 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
                 <HonestMakeupVerdictCard
                   audit={focusedAudit.audit}
                   unclearReasonVi={focusedAudit.reasonVi}
+                  answerKind={focusedAudit.answer.kind}
                   onApplyBestAiPair={handleApplyBestAiPair}
                   showAiPairCta={Boolean(bestAiLipstick && productA?.id !== bestAiLipstick.id)}
                 />

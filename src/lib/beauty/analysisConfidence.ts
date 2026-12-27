@@ -330,7 +330,15 @@ export function computeAnalysisConfidence(
         : Math.min(score, CONFIDENCE_CERTAINTY_THRESHOLD - 1);
   }
 
-  const isCertain = report.pool
+  // A brightness picked by the user is never certain: a self-report does not open the firm page.
+  const brightnessFromUser = wb.brightness?.brightnessFromUser === true;
+  if (brightnessFromUser && !noSkinEvidence) {
+    score = Math.min(score, CONFIDENCE_CERTAINTY_THRESHOLD - 1);
+  }
+
+  const isCertain = brightnessFromUser
+    ? false
+    : report.pool
     ? !noSkinEvidence && report.pool.state === "good"
     : !noSkinEvidence &&
       !brightnessNotRecovered &&

@@ -135,6 +135,8 @@ export interface BrightnessEstimateDiagnostics {
   whitePaper?: WhitePaperCalibrationDiagnostics;
   /** Estimated 1-sigma uncertainty in measured skin L* due to exposure ambiguity. */
   brightnessUncertaintyL: number;
+  /** True when the skin brightness was picked by the user, replacing the photo's own guess. */
+  brightnessFromUser?: boolean;
   /** True when the exposure gain the evidence asked for lay beyond the allowed range (brightness NOT recovered). */
   exposureGainClamped?: boolean;
   /** "dark": photo needs more gain than allowed; "bright": needs less. Null when not clamped. */

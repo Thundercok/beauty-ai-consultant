@@ -61,6 +61,7 @@ import {
   type SeededSuiteSummary,
 } from "./lib/beauty/devConsoleState";
 import { buildHonestDiagnosis } from "./lib/beauty/honestDiagnosis";
+import { applySkinShadePick } from "./lib/beauty/skinShadePick";
 import { mergePhotoPool } from "./lib/beauty/photoPool";
 import {
   diagnoseLightingComplement,
@@ -250,6 +251,7 @@ export default function App() {
   const [cameraWhitePaperMode, setCameraWhitePaperMode] = useState(false);
   const [cameraCapturePurpose, setCameraCapturePurpose] = useState<"primary" | "second_check">("primary");
   // Extra photos of the pool (photo 1 is the primary). Memory only, never stored.
+  const [skinShadeId, setSkinShadeId] = useState<string | null>(null);
   const [extraPhotos, setExtraPhotos] = useState<
     Array<{
       buffer: LoadedImageBuffer;
@@ -500,6 +502,7 @@ export default function App() {
     async (buf: LoadedImageBuffer) => {
       const token = ++processTokenRef.current;
       secondCheckTokenRef.current += 1;
+      setSkinShadeId(null);
       setExtraPhotos([]);
       setIsCheckingSecondPhoto(false);
       clearScanTimers();
@@ -599,6 +602,7 @@ export default function App() {
     setTryOnBlushId(null);
     setTryOnEyeshadowId(null);
     secondCheckTokenRef.current += 1;
+    setSkinShadeId(null);
     setExtraPhotos([]);
     setIsCheckingSecondPhoto(false);
     setActiveStep("photo");
@@ -1211,7 +1215,12 @@ export default function App() {
         : null,
     [primaryReport, extraPhotos, occasion, texture]
   );
-  const report = photoPool?.merged ?? primaryReport;
+  const pooledReport = photoPool?.merged ?? primaryReport;
+  // The picked skin shade replaces the photo's brightness guess on every screen (memory only).
+  const report = useMemo(
+    () => (pooledReport && skinShadeId ? applySkinShadePick(pooledReport, skinShadeId) : pooledReport),
+    [pooledReport, skinShadeId]
+  );
   // The merged report is built on one photo: draw that photo's picture and face box together.
   const baseIndex = photoPool?.baseIndex ?? 0;
   const baseExtra = baseIndex > 0 ? (extraPhotos[baseIndex - 1] ?? null) : null;
@@ -1756,6 +1765,8 @@ export default function App() {
             />
           ) : (
             <ToneHomeView
+              skinShadeId={skinShadeId}
+              onPickSkinShade={setSkinShadeId}
               report={report}
               previewImage={activeImageBuffer}
               pendingPreviewSrc={pendingPreviewSrc}
