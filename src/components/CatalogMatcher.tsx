@@ -16,6 +16,7 @@ import {
   evaluateRecommendationEligibility,
 } from "../lib/beauty/recommendationIntegrity";
 import { canQuickTryOnProduct } from "../lib/beauty/quickTryOn";
+import { matchesSearchQuery, productSearchFields } from "../lib/beauty/catalogSearch";
 import {
   buildVnShopLinks,
   estimateProductPriceVn,
@@ -329,7 +330,7 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
   ]);
 
   const enrichedAndFiltered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = query.trim();
     return rankedItems
       .map((item) => {
         const price = estimateProductPriceVn(item.brand, item.productType, item.name);
@@ -349,17 +350,7 @@ export const CatalogMatcher: React.FC<CatalogMatcherProps> = ({
         if (selectedTexture !== "all" && item.textureCategory !== selectedTexture) return false;
         if (onlyBareFace && !traits.bareFaceFriendly) return false;
         if (onlyCleanRed && !traits.cleanRedPigment) return false;
-        if (q) {
-          const finishLabel = item.finish ? PRODUCT_FINISH_VI_LABELS[item.finish].toLowerCase() : "";
-          return (
-            item.brand.toLowerCase().includes(q) ||
-            item.name.toLowerCase().includes(q) ||
-            item.shade.toLowerCase().includes(q) ||
-            (item.textureCategory ?? "").toLowerCase().includes(q) ||
-            (item.finish ?? "").toLowerCase().includes(q) ||
-            finishLabel.includes(q)
-          );
-        }
+        if (q) return matchesSearchQuery(productSearchFields(item), q);
         return true;
       });
   }, [

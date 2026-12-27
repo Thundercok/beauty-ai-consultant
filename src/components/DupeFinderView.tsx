@@ -18,6 +18,7 @@ import {
   TEXTURE_VI_LABELS,
 } from "../lib/beauty/viLabels";
 import type { CatalogProduct, MatchedProduct } from "../lib/beauty/types";
+import { matchesSearchQuery, productSearchFields } from "../lib/beauty/catalogSearch";
 
 interface DupeFinderViewProps {
   products: CatalogProduct[];
@@ -102,11 +103,22 @@ export const DupeFinderView: React.FC<DupeFinderViewProps> = ({
   }, [selectedSource?.id]);
 
   const searchResults = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = query.trim();
     if (!q) return [];
     return tryableCatalog
       .filter((p) =>
-        `${p.brand} ${p.product_name} ${p.shade_name} ${p.texture_type}`.toLowerCase().includes(q)
+        matchesSearchQuery(
+          productSearchFields({
+            brand: p.brand,
+            name: p.product_name,
+            shade: p.shade_name,
+            productType: p.product_type,
+            texture: p.texture_type,
+            textureCategory: p.texture,
+            finish: p.finish,
+          }),
+          q
+        )
       )
       .slice(0, 8);
   }, [tryableCatalog, query]);

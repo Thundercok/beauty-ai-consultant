@@ -24,6 +24,7 @@ import {
 } from "../lib/beauty/lipCompareState";
 import { ciede2000 } from "../lib/beauty/productMatcher";
 import { getPersonalStyleGuide } from "../lib/beauty/personalStyleGuide";
+import { matchesSearchQuery, productSearchFields } from "../lib/beauty/catalogSearch";
 import {
   FULL_FACE_LOOK_PRESETS,
   type FullFaceLookPreset,
@@ -423,7 +424,7 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
   const bestAiEyeshadow = availableEyeshadows[0] ?? null;
 
   const displayedLipShades = useMemo(() => {
-    const q = shadeQuery.trim().toLowerCase();
+    const q = shadeQuery.trim();
     const isFiltering = q.length > 0 || budgetFilter !== "all" || showAllCatalog;
     const source = isFiltering ? availableLipsticks : curatedShades;
 
@@ -432,10 +433,7 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
         const tier = estimateProductPriceVn(item.brand, "lipstick", item.name).tier;
         if (tier !== budgetFilter) return false;
       }
-      if (q) {
-        const haystack = `${item.brand} ${item.name} ${item.shade} ${item.texture}`.toLowerCase();
-        if (!haystack.includes(q)) return false;
-      }
+      if (q && !matchesSearchQuery(productSearchFields(item), q)) return false;
       return true;
     });
 
