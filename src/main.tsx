@@ -2,6 +2,27 @@ import React, { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./index.css";
+import {
+  STALE_CHUNK_MESSAGE_VI,
+  isStaleChunkError,
+  shouldReloadForStaleChunk,
+} from "./lib/beauty/staleChunk";
+
+function sessionStorageOrNull(): Storage | null {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
+// A tab opened before a redeploy asks for chunk names that no longer exist: load the new build.
+// The error still reaches the boundary below, which shows a Vietnamese notice until the reload.
+window.addEventListener("vite:preloadError", () => {
+  if (shouldReloadForStaleChunk(sessionStorageOrNull(), Date.now())) {
+    window.location.reload();
+  }
+});
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -17,7 +38,9 @@ class AppErrorBoundary extends React.Component<
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
     return {
       hasError: true,
-      message: error?.message || "Đã xảy ra lỗi ngoài ý muốn.",
+      message: isStaleChunkError(error)
+        ? STALE_CHUNK_MESSAGE_VI
+        : error?.message || "Đã xảy ra lỗi ngoài ý muốn.",
     };
   }
 
