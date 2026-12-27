@@ -365,8 +365,14 @@ class RealItem:
 
 
 class SynthDataset(Dataset):
-    def __init__(self, items: List[SynthItem]) -> None:
+    def __init__(self, items: List[SynthItem], seed: int = 0) -> None:
         self.items = items
+        self.seed = seed
+        self.epoch = 0
+
+    def set_epoch(self, epoch: int) -> None:
+        # Workers are re-created each epoch (persistent_workers=False), so they see the new value.
+        self.epoch = epoch
 
     def __len__(self) -> int:
         return len(self.items)
@@ -374,7 +380,7 @@ class SynthDataset(Dataset):
     def __getitem__(self, idx: int):
         s = self.items[idx]
         can = s.img_u8.astype(np.float32) / 255.0
-        rng = np.random.default_rng()
+        rng = np.random.default_rng((self.seed, self.epoch, idx))
         oa, is_d65, eff_ill_a = simulate_relight(can, s.sm, s.lm, s.nrm, rng)
         ob, _, eff_ill_b = simulate_relight(can, s.sm, s.lm, s.nrm, rng)
         return {
@@ -393,16 +399,21 @@ class SynthDataset(Dataset):
 class RealPairDataset(Dataset):
     """Samples two DIFFERENT real photos of the SAME identity (strictly disjoint from LFW test)."""
 
-    def __init__(self, id_to_items: Dict[str, List[RealItem]]) -> None:
+    def __init__(self, id_to_items: Dict[str, List[RealItem]], seed: int = 0) -> None:
         self.ids = list(id_to_items.keys())
         self.id_to_items = id_to_items
+        self.seed = seed
+        self.epoch = 0
+
+    def set_epoch(self, epoch: int) -> None:
+        self.epoch = epoch
 
     def __len__(self) -> int:
         return len(self.ids)
 
     def __getitem__(self, idx: int):
         items = self.id_to_items[self.ids[idx]]
-        rng = np.random.default_rng()
+        rng = np.random.default_rng((self.seed, self.epoch, idx))
         i, j = rng.choice(len(items), size=2, replace=False)
         a, b = items[int(i)], items[int(j)]
         return {
@@ -539,14 +550,20 @@ def main() -> None:
         model = PlanckPhysNet().to(device)
         n_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
 
-        synth_loader = DataLoader(SynthDataset(synth_items), batch_size=BATCH_SIZE, shuffle=True, num_workers=2, drop_last=True)
-        real_loader = DataLoader(RealPairDataset(lfw_train_data), batch_size=BATCH_SIZE, shuffle=True, num_workers=2, drop_last=True)
+        # Per-item RNG seeded by (SEED, epoch, index): the relighting and pair draws no longer use OS entropy.
+        # The committed planckphys_* results were produced before this change, by unseeded runs.
+        synth_ds = SynthDataset(synth_items, seed=SEED)
+        real_ds = RealPairDataset(lfw_train_data, seed=SEED + 1)
+        synth_loader = DataLoader(synth_ds, batch_size=BATCH_SIZE, shuffle=True, num_workers=2, drop_last=True)
+        real_loader = DataLoader(real_ds, batch_size=BATCH_SIZE, shuffle=True, num_workers=2, drop_last=True)
         opt = torch.optim.AdamW(model.parameters(), lr=LR, weight_decay=1e-4)
         sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=EPOCHS)
 
         tm = time.time()
         for ep in range(1, EPOCHS + 1):
             model.train()
+            synth_ds.set_epoch(ep)
+            real_ds.set_epoch(ep)
             real_iter = iter(real_loader)
             ep_losses = []
             for sb in synth_loader:
