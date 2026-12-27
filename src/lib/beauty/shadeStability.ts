@@ -159,13 +159,14 @@ export function judgeShadeStability<T extends string>(
 interface ReportCache {
   variants: ShiftedReport[] | null;
   results: Map<string, ShadeStability<string>>;
+  answers: Map<string, ShadeAnswer<string>>;
 }
 const CACHE = new WeakMap<ConsultationReport, ReportCache>();
 
 function cacheOf(report: ConsultationReport): ReportCache {
   let c = CACHE.get(report);
   if (!c) {
-    c = { variants: null, results: new Map() };
+    c = { variants: null, results: new Map(), answers: new Map() };
     CACHE.set(report, c);
   }
   return c;
@@ -191,6 +192,59 @@ export function judgeShadeStabilityCached<T extends string>(
   return result;
 }
 
+/**
+ * Softer answer over the same 11 colours: "firm" (all agree, with the tier), "unlikely" (none is
+ * "buy"), "likely" (none is "skip", at least one "buy"), otherwise "unclear".
+ */
+export type ShadeAnswer<T extends string> =
+  | { kind: "firm"; tier: T; reasonVi: null }
+  | { kind: "likely" | "unlikely" | "unclear"; tier: null; reasonVi: string };
+
+export type ShadeAnswerKind = ShadeAnswer<string>["kind"];
+
+/**
+ * Answer one shade on the measured colour and 10 shifted copies. Needs every tier, no early stop.
+ * A "buy" on a photo whose brightness is not trusted is never firm: it becomes "likely".
+ */
+export function answerShadeStability<T extends string>(
+  report: ConsultationReport,
+  tierOf: (r: ConsultationReport, shift: ColourShift | null) => T
+): ShadeAnswer<T> {
+  const base = tierOf(report, null);
+  const variants = variantsOf(report);
+  const tiers = variants.map((v) => tierOf(v.report, v.shift));
+  const firstDiff = tiers.findIndex((t) => t !== base);
+  if (firstDiff === -1) {
+    if ((base as string) === "buy" && isBrightnessUntrusted(report)) {
+      return {
+        kind: "likely",
+        tier: null,
+        reasonVi: "Độ sáng ảnh chưa đáng tin, chưa thể chốt nên mua.",
+      };
+    }
+    return { kind: "firm", tier: base, reasonVi: null };
+  }
+  const all: string[] = [base, ...tiers];
+  const reasonVi = reasonFor(variants[firstDiff].shift);
+  if (!all.includes("buy")) return { kind: "unlikely", tier: null, reasonVi };
+  if (!all.includes("skip")) return { kind: "likely", tier: null, reasonVi };
+  return { kind: "unclear", tier: null, reasonVi };
+}
+
+/** Same as answerShadeStability, cached per report and per `key`. */
+export function answerShadeStabilityCached<T extends string>(
+  report: ConsultationReport,
+  key: string,
+  tierOf: (r: ConsultationReport, shift: ColourShift | null) => T
+): ShadeAnswer<T> {
+  const c = cacheOf(report);
+  const hit = c.answers.get(key);
+  if (hit) return hit as ShadeAnswer<T>;
+  const result = answerShadeStability(report, tierOf);
+  c.answers.set(key, result);
+  return result;
+}
+
 export interface HardBlock {
   kind: "no_skin" | "validity";
   reasonVi: string;
@@ -213,9 +267,19 @@ export function hardBlockReason(
   return null;
 }
 
-export type StableMakeupAudit =
+export type MakeupAnswerTier = "buy" | "consider" | "skip";
+
+export type StableMakeupAudit = (
   | { unclear: false; audit: HonestMakeupAuditResult; reasonVi: null }
-  | { unclear: true; audit: HonestMakeupAuditResult; reasonVi: string };
+  | { unclear: true; audit: HonestMakeupAuditResult; reasonVi: string }
+) & {
+  /** The softer answer. `unclear` above is true whenever this is not firm. */
+  answer: ShadeAnswer<MakeupAnswerTier>;
+};
+
+function makeupTier(t: HonestMakeupAuditResult["verdictTier"]): MakeupAnswerTier {
+  return t === "buy" ? "buy" : t === "conditional" ? "consider" : "skip";
+}
 
 /**
  * Try-on audit with the stability rule. `audit` is always the measured one; when `unclear`,
@@ -234,14 +298,16 @@ export function evaluateStableMakeupAudit(
     input.lipThickness,
     input.blushEnabled ? `${input.blushHex}|${input.blushIntensity ?? ""}` : "noblush",
   ].join("|");
-  const stability = judgeShadeStabilityCached(input.report, cacheKey, (r, shift) => {
-    if (!shift) return audit.verdictTier;
+  const answer = answerShadeStabilityCached(input.report, cacheKey, (r, shift): MakeupAnswerTier => {
+    if (!shift) return makeupTier(audit.verdictTier);
     const rgb = hexToLabShift(input.renderedLipHex, shift.dL);
-    return evaluateHonestMakeupAudit({ ...input, report: r, renderedLipHex: rgb }).verdictTier;
+    return makeupTier(
+      evaluateHonestMakeupAudit({ ...input, report: r, renderedLipHex: rgb }).verdictTier
+    );
   });
-  return stability.holds
-    ? { unclear: false, audit, reasonVi: null }
-    : { unclear: true, audit, reasonVi: stability.reasonVi };
+  return answer.kind === "firm"
+    ? { unclear: false, audit, reasonVi: null, answer }
+    : { unclear: true, audit, reasonVi: answer.reasonVi, answer };
 }
 
 function hexToLabShift(hex: string, dL: number): string {

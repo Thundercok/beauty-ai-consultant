@@ -351,47 +351,79 @@ function makeDimReport(overrides: Record<string, unknown> = {}): ConsultationRep
   } as ConsultationReport;
 }
 
-test("a photo that is not certain gives a held verdict or Chưa rõ, never a score without a held verdict", () => {
+test("a photo that is not certain gives a firm verdict or a soft answer, never a score without a firm verdict", () => {
   const dim = makeDimReport();
-  const items = [MOCK_CATALOG[0], MOCK_CATALOG[6]];
-  let sawUnclear = false;
-  for (const product of items) {
+  const seen = new Set<string>();
+  for (const product of MOCK_CATALOG) {
     const verdict = evaluatePrePurchaseShade({ mode: "catalog", product, report: dim, catalog: MOCK_CATALOG });
     assert.equal(verdict.withheld ?? null, null, "not certain no longer hides everything");
-    if (verdict.unclear) {
-      sawUnclear = true;
+    const kind = verdict.answer ?? "none";
+    seen.add(kind);
+    if (kind === "unclear") {
+      assert.ok(verdict.unclear);
       assert.equal(verdict.verdictTier, null);
       assert.equal(verdict.score, null);
       assert.equal(verdict.verdictBadgeVi, "Chưa rõ");
       assert.ok(verdict.unclear.reasonVi.length > 0 && verdict.unclear.reasonVi.length < 120);
       assert.equal(verdict.checkedMatchedProduct?.deltaE ?? null, null);
+    } else if (kind === "likely" || kind === "unlikely") {
+      assert.equal(verdict.unclear ?? null, null, "unclear is only for a real unclear");
+      assert.equal(verdict.verdictTier, null);
+      assert.equal(verdict.score, null);
+      assert.equal(verdict.verdictBadgeVi, kind === "likely" ? "Khả năng hợp" : "Khả năng không hợp");
+      assert.ok(verdict.headlineVi.length > 0 && verdict.reasonVi.length > 0);
+      assert.ok(/ước tính/i.test(verdict.headlineVi + " " + verdict.reasonVi), "says it is an estimate");
+      assert.ok(!/nên mua|nên né|cân nhắc/i.test(verdict.headlineVi + " " + verdict.reasonVi), "no buying advice");
+      assert.equal(verdict.checkedMatchedProduct?.deltaE ?? null, null);
     } else {
+      assert.equal(kind, "firm");
+      assert.equal(verdict.unclear ?? null, null);
       assert.ok(verdict.verdictTier !== null && verdict.score !== null);
     }
     assert.ok(verdict.undertoneSummaryVi.length > 0, "shade description still shown");
-    assert.ok(verdict.closestCatalogMatches.length > 0, "closest catalog colours still shown");
+    const peers = MOCK_CATALOG.filter((p) => p.product_type === product.product_type && p.id !== product.id);
+    if (peers.length > 0) {
+      assert.ok(verdict.closestCatalogMatches.length > 0, "closest catalog colours still shown");
+    }
   }
-  assert.ok(sawUnclear, "a clamped-exposure photo is shifted by 28 L*, so at least one shade is unclear");
+  assert.ok(seen.has("likely") || seen.has("unlikely"), `a clamped-exposure photo gives a soft answer, saw ${[...seen]}`);
 });
 
-test("a held verdict from a not-certain photo lists only alternatives whose verdict holds", () => {
-  const dim = makeDimReport();
+test("a trusted photo never gives likely or unlikely for a shade that is firm", () => {
   const v = evaluatePrePurchaseShade({
     mode: "catalog",
-    product: MOCK_CATALOG[6],
-    report: dim,
+    product: MOCK_CATALOG[0],
+    report: makeCoolSummerReport(),
     catalog: MOCK_CATALOG,
   });
-  for (const alt of v.saferAlternatives) {
-    const own = evaluatePrePurchaseShade({
-      mode: "catalog",
-      product: MOCK_CATALOG.find((c) => c.id === alt.product.id)!,
-      report: dim,
-      catalog: MOCK_CATALOG,
-    });
-    assert.equal(own.unclear ?? null, null, `alternative ${alt.product.id} must hold`);
-    assert.notEqual(own.verdictTier, null);
+  assert.equal(v.answer, "firm");
+  assert.ok(v.verdictTier !== null && v.score !== null);
+});
+
+test("suggested shades are firm buy or likely, firm first", () => {
+  const dim = makeDimReport();
+  let checked = 0;
+  for (const product of MOCK_CATALOG) {
+    const v = evaluatePrePurchaseShade({ mode: "catalog", product, report: dim, catalog: MOCK_CATALOG });
+    let seenLikely = false;
+    for (const alt of v.saferAlternatives) {
+      const own = evaluatePrePurchaseShade({
+        mode: "catalog",
+        product: MOCK_CATALOG.find((c) => c.id === alt.product.id)!,
+        report: dim,
+        catalog: MOCK_CATALOG,
+      });
+      checked++;
+      if (own.answer === "firm") {
+        assert.equal(own.verdictTier, "buy", `alternative ${alt.product.id} must be a firm buy`);
+        assert.equal(seenLikely, false, "firm before likely");
+      } else {
+        assert.equal(own.answer, "likely", `alternative ${alt.product.id} must be likely`);
+        seenLikely = true;
+      }
+    }
   }
+  assert.ok(checked > 0, "at least one alternative was checked");
 });
 
 test("shade checker gives no verdict for reject or when no real skin was measured, and does not hide on warn", () => {
@@ -430,5 +462,6 @@ test("shade checker gives no verdict for reject or when no real skin was measure
     assert.equal(v.verdictTier, "buy", `${status} must not hide the verdict`);
     assert.equal(v.withheld ?? null, null);
     assert.equal(v.unclear ?? null, null);
+    assert.equal(v.answer, "firm");
   }
 });

@@ -84,47 +84,80 @@ test("tone steps down to a coarser level, never up, when the copies disagree", (
   );
 });
 
-test("lipsticks: tier equals all 11 evaluations, buy first, counts add up, blush ignored", () => {
-  const report = makeSyntheticReport({});
-  const out = summariseHeldAnswers(report, CATALOG);
+function tiersOf(p: CatalogProduct, report: ConsultationReport): string[] {
   const all = [report, ...buildShiftedReports(report).map((c) => c.report)];
-  assert.equal(out.heldCount + out.unclearCount, HEXES.length);
-  assert.equal(out.lipsticks.length, out.heldCount);
-  assert.ok(out.lipsticks.every((l) => l.product.product_type === "lipstick"));
-  let seenNonBuy = false;
-  for (const item of out.lipsticks) {
-    const p = item.product;
-    const tiers = all.map(
-      (r) =>
-        scoreCandidateForPortrait(
-          {
-            id: p.id,
-            brand: p.brand,
-            name: p.product_name,
-            shade: p.shade_name,
-            productType: p.product_type,
-            hex: p.hex_color,
-            textureType: p.texture_type,
-            undertone: p.undertone,
-          },
-          r
-        ).verdictTier
+  return all.map(
+    (r) =>
+      scoreCandidateForPortrait(
+        {
+          id: p.id,
+          brand: p.brand,
+          name: p.product_name,
+          shade: p.shade_name,
+          productType: p.product_type,
+          hex: p.hex_color,
+          textureType: p.texture_type,
+          undertone: p.undertone,
+        },
+        r
+      ).verdictTier
+  );
+}
+
+test("lists follow the answer rule on all 11 colours, counts add up, blush ignored", () => {
+  for (const report of [...REPORTS, untrusted(makeSyntheticReport({}))]) {
+    const out = summariseHeldAnswers(report, CATALOG);
+    assert.equal(
+      out.firmBuy.length + out.likely.length + out.unlikely.length + out.unclearCount,
+      HEXES.length
     );
-    assert.ok(tiers.every((t) => t === item.tier));
-    if (item.tier !== "buy") seenNonBuy = true;
-    else assert.equal(seenNonBuy, false);
+    for (const item of [...out.firmBuy, ...out.likely, ...out.unlikely]) {
+      assert.equal(item.product.product_type, "lipstick");
+    }
+    for (const item of out.firmBuy) {
+      assert.ok(tiersOf(item.product, report).every((t) => t === "buy"));
+      assert.equal(item.firmTier, "buy");
+    }
+    for (const item of out.likely) {
+      const t = tiersOf(item.product, report);
+      assert.ok(t.includes("buy") && !t.includes("skip"));
+      assert.equal(item.firmTier, null);
+    }
+    for (const item of out.unlikely) {
+      const t = tiersOf(item.product, report);
+      const allSame = t.every((x) => x === t[0]);
+      if (allSame) assert.equal(item.firmTier, t[0], "a firm consider or skip is marked");
+      else {
+        assert.equal(item.firmTier, null);
+        assert.ok(!t.includes("buy"));
+      }
+    }
+    // firm answers (what `lipsticks` always held) are the marked ones plus firm buys
+    assert.equal(out.lipsticks.length, out.heldCount);
+    assert.equal(out.heldCount, out.firmBuy.length + out.unlikely.filter((u) => u.firmTier !== null).length);
   }
 });
 
-test("a photo with untrusted brightness never gives a held buy", () => {
+test("lists are sorted by score, high first", () => {
+  const out = summariseHeldAnswers(makeSyntheticReport({}), CATALOG);
+  for (const list of [out.firmBuy, out.likely, out.unlikely]) {
+    for (let i = 1; i < list.length; i++) assert.ok(list[i - 1].score >= list[i].score);
+  }
+});
+
+test("a photo with untrusted brightness never gives a firm buy", () => {
   for (const report of [
     untrusted(makeSyntheticReport({})),
     makeSyntheticReport({ brightnessUncertaintyL: 3.6 }),
     makeSyntheticReport({ brightnessUncertaintyL: 6 }),
   ]) {
     const out = summariseHeldAnswers(report, CATALOG);
+    assert.equal(out.firmBuy.length, 0);
     assert.ok(out.lipsticks.every((l) => l.tier !== "buy"));
-    assert.equal(out.heldCount + out.unclearCount, HEXES.length);
+    assert.equal(
+      out.firmBuy.length + out.likely.length + out.unlikely.length + out.unclearCount,
+      HEXES.length
+    );
   }
 });
 
@@ -144,5 +177,8 @@ test("shared rule: untrusted buy is unclear, consider and skip may hold, trusted
 
 test("no lipsticks in the catalogue gives empty list and zero counts", () => {
   const out = summariseHeldAnswers(makeSyntheticReport({}), CATALOG.filter((p) => p.product_type !== "lipstick"));
-  assert.deepEqual([out.lipsticks.length, out.heldCount, out.unclearCount], [0, 0, 0]);
+  assert.deepEqual(
+    [out.lipsticks.length, out.heldCount, out.unclearCount, out.firmBuy.length, out.likely.length, out.unlikely.length],
+    [0, 0, 0, 0, 0, 0]
+  );
 });

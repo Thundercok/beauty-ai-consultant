@@ -4,7 +4,12 @@ import type { AnalysisValidity } from "./analysisValidity";
 import { evaluateHonestMakeupAudit, honestDeltaEToScore } from "./honestMakeupAudit";
 import { DEFAULT_KS, TEXTURE_KS_MAP, kubelkaMunkLipBlend } from "./kubelkaMunk";
 import { ciede2000 } from "./productMatcher";
-import { hardBlockReason, judgeShadeStabilityCached } from "./shadeStability";
+import {
+  answerShadeStabilityCached,
+  hardBlockReason,
+  type ShadeAnswer,
+  type ShadeAnswerKind,
+} from "./shadeStability";
 import { estimateProductPriceVn } from "./vnBeautyGuide";
 import type {
   CatalogProduct,
@@ -42,8 +47,13 @@ export interface WithheldVerdictInfo {
 export interface PrePurchaseShadeVerdict {
   /** Present when no verdict is given at all (no skin measured, or the photo was rejected). */
   withheld?: WithheldVerdictInfo | null;
-  /** Present when the tier changes under small colour errors: show "Chưa rõ", no score. */
+  /** Present only for a real "unclear" (buy and skip both appear): show "Chưa rõ", no score. */
   unclear?: { reasonVi: string } | null;
+  /**
+   * The answer over the measured colour and 10 shifted copies. "likely" and "unlikely" are
+   * estimates: no tier, no score. Absent when no portrait verdict was made.
+   */
+  answer?: ShadeAnswerKind | null;
   mode: "catalog" | "swatch";
   hasPortrait: boolean;
   category: CheckerProductCategory;
@@ -599,11 +609,11 @@ export function scoreCandidateForPortrait(
 
 type CandidateInput = Parameters<typeof scoreCandidateForPortrait>[0];
 
-/** Scored candidate plus the stability rule; unclearReasonVi is set when the tier does not hold. */
+/** Scored candidate plus the answer over all 11 colours. */
 function scoreCandidateStable(
   candidate: CandidateInput,
   report: ConsultationReport
-): ReturnType<typeof scoreCandidateForPortrait> & { unclearReasonVi: string | null } {
+): ReturnType<typeof scoreCandidateForPortrait> & { answer: ShadeAnswer<PrePurchaseVerdictTier> } {
   const base = scoreCandidateForPortrait(candidate, report);
   const key = [
     candidate.productType,
@@ -611,10 +621,10 @@ function scoreCandidateStable(
     candidate.textureType,
     candidate.undertone,
   ].join("|");
-  const stability = judgeShadeStabilityCached(report, key, (r) =>
+  const answer = answerShadeStabilityCached(report, key, (r) =>
     r === report ? base.verdictTier : scoreCandidateForPortrait(candidate, r).verdictTier
   );
-  return { ...base, unclearReasonVi: stability.holds ? null : stability.reasonVi };
+  return { ...base, answer };
 }
 
 /**
@@ -742,12 +752,13 @@ export function evaluatePrePurchaseShade(params: {
     },
     report
   );
-  const primaryUnclearReason = primaryEval.unclearReasonVi;
+  const primaryAnswer = primaryEval.answer;
 
   // Build top 3 safer alternatives from catalog (same category, high portrait compatibility,
   // biased toward similar vibe & accessible Vietnamese price tiers)
   const checkedLab = hexToLab(checkedHex);
   const altCandidates: Array<{
+    firm: boolean;
     item: SaferAlternativeItem;
     sortRank: number;
     minK: number;
@@ -772,28 +783,26 @@ export function evaluatePrePurchaseShade(params: {
     );
 
     const minNeededScore =
-      primaryUnclearReason !== null || primaryEval.verdictTier === "buy"
+      primaryAnswer.kind !== "firm" || primaryEval.verdictTier === "buy"
         ? 76
         : Math.max(72, primaryEval.score + 8);
     if (candEval.verdictTier !== "buy" && candEval.score < minNeededScore) continue;
-    // Only shades whose verdict holds under small colour errors may be offered.
-    if (
-      scoreCandidateStable(
-        {
-          id: cand.id,
-          brand: cand.brand,
-          name: cand.product_name,
-          shade: cand.shade_name,
-          productType: cand.product_type,
-          hex: cand.hex_color,
-          textureType: cand.texture_type,
-          undertone: cand.undertone,
-        },
-        report
-      ).unclearReasonVi !== null
-    ) {
-      continue;
-    }
+    // Only a firm "buy" or a "likely" may be offered.
+    const candAnswer = scoreCandidateStable(
+      {
+        id: cand.id,
+        brand: cand.brand,
+        name: cand.product_name,
+        shade: cand.shade_name,
+        productType: cand.product_type,
+        hex: cand.hex_color,
+        textureType: cand.texture_type,
+        undertone: cand.undertone,
+      },
+      report
+    ).answer;
+    const candFirm = candAnswer.kind === "firm" && candAnswer.tier === "buy";
+    if (!candFirm && candAnswer.kind !== "likely") continue;
 
     const deltaEToChecked = Number(ciede2000(checkedLab, hexToLab(cand.hex_color)).toFixed(2));
     const isVnPopular = VN_TRUSTED_BRANDS.has(normalizeText(cand.brand));
@@ -804,7 +813,9 @@ export function evaluatePrePurchaseShade(params: {
       candEval.score * 1.35 - deltaEToChecked * 0.65 + (isVnPopular ? 7 : 0) + budgetBonus;
 
     const whySaferVi =
-      primaryUnclearReason !== null
+      !candFirm
+        ? `Ước tính từ ảnh này, khả năng hợp và dễ đánh hằng ngày (${price.priceRangeLabel}).`
+        : primaryAnswer.kind !== "firm"
         ? `Kết luận ổn định trên ảnh của bạn, dễ đánh hằng ngày (${price.priceRangeLabel}).`
         : primaryEval.verdictTier === "buy"
         ? `Cùng vibe dễ đánh, tệp tông da của bạn (${price.priceRangeLabel}).`
@@ -813,6 +824,7 @@ export function evaluatePrePurchaseShade(params: {
           : `An toàn, tôn da và dễ dùng hằng ngày hơn màu bạn vừa kiểm (${price.priceRangeLabel}).`;
 
     altCandidates.push({
+      firm: candFirm,
       item: {
         product: cand,
         matchedProduct: catalogToMatchedProduct(
@@ -830,7 +842,7 @@ export function evaluatePrePurchaseShade(params: {
     });
   }
 
-  altCandidates.sort((a, b) => b.sortRank - a.sortRank || a.minK - b.minK || a.item.product.id - b.item.product.id);
+  altCandidates.sort((a, b) => Number(b.firm) - Number(a.firm) || b.sortRank - a.sortRank || a.minK - b.minK || a.item.product.id - b.item.product.id);
 
   // Deduplicate by brand so shoppers see diverse alternatives
   const saferAlternatives: SaferAlternativeItem[] = [];
@@ -844,7 +856,28 @@ export function evaluatePrePurchaseShade(params: {
     if (saferAlternatives.length >= 3) break;
   }
 
-  if (primaryUnclearReason !== null) {
+  if (primaryAnswer.kind !== "firm") {
+    const kind = primaryAnswer.kind;
+    const soft =
+      kind === "likely"
+        ? {
+            badge: "Khả năng hợp",
+            headline: "Màu này có khả năng hợp với bạn, theo ước tính từ ảnh này.",
+            reason:
+              "Đây là ước tính từ ảnh hiện tại: khi màu da đo lệch nhẹ, không lần nào ra kết quả không hợp, nhưng chưa đủ chắc để chốt.",
+          }
+        : kind === "unlikely"
+          ? {
+              badge: "Khả năng không hợp",
+              headline: "Màu này có khả năng không hợp với bạn, theo ước tính từ ảnh này.",
+              reason:
+                "Đây là ước tính từ ảnh hiện tại: khi màu da đo lệch nhẹ, không lần nào ra kết quả hợp, nhưng chưa đủ chắc để chốt.",
+            }
+          : {
+              badge: "Chưa rõ",
+              headline: "Màu này chưa rõ hợp hay không với ảnh hiện tại.",
+              reason: primaryAnswer.reasonVi,
+            };
     return {
       mode,
       hasPortrait: true,
@@ -857,9 +890,9 @@ export function evaluatePrePurchaseShade(params: {
       checkedProduct: product,
       checkedMatchedProduct: product ? catalogToMatchedProduct(product, null, null) : null,
       verdictTier: null,
-      verdictBadgeVi: "Chưa rõ",
-      headlineVi: "Màu này chưa rõ hợp hay không với ảnh hiện tại.",
-      reasonVi: primaryUnclearReason,
+      verdictBadgeVi: soft.badge,
+      headlineVi: soft.headline,
+      reasonVi: soft.reason,
       tipVi: "Chụp thêm một ảnh ở ánh sáng khác để chốt chắc hơn.",
       undertoneSummaryVi: shadeProfile.undertoneSummaryVi,
       bestForVi: shadeProfile.bestForVi,
@@ -867,7 +900,8 @@ export function evaluatePrePurchaseShade(params: {
       score: null,
       saferAlternatives,
       closestCatalogMatches,
-      unclear: { reasonVi: primaryUnclearReason },
+      answer: kind,
+      unclear: kind === "unclear" ? { reasonVi: primaryAnswer.reasonVi } : null,
     };
   }
 
@@ -902,5 +936,6 @@ export function evaluatePrePurchaseShade(params: {
     score: primaryEval.score,
     saferAlternatives,
     closestCatalogMatches,
+    answer: "firm",
   };
 }

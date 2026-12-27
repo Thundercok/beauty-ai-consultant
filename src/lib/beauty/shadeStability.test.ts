@@ -2,7 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   SHADE_STABILITY_VARIANT_COUNT,
+  answerShadeStability,
+  answerShadeStabilityCached,
   buildShiftedReports,
+  evaluateStableMakeupAudit,
   hardBlockReason,
   judgeShadeStability,
   judgeShadeStabilityCached,
@@ -87,4 +90,84 @@ test("hard block: no skin or rejected validity, nothing else", () => {
     skinEvidence: { verifiedSkinPixels: 0, faceRegionPixels: 100, usedRegionFallback: true },
   };
   assert.equal(hardBlockReason(noSkin, null)?.kind, "no_skin");
+});
+
+/** tierOf that returns `first` for the measured report and `rest[i]` for the i-th shifted copy. */
+function scripted<T extends string>(report: object, first: T, rest: T[]) {
+  let i = 0;
+  let calls = 0;
+  const f = (r: object): T => {
+    calls++;
+    return r === report ? first : rest[i++ % rest.length];
+  };
+  return { f, calls: () => calls };
+}
+
+test("answer: all 11 agree is firm and keeps its tier, for every tier", () => {
+  const report = makeSyntheticReport({});
+  for (const tier of ["buy", "consider", "skip"] as const) {
+    const a = answerShadeStability(report, () => tier);
+    assert.equal(a.kind, "firm");
+    assert.equal(a.tier, tier);
+    assert.equal(a.reasonVi, null);
+  }
+});
+
+test("answer: none is buy gives unlikely, none is skip with a buy gives likely, else unclear", () => {
+  const report = makeSyntheticReport({});
+  const run = (first: string, rest: string[]) => answerShadeStability(report, scripted(report, first, rest).f as never);
+  assert.equal(run("skip", ["consider"]).kind, "unlikely");
+  assert.equal(run("consider", ["skip"]).kind, "unlikely");
+  assert.equal(run("buy", ["consider"]).kind, "likely");
+  assert.equal(run("consider", ["consider", "consider", "buy"]).kind, "likely");
+  assert.equal(run("buy", ["skip"]).kind, "unclear");
+  assert.equal(run("buy", ["consider", "skip"]).kind, "unclear");
+  for (const kind of ["likely", "unlikely", "unclear"] as const) {
+    const a = run(kind === "unlikely" ? "skip" : "buy", [kind === "unclear" ? "skip" : "consider"]);
+    assert.equal(a.tier, null);
+    assert.ok(a.reasonVi && a.reasonVi.length < 120);
+  }
+});
+
+test("answer: needs every tier, no early stop", () => {
+  const report = makeSyntheticReport({});
+  const s = scripted(report, "buy", ["skip"]);
+  answerShadeStability(report, s.f as never);
+  assert.equal(s.calls(), SHADE_STABILITY_VARIANT_COUNT);
+});
+
+test("answer: untrusted brightness never gives a firm buy, but firm consider and skip stay", () => {
+  const bad = makeSyntheticReport({ brightnessUncertaintyL: 6 });
+  assert.equal(answerShadeStability(bad, () => "buy").kind, "likely");
+  assert.equal(answerShadeStability(bad, () => "consider").kind, "firm");
+  assert.equal(answerShadeStability(bad, () => "skip").kind, "firm");
+  assert.equal(answerShadeStability(makeSyntheticReport({}), () => "buy").kind, "firm");
+});
+
+test("answer: cached per report and key, once per 11 tiers", () => {
+  const a = makeSyntheticReport({});
+  let calls = 0;
+  const f = () => {
+    calls++;
+    return "buy";
+  };
+  answerShadeStabilityCached(a, "x", f);
+  answerShadeStabilityCached(a, "x", f);
+  assert.equal(calls, 11);
+  answerShadeStabilityCached(a, "y", f);
+  assert.equal(calls, 22);
+});
+
+test("stable makeup audit carries the answer, and unclear means not firm", () => {
+  const report = makeSyntheticReport({});
+  const out = evaluateStableMakeupAudit({
+    report,
+    lipstick: null,
+    renderedLipHex: "#B56A78",
+    lipThickness: 1,
+    blushEnabled: false,
+  });
+  assert.ok(["firm", "likely", "unlikely", "unclear"].includes(out.answer.kind));
+  assert.equal(out.unclear, out.answer.kind !== "firm");
+  if (out.answer.kind === "firm") assert.ok(["buy", "consider", "skip"].includes(out.answer.tier));
 });
