@@ -13,7 +13,8 @@ import {
   ZoomOut,
 } from "lucide-react";
 import { hexToLab, hexToRgb, rgbToHex, rgbToLab } from "../lib/beauty/bradfordCat";
-import { evaluateStableMakeupAudit, softAnswerBadgeVi, type StableMakeupAudit } from "../lib/beauty/shadeStability";
+import { evaluateStableMakeupAudit } from "../lib/beauty/shadeStability";
+import { answerShadeAlone } from "../lib/beauty/prePurchaseChecker";
 import { DEFAULT_KS, TEXTURE_KS_MAP, kubelkaMunkLipBlend } from "../lib/beauty/kubelkaMunk";
 import {
   buildCompareBuyingVerdict,
@@ -156,8 +157,22 @@ const LIP_MIX_RATIO_PRESETS: Array<{ value: number; label: string }> = [
   { value: 0.75, label: "75%" },
 ];
 
-function auditTagVi(a: StableMakeupAudit): string {
-  return a.answer.kind === "firm" ? a.audit.verdictTagVi : softAnswerBadgeVi(a.answer.kind);
+/** The lipstick's own answer, the same one HeldAnswersPanel and the checker give. */
+function lipstickAlone(product: MatchedProduct | null | undefined, report: ConsultationReport | null | undefined) {
+  if (!product || !report) return null;
+  return answerShadeAlone(
+    {
+      id: product.id,
+      brand: product.brand,
+      name: product.name,
+      shade: product.shade,
+      productType: product.productType,
+      hex: product.hex,
+      textureType: product.texture,
+      undertone: product.undertone,
+    },
+    report
+  );
 }
 
 export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
@@ -735,27 +750,34 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
   );
 
   const focusedAudit = isCompareTwo && activeSlot === "B" ? auditB : auditA;
+  const aloneA = useMemo(() => lipstickAlone(productA, report), [productA, report]);
+  const aloneB = useMemo(() => lipstickAlone(productB, report), [productB, report]);
+  const focusedAlone = isCompareTwo && activeSlot === "B" ? aloneB : aloneA;
 
   const compareVerdict = useMemo(() => {
-    if (!productA || !productB) return null;
-    if (auditA.unclear || auditB.unclear) {
+    if (!productA || !productB || !aloneA || !aloneB) return null;
+    // Winner comes only from each lipstick's own answer, never from blush or thickness.
+    if (aloneA.blocked || aloneB.blocked || aloneA.answer.kind !== "firm" || aloneB.answer.kind !== "firm") {
+      const reasonVi = [aloneA, aloneB]
+        .map((x) => (x.blocked ? x.blocked.reasonVi : x.answer.kind !== "firm" ? x.answer.reasonVi : null))
+        .find((x): x is string => Boolean(x));
       return {
         headlineVi: "Chưa rõ màu nào hợp hơn",
-        sublineVi: auditA.reasonVi ?? auditB.reasonVi ?? "",
+        sublineVi: reasonVi ?? "",
         recommendedSlot: "tie" as const,
       };
     }
     return buildCompareBuyingVerdict({
       productA,
       productB,
-      matchPercentA: auditA.audit.overallScore,
-      matchPercentB: auditB.audit.overallScore,
+      matchPercentA: aloneA.scored.score,
+      matchPercentB: aloneB.scored.score,
       priceA,
       priceB,
       traitsA,
       traitsB,
     });
-  }, [productA, productB, auditA, auditB, priceA, priceB, traitsA, traitsB]);
+  }, [productA, productB, aloneA, aloneB, priceA, priceB, traitsA, traitsB]);
 
   const handleApplyFullFacePreset = (preset: FullFaceLookPreset) => {
     setActivePresetId(preset.id);
@@ -1226,7 +1248,7 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
                           <>
                             <span aria-hidden="true">/</span>
                             <span className="font-bold text-[#C81D2E] truncate">
-                              {auditTagVi(focusedAudit)}
+                              {focusedAlone?.badgeVi ?? "Chưa rõ"}
                             </span>
                           </>
                         )}
@@ -1890,8 +1912,8 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
                     {compareVerdict.headlineVi}
                   </span>
                   <span className="font-mono text-[11px] text-[#C81D2E] font-semibold whitespace-nowrap shrink-0">
-                    A: {auditTagVi(auditA)} · B:{" "}
-                    {auditTagVi(auditB)}
+                    A: {aloneA?.badgeVi ?? "Chưa rõ"} · B:{" "}
+                    {aloneB?.badgeVi ?? "Chưa rõ"}
                   </span>
                 </div>
               )}
@@ -2066,6 +2088,7 @@ export const LipTryOnView: React.FC<LipTryOnViewProps> = ({
                   audit={focusedAudit.audit}
                   unclearReasonVi={focusedAudit.reasonVi}
                   answerKind={focusedAudit.answer.kind}
+                  wholeLook={blushEnabled}
                   onApplyBestAiPair={handleApplyBestAiPair}
                   showAiPairCta={Boolean(bestAiLipstick && productA?.id !== bestAiLipstick.id)}
                 />

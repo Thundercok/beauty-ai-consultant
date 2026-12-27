@@ -1,5 +1,5 @@
-import { scoreCandidateForPortrait, type PrePurchaseVerdictTier } from "./prePurchaseChecker";
-import { answerShadeStabilityCached, buildShiftedReports } from "./shadeStability";
+import { answerShadeAlone, type PrePurchaseVerdictTier } from "./prePurchaseChecker";
+import { buildShiftedReports } from "./shadeStability";
 import type { CatalogProduct, ConsultationReport, SeasonFamily, SeasonName } from "./types";
 
 export type HeldTone =
@@ -81,12 +81,13 @@ export function summariseHeldAnswers(
       textureType: p.texture_type,
       undertone: p.undertone,
     };
-    const base = scoreCandidateForPortrait(candidate, report);
-    // Same key as the checker, so both share one cached answer per shade.
-    const key = [p.product_type, p.hex_color, p.texture_type, p.undertone].join("|");
-    const answer = answerShadeStabilityCached(report, key, (r) =>
-      r === report ? base.verdictTier : scoreCandidateForPortrait(candidate, r).verdictTier
-    );
+    const alone = answerShadeAlone(candidate, report);
+    if (alone.blocked) {
+      unclearCount += 1;
+      continue;
+    }
+    const base = alone.scored;
+    const answer = alone.answer;
     const firmTier = answer.kind === "firm" ? answer.tier : null;
     const item: HeldShade = { product: p, score: base.score, firmTier };
     if (answer.kind === "firm") lipsticks.push({ product: p, tier: answer.tier, score: base.score });

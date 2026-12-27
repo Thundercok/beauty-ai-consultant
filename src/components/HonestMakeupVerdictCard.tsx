@@ -15,6 +15,8 @@ interface HonestMakeupVerdictCardProps {
   answerKind?: ShadeAnswerKind;
   onApplyBestAiPair?: () => void;
   showAiPairCta?: boolean;
+  /** Blush is on: this judges the whole look, not the lipstick alone. */
+  wholeLook?: boolean;
 }
 
 const TIER_TEXT_STYLES: Record<HonestVerdictTier, string> = {
@@ -53,6 +55,7 @@ export const HonestMakeupVerdictCard: React.FC<HonestMakeupVerdictCardProps> = (
   answerKind,
   onApplyBestAiPair,
   showAiPairCta = false,
+  wholeLook = false,
 }) => {
   const unclear = unclearReasonVi !== null;
   const needsCorrection =
@@ -73,7 +76,7 @@ export const HonestMakeupVerdictCard: React.FC<HonestMakeupVerdictCardProps> = (
       <div className="space-y-2.5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#52524E]">
-            Đánh giá thẳng · Đo theo da &amp; môi thật
+            Đánh giá thẳng · {wholeLook ? "Cả son và má" : "Đo theo da & môi thật"}
           </div>
           <div
             className={`font-mono text-xs font-bold tabular-nums inline-flex items-center gap-1.5 ${

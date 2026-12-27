@@ -7,6 +7,8 @@ import { ciede2000, classifyColorSimilarityTier } from "./productMatcher";
 import {
   answerShadeStabilityCached,
   hardBlockReason,
+  softAnswerBadgeVi,
+  type HardBlock,
   type ShadeAnswer,
   type ShadeAnswerKind,
 } from "./shadeStability";
@@ -619,6 +621,37 @@ function scoreCandidateStable(
   return { ...base, answer };
 }
 
+export function tierBadgeVi(tier: PrePurchaseVerdictTier): string {
+  return tier === "buy" ? "Hợp màu" : tier === "consider" ? "Tạm hợp" : "Lệch màu";
+}
+
+export const BLOCKED_BADGE_VI = "Chưa đủ chắc chắn để chốt";
+
+/**
+ * The one answer for a single shade on its own (no blush, no chosen thickness).
+ * Every screen that says "hợp / không hợp" for a lipstick must take its badge from here.
+ * `blocked` is set when the photo gives no verdict at all; then `answer` and `scored` are null.
+ */
+export function answerShadeAlone(
+  candidate: CandidateInput,
+  report: ConsultationReport,
+  analysisValidity?: AnalysisValidity | null
+):
+  | { blocked: HardBlock; scored: null; answer: null; badgeVi: string }
+  | {
+      blocked: null;
+      scored: ReturnType<typeof scoreCandidateForPortrait>;
+      answer: ShadeAnswer<PrePurchaseVerdictTier>;
+      badgeVi: string;
+    } {
+  const blocked = hardBlockReason(report, analysisValidity);
+  if (blocked) return { blocked, scored: null, answer: null, badgeVi: BLOCKED_BADGE_VI };
+  const { answer, ...scored } = scoreCandidateStable(candidate, report);
+  const badgeVi =
+    answer.kind === "firm" ? tierBadgeVi(answer.tier) : softAnswerBadgeVi(answer.kind);
+  return { blocked: null, scored, answer, badgeVi };
+}
+
 /**
  * Evaluate a lipstick, blush, or eyeshadow shade before purchasing on Shopee/TikTok/Hasaki.
  * Returns a plain-Vietnamese Buy / Consider / Skip verdict plus top 3 safer catalog alternatives.
@@ -699,7 +732,21 @@ export function evaluatePrePurchaseShade(params: {
 
   // Hard gate: no verdict when no real skin was measured or the photo is rejected
   // (no face, several faces). Anything less certain is judged by shade stability instead.
-  const block = hardBlockReason(report, params.analysisValidity);
+  const alone = answerShadeAlone(
+    {
+      id: product?.id ?? -1,
+      brand: product?.brand ?? "Màu chấm từ ảnh",
+      name: product?.product_name ?? checkedSubtitle,
+      shade: product?.shade_name ?? checkedHex,
+      productType: category,
+      hex: checkedHex,
+      textureType,
+      undertone: product?.undertone ?? "Neutral",
+    },
+    report,
+    params.analysisValidity
+  );
+  const block = alone.blocked;
   if (block) {
     const blockingReason: WithheldVerdictInfo["blockingReason"] =
       block.kind === "no_skin" ? "no_skin" : "validity";
@@ -717,7 +764,7 @@ export function evaluatePrePurchaseShade(params: {
       checkedProduct: product,
       checkedMatchedProduct: product ? catalogToMatchedProduct(product, null, null) : null,
       verdictTier: null,
-      verdictBadgeVi: "Chưa đủ chắc chắn để chốt",
+      verdictBadgeVi: BLOCKED_BADGE_VI,
       headlineVi: "Ảnh này chưa đủ tốt để xét màu này hợp hay lệch.",
       reasonVi,
       tipVi: nextStepVi,
@@ -731,20 +778,8 @@ export function evaluatePrePurchaseShade(params: {
     };
   }
 
-  const primaryEval = scoreCandidateStable(
-    {
-      id: product?.id ?? -1,
-      brand: product?.brand ?? "Màu chấm từ ảnh",
-      name: product?.product_name ?? checkedSubtitle,
-      shade: product?.shade_name ?? checkedHex,
-      productType: category,
-      hex: checkedHex,
-      textureType,
-      undertone: product?.undertone ?? "Neutral",
-    },
-    report
-  );
-  const primaryAnswer = primaryEval.answer;
+  const primaryEval = alone.scored;
+  const primaryAnswer = alone.answer;
 
   // Build top 3 safer alternatives from catalog (same category, high portrait compatibility,
   // biased toward similar vibe & accessible Vietnamese price tiers)
@@ -849,20 +884,20 @@ export function evaluatePrePurchaseShade(params: {
     const soft =
       kind === "likely"
         ? {
-            badge: "Khả năng hợp",
+            badge: softAnswerBadgeVi("likely"),
             headline: "Màu này có khả năng hợp với bạn, theo ước tính từ ảnh này.",
             reason:
               "Đây là ước tính từ ảnh hiện tại: khi màu da đo lệch nhẹ, không lần nào ra kết quả không hợp, nhưng chưa đủ chắc để chốt.",
           }
         : kind === "unlikely"
           ? {
-              badge: "Khả năng không hợp",
+              badge: softAnswerBadgeVi("unlikely"),
               headline: "Màu này có khả năng không hợp với bạn, theo ước tính từ ảnh này.",
               reason:
                 "Đây là ước tính từ ảnh hiện tại: khi màu da đo lệch nhẹ, không lần nào ra kết quả hợp, nhưng chưa đủ chắc để chốt.",
             }
           : {
-              badge: "Chưa rõ",
+              badge: softAnswerBadgeVi("unclear"),
               headline: "Màu này chưa rõ hợp hay không với ảnh hiện tại.",
               reason: primaryAnswer.reasonVi,
             };
@@ -893,12 +928,7 @@ export function evaluatePrePurchaseShade(params: {
     };
   }
 
-  const verdictBadgeVi =
-    primaryEval.verdictTier === "buy"
-      ? "Hợp màu"
-      : primaryEval.verdictTier === "consider"
-        ? "Tạm hợp"
-        : "Lệch màu";
+  const verdictBadgeVi = tierBadgeVi(primaryEval.verdictTier);
 
   return {
     mode,
