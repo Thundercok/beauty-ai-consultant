@@ -45,3 +45,7 @@ experiments/runs/*/raw_outputs.jsonl
 *.pth
 experiments/runs/*/face_landmarker.task
 experiments/runs/*/fig4_qualitative.*
+
+# Research datasets never ship in the web build (everything in public/ is deployed to Pages)
+public/assets/aistudio/
+public/**/*.csv*

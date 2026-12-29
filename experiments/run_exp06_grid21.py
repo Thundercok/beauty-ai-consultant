@@ -30,7 +30,9 @@ WL = list(range(400, 701, 10))  # 31 bands: 400..700 nm
 LN2 = math.log(2.0)
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ISSA_PATH = os.path.join(REPO_ROOT, "public/assets/aistudio/issa.csv_d13f9a78.txt")
+# ISSA v4 (doi 10.6084/m9.figshare.28228571, CC BY 4.0), gzipped CSV kept out of git and out of the
+# deployed site. Override with ISSA_CSV_GZ.
+ISSA_PATH = os.environ.get("ISSA_CSV_GZ") or os.path.join(REPO_ROOT, "data/private/spectral/issa/issa.csv.gz")
 CIE_DIR = os.path.join(REPO_ROOT, "data/private/spectral/cie")
 PHONES_DIR = os.path.join(REPO_ROOT, "data/private/spectral/phones")
 C_SRC = os.path.join(REPO_ROOT, "experiments/post_grid21.c")
@@ -293,6 +295,9 @@ def load_phones():
 
 
 def load_issa():
+    if not os.path.isfile(ISSA_PATH):
+        sys.exit(f"ISSA data not found at {ISSA_PATH}. Download ISSA v4 from "
+                 "https://doi.org/10.6084/m9.figshare.28228571, save it gzipped there, or set ISSA_CSV_GZ.")
     total_rows = 0
     recs = []
     with gzip.open(ISSA_PATH, "rt", encoding="utf-8") as f:
