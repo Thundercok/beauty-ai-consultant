@@ -8,6 +8,7 @@ import {
   type FaceGuideZoneId,
 } from "../lib/beauty/faceGuideMap";
 
+import type { FaceAnatomyWireframe } from "../lib/beauty/anatomyWireframe";
 import type { FaceViewportTransform } from "../lib/beauty/faceSpotlight";
 
 interface InteractiveFaceGuideOverlayProps {
@@ -17,6 +18,8 @@ interface InteractiveFaceGuideOverlayProps {
   showPins: boolean;
   intensity?: FaceGuideIntensity;
   viewportTransform?: FaceViewportTransform | null;
+  wireframe?: FaceAnatomyWireframe | null;
+  showAnatomyMesh?: boolean;
   onTapPin: (zone: FaceGuideZoneId) => void;
 }
 
@@ -27,6 +30,8 @@ export const InteractiveFaceGuideOverlay: React.FC<InteractiveFaceGuideOverlayPr
   showPins,
   intensity = "crisp",
   viewportTransform = null,
+  wireframe = null,
+  showAnatomyMesh = true,
   onTapPin,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -80,12 +85,13 @@ export const InteractiveFaceGuideOverlay: React.FC<InteractiveFaceGuideOverlayPr
   }, [frameSize, geometry, viewportTransform, zones]);
 
   const hasActiveLayers = activeLayers.length > 0;
-  if (!showPins && !hasActiveLayers) {
+  const renderMesh = Boolean(wireframe && showAnatomyMesh);
+  if (!showPins && !hasActiveLayers && !renderMesh) {
     return null;
   }
 
   const isSoft = intensity === "soft";
-  const opacityScale = isSoft ? 0.82 : 1;
+  const opacityScale = isSoft ? 0.78 : 0.9;
 
   const softBlurStd = Math.max(1.5, geometry.width * 0.0075);
   const blushBlurStd = Math.max(3.2, geometry.width * 0.015);
@@ -109,6 +115,7 @@ export const InteractiveFaceGuideOverlay: React.FC<InteractiveFaceGuideOverlayPr
       data-testid="face-guide-overlay"
       data-active-layers={activeLayers.join(",") || "none"}
       data-intensity={intensity}
+      data-mesh-synced={renderMesh ? "true" : "false"}
       className="absolute inset-0 z-10 pointer-events-none select-none overflow-hidden"
     >
       {/* Multi-Layer Translucent Makeup & Hair Blueprint (Locked 1:1 to Face Viewport) */}
@@ -116,7 +123,7 @@ export const InteractiveFaceGuideOverlay: React.FC<InteractiveFaceGuideOverlayPr
         viewBox={viewportTransform ? viewportTransform.viewBox : `0 0 ${geometry.width} ${geometry.height}`}
         preserveAspectRatio={viewportTransform ? "none" : "xMidYMid slice"}
         className="w-full h-full block transition-opacity duration-200 ease-out"
-        style={{ opacity: hasActiveLayers ? 1 : 0 }}
+        style={{ opacity: hasActiveLayers || renderMesh ? 1 : 0 }}
         aria-hidden="true"
       >
         <defs>
@@ -148,6 +155,54 @@ export const InteractiveFaceGuideOverlay: React.FC<InteractiveFaceGuideOverlayPr
             <stop offset="100%" stopColor={blushColor} stopOpacity="0" />
           </radialGradient>
         </defs>
+
+        {/* Synchronized Faint Anatomical Wireframe Underlay (seamless transition from Act 1) */}
+        {renderMesh && wireframe && (
+          <g className="transition-opacity duration-200" aria-hidden="true">
+            <g opacity={0.18}>
+              {wireframe.basePolylines.map((seg, i) => (
+                <path
+                  key={`g-base-bg-${i}`}
+                  d={seg.d}
+                  fill="none"
+                  stroke="#0D0D0D"
+                  strokeWidth={seg.role === "primary" ? 1.45 : 1.0}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  vectorEffect="non-scaling-stroke"
+                />
+              ))}
+            </g>
+            <g>
+              {wireframe.basePolylines.map((seg, i) => (
+                <path
+                  key={`g-base-fg-${i}`}
+                  d={seg.d}
+                  fill="none"
+                  stroke="#FFFFFF"
+                  strokeOpacity={
+                    seg.role === "primary" ? 0.3 : seg.role === "secondary" ? 0.2 : 0.12
+                  }
+                  strokeWidth={
+                    seg.role === "primary" ? 0.8 : seg.role === "secondary" ? 0.65 : 0.5
+                  }
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  vectorEffect="non-scaling-stroke"
+                />
+              ))}
+            </g>
+            <path
+              d={wireframe.midline.d}
+              fill="none"
+              stroke="#FFFFFF"
+              strokeOpacity={0.22}
+              strokeWidth={0.65}
+              strokeDasharray="3 4"
+              vectorEffect="non-scaling-stroke"
+            />
+          </g>
+        )}
 
         {activeLayers.map((layerId) => {
           const visual = geometry.visuals[layerId];
@@ -315,13 +370,19 @@ export const InteractiveFaceGuideOverlay: React.FC<InteractiveFaceGuideOverlayPr
               style={{ left: `${pos.leftPct}%`, top: `${pos.topPct}%` }}
               className="pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E11D2E]"
             >
-              <span className="block w-3.5 h-3.5 border-2 border-white bg-[#0D0D0D] group-hover:bg-[#E11D2E] shadow-[2px_2px_0_#0D0D0D] transition-all duration-150 ease-out group-hover:scale-115" />
+              <span className="relative flex items-center justify-center">
+                <span className="block w-4.5 h-4.5 rounded-full border border-white/65 bg-transparent group-hover:border-[#E11D2E] transition-colors duration-150" />
+                <span className="absolute block w-1.5 h-1.5 rounded-full bg-white group-hover:bg-[#E11D2E] ring-1 ring-[#0D0D0D]/60 transition-transform duration-150 group-hover:scale-125" />
+              </span>
               <span
-                className={`pointer-events-none absolute top-1/2 -translate-y-1/2 px-2 py-0.5 border-2 border-white bg-[#0D0D0D]/95 font-mono text-[10px] font-bold uppercase tracking-[0.04em] text-white whitespace-nowrap shadow-[2px_2px_0_#0D0D0D] ${
-                  labelOnLeft ? "right-8" : "left-8"
+                className={`pointer-events-none absolute top-1/2 -translate-y-1/2 flex items-center gap-1.5 whitespace-nowrap ${
+                  labelOnLeft ? "right-7 flex-row-reverse" : "left-7"
                 }`}
               >
-                {zone.pinLabel}
+                <span className="block w-4 h-px bg-white/80 group-hover:bg-[#E11D2E] transition-colors" />
+                <span className="px-1.5 py-0.5 bg-[#0D0D0D]/55 backdrop-blur-[2px] border-b border-white/65 group-hover:border-[#E11D2E] font-mono text-[10px] font-semibold tracking-[0.04em] text-white">
+                  {zone.pinLabel}
+                </span>
               </span>
             </button>
           );

@@ -435,6 +435,39 @@ export type LightingEnvironmentKind =
   | "indoor_fluorescent"
   | "dim_shadow";
 
+export type SecondPhotoOutdoorCheckStatus =
+  | "pass"
+  | "fail_cct_warm"
+  | "fail_cct_cool"
+  | "fail_cct_unknown"
+  | "fail_off_locus"
+  | "fail_dim"
+  | "fail_side_shadow"
+  | "fail_no_skin";
+
+export interface SecondPhotoLightingCriterion {
+  id: "cct" | "cast" | "exposure" | "shadow" | "skin";
+  labelVi: string;
+  measuredVi: string;
+  targetVi: string;
+  passed: boolean;
+}
+
+export interface SecondPhotoOutdoorCheckResult {
+  /** True ONLY when Photo 2 meets outdoor daylight CCT 5000K–6500K plus clean cast/exposure/shadow/skin gates. */
+  passesOutdoorCct: boolean;
+  status: SecondPhotoOutdoorCheckStatus;
+  cctK: number | null;
+  targetRangeK: [number, number];
+  /** Distance in Kelvin outside [5000, 6500] (negative = too warm, positive = too cool, 0 = inside band, null = unknown). */
+  deltaFromRangeK: number | null;
+  reasonCodes: SecondPhotoOutdoorCheckStatus[];
+  criteria: SecondPhotoLightingCriterion[];
+  headlineVi: string;
+  detailVi: string;
+  recommendedActionVi: string;
+}
+
 export interface MultiLightFusionSummary {
   status: MultiLightFusionStatus;
   badgeVi: string;
@@ -468,6 +501,8 @@ export interface MultiLightFusionSummary {
   /** Indicates which photo anchored natural lip chroma to prevent lipstick drift during fusion. */
   lipAnchorSource: "primary" | "second" | "balanced";
   lipAnchorNoteVi: string;
+  /** Automatic pre-fusion verification that Photo 2 meets outdoor daylight CCT 5000K–6500K. */
+  secondPhotoOutdoorCheck?: SecondPhotoOutdoorCheckResult;
   /** Whether each input photo passed the certainty gate on its own (before any fusion). */
   primaryIsCertain?: boolean;
   secondIsCertain?: boolean;

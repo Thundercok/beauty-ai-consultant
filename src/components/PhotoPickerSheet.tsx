@@ -68,8 +68,8 @@ export const PhotoPickerSheet: React.FC<PhotoPickerSheetProps> = ({
             <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[#C81D2E]">
               {mode === "second_check"
                 ? targetLightHint
-                  ? `Ghép đa nguồn sáng · ${targetLightHint}`
-                  : "Ghép 2 nguồn sáng"
+                  ? `Kiểm tra CCT 5000K–6500K · ${targetLightHint}`
+                  : "Ghép 2 nguồn sáng · Chuẩn 5000K–6500K"
                 : "Đổi ảnh"}
             </div>
             <h2
@@ -77,13 +77,13 @@ export const PhotoPickerSheet: React.FC<PhotoPickerSheetProps> = ({
               className="font-display text-xl font-bold text-[#0D0D0D]"
             >
               {mode === "second_check"
-                ? customTitle ?? "Thêm ảnh ở nguồn sáng khác để ghép"
+                ? customTitle ?? "Thêm ảnh ngoài trời (5000K–6500K) để ghép"
                 : "Chọn ảnh chân dung"}
             </h2>
             <p className="text-xs text-[#52524E] mt-0.5 leading-relaxed">
               {mode === "second_check"
                 ? customSubtitle ??
-                  "Chụp hoặc chọn thêm 1 ảnh ở ánh sáng khác để ghép chuẩn màu da và màu son."
+                  "Hệ thống tự động kiểm tra nhiệt độ màu 5000K–6500K trước khi ghép trọng số để giữ chuẩn màu da và màu son."
                 : "Xử lý 100% trên máy bạn, không gửi đi đâu."}
             </p>
           </div>

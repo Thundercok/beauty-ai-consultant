@@ -180,6 +180,212 @@
   }
 }
 
+/* Compositor-only lighting rotation & exposure simulation animations (zero layout thrash) */
+@keyframes light-sim-turn-left {
+  0%, 16% {
+    transform: rotate(0deg);
+  }
+  44%, 72% {
+    transform: rotate(52deg);
+  }
+  92%, 100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes light-sim-turn-right {
+  0%, 16% {
+    transform: rotate(0deg);
+  }
+  44%, 72% {
+    transform: rotate(-52deg);
+  }
+  92%, 100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes light-sim-shadow-fade {
+  0%, 16% {
+    opacity: 0.24;
+  }
+  44%, 72% {
+    opacity: 0.03;
+  }
+  92%, 100% {
+    opacity: 0.24;
+  }
+}
+
+@keyframes light-sim-ray-pulse {
+  0%, 100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes light-sim-even-sway {
+  0%, 100% {
+    transform: rotate(-10deg);
+  }
+  50% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes light-sim-dim-slide {
+  0%, 16% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.55;
+  }
+  48%, 74% {
+    transform: translate3d(126px, 0, 0);
+    opacity: 1;
+  }
+  92%, 100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.55;
+  }
+}
+
+@keyframes light-sim-dual-left {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate3d(8px, 0, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes light-sim-dual-right {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate3d(-8px, 0, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes light-sim-lock-pop {
+  0%, 40%, 100% {
+    transform: scale(1);
+    opacity: 0.86;
+  }
+  55%, 75% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+@keyframes light-sim-wave-travel-left {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  75% {
+    transform: translate3d(-26px, 12px, 0);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(-32px, 16px, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes light-sim-wave-travel-right {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  75% {
+    transform: translate3d(26px, 12px, 0);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(32px, 16px, 0);
+    opacity: 0;
+  }
+}
+
+/* Editorial anatomical wireframe reveal choreography (pathLength=1 normalized, reduced-motion safe) */
+@keyframes anatomy-stroke-draw {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0.25;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes anatomy-node-pop {
+  0% {
+    transform: scale(0.25);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(1.22);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes anatomy-facet-fade {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes anatomy-scan-sweep {
+  0% {
+    transform: translate3d(0, -18%, 0);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.92;
+  }
+  82% {
+    opacity: 0.78;
+  }
+  100% {
+    transform: translate3d(0, 118%, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes anatomy-label-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 2px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
 @layer utilities {
 
   .skeleton-shimmer {
@@ -251,6 +457,37 @@
     transform: scale(1.14);
   }
 
+  .anatomy-seg-draw {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+    animation: anatomy-stroke-draw 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .anatomy-leader-draw {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+    animation: anatomy-stroke-draw 380ms cubic-bezier(0.22, 1, 0.36, 1) 90ms both;
+  }
+
+  .anatomy-node-pop {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: anatomy-node-pop 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .anatomy-facet-fade {
+    animation: anatomy-facet-fade 360ms ease-out both;
+  }
+
+  .anatomy-scan-sweep {
+    animation: anatomy-scan-sweep 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: transform, opacity;
+  }
+
+  .anatomy-label-in {
+    animation: anatomy-label-in 280ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+  }
+
   .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
@@ -260,13 +497,93 @@
     display: none;
   }
 
+  .light-sim-turn-left {
+    transform-origin: center;
+    transform-box: fill-box;
+    animation: light-sim-turn-left 3.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    will-change: transform;
+  }
+
+  .light-sim-turn-right {
+    transform-origin: center;
+    transform-box: fill-box;
+    animation: light-sim-turn-right 3.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    will-change: transform;
+  }
+
+  .light-sim-shadow-fade {
+    animation: light-sim-shadow-fade 3.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    will-change: opacity;
+  }
+
+  .light-sim-ray-pulse {
+    animation: light-sim-ray-pulse 1.9s ease-in-out infinite;
+    will-change: opacity;
+  }
+
+  .light-sim-even-sway {
+    transform-origin: center;
+    transform-box: fill-box;
+    animation: light-sim-even-sway 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    will-change: transform;
+  }
+
+  .light-sim-dim-slide {
+    animation: light-sim-dim-slide 3.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    will-change: transform, opacity;
+  }
+
+  .light-sim-dual-left {
+    animation: light-sim-dual-left 2.6s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+
+  .light-sim-dual-right {
+    animation: light-sim-dual-right 2.6s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+
+  .light-sim-lock-pop {
+    transform-origin: center;
+    transform-box: fill-box;
+    animation: light-sim-lock-pop 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    will-change: transform, opacity;
+  }
+
+  .light-sim-dot-left {
+    animation: light-sim-wave-travel-left 2.2s ease-out infinite;
+    will-change: transform, opacity;
+  }
+
+  .light-sim-dot-right {
+    animation: light-sim-wave-travel-right 2.2s ease-out infinite;
+    will-change: transform, opacity;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .skeleton-shimmer::after,
     .animate-view-enter,
     .animate-editorial-scan,
     .animate-editorial-cadence,
     .asymmetry-pulse-ring,
-    .asymmetry-pulse-ring-delayed {
+    .asymmetry-pulse-ring-delayed,
+    .anatomy-seg-draw,
+    .anatomy-leader-draw,
+    .anatomy-node-pop,
+    .anatomy-facet-fade,
+    .anatomy-scan-sweep,
+    .anatomy-label-in,
+    .light-sim-turn-left,
+    .light-sim-turn-right,
+    .light-sim-shadow-fade,
+    .light-sim-ray-pulse,
+    .light-sim-even-sway,
+    .light-sim-dim-slide,
+    .light-sim-dual-left,
+    .light-sim-dual-right,
+    .light-sim-lock-pop,
+    .light-sim-dot-left,
+    .light-sim-dot-right {
       animation: none;
     }
 

@@ -3,7 +3,10 @@ import assert from "node:assert/strict";
 import { computeAnalysisConfidence } from "./analysisConfidence";
 import { stabilizeLipLabUnderLowBlue } from "./lightingEngine";
 import {
+  OUTDOOR_CCT_MAX_K,
+  OUTDOOR_CCT_MIN_K,
   diagnoseLightingComplement,
+  evaluateSecondPhotoOutdoorLighting,
   fusePortraitReports,
   scorePortraitVisualQuality,
 } from "./multiLightFusion";
@@ -521,4 +524,78 @@ test("exactly one certain photo: fused result uses that photo's colours alone, i
     assert.equal(fused.fusion!.meetsCertaintyThreshold, true);
     assert.equal(computeAnalysisConfidence(fused).isCertain, true);
   }
+});
+
+test("evaluateSecondPhotoOutdoorLighting passes strictly inside 5000K-6500K clean daylight including boundaries", () => {
+  for (const cct of [OUTDOOR_CCT_MIN_K, 5800, OUTDOOR_CCT_MAX_K]) {
+    const clean = makeSyntheticReport({
+      cctK: cct,
+      offLocusDeg: 1.2,
+      exposureGain: 1.05,
+      sideShadowAsymmetry: 0.08,
+    });
+    const res = evaluateSecondPhotoOutdoorLighting(clean);
+    assert.equal(res.passesOutdoorCct, true, `Expected ${cct}K to pass`);
+    assert.equal(res.status, "pass");
+    assert.equal(res.deltaFromRangeK, 0);
+    assert.equal(res.reasonCodes.length, 0);
+    assert.equal(res.criteria.every((c) => c.passed), true);
+  }
+});
+
+test("evaluateSecondPhotoOutdoorLighting rejects warm, cool, unknown CCT, green cast, dim, side shadow, and missing skin", () => {
+  const warm = makeSyntheticReport({ cctK: 4200, offLocusDeg: 1.0, exposureGain: 1.0, sideShadowAsymmetry: 0.05 });
+  const warmRes = evaluateSecondPhotoOutdoorLighting(warm);
+  assert.equal(warmRes.passesOutdoorCct, false);
+  assert.equal(warmRes.status, "fail_cct_warm");
+  assert.equal(warmRes.deltaFromRangeK, -800);
+  assert.equal(warmRes.criteria.find((c) => c.id === "cct")?.passed, false);
+
+  const cool = makeSyntheticReport({ cctK: 7200, offLocusDeg: 1.0, exposureGain: 1.0, sideShadowAsymmetry: 0.05 });
+  const coolRes = evaluateSecondPhotoOutdoorLighting(cool);
+  assert.equal(coolRes.passesOutdoorCct, false);
+  assert.equal(coolRes.status, "fail_cct_cool");
+  assert.equal(coolRes.deltaFromRangeK, 700);
+
+  const unknown = makeSyntheticReport({ cctK: 5800 });
+  unknown.whiteBalance.estimatedCctK = null;
+  const unknownRes = evaluateSecondPhotoOutdoorLighting(unknown);
+  assert.equal(unknownRes.passesOutdoorCct, false);
+  assert.equal(unknownRes.status, "fail_cct_unknown");
+  assert.equal(unknownRes.deltaFromRangeK, null);
+
+  const greenCast = makeSyntheticReport({ cctK: 5600, offLocusDeg: 6.2 });
+  greenCast.whiteBalance.duvTint = "green";
+  const greenRes = evaluateSecondPhotoOutdoorLighting(greenCast);
+  assert.equal(greenRes.passesOutdoorCct, false);
+  assert.ok(greenRes.reasonCodes.includes("fail_off_locus"));
+
+  const dim = withClampedDarkness(makeSyntheticReport({ cctK: 5600, exposureGain: 1.9 }));
+  const dimRes = evaluateSecondPhotoOutdoorLighting(dim);
+  assert.equal(dimRes.passesOutdoorCct, false);
+  assert.ok(dimRes.reasonCodes.includes("fail_dim"));
+
+  const shadow = makeSyntheticReport({ cctK: 5600, sideShadowAsymmetry: 0.31 });
+  const shadowRes = evaluateSecondPhotoOutdoorLighting(shadow);
+  assert.equal(shadowRes.passesOutdoorCct, false);
+  assert.ok(shadowRes.reasonCodes.includes("fail_side_shadow"));
+
+  const noSkin = makeSyntheticReport({ cctK: 5600 });
+  noSkin.skinEvidence = { ...noSkin.skinEvidence, usedRegionFallback: true };
+  const noSkinRes = evaluateSecondPhotoOutdoorLighting(noSkin);
+  assert.equal(noSkinRes.passesOutdoorCct, false);
+  assert.equal(noSkinRes.status, "fail_no_skin");
+});
+
+test("fusePortraitReports attaches secondPhotoOutdoorCheck metadata accurately", () => {
+  const indoor = makeSyntheticReport({ cctK: 3200, illuminantLinear: [1.3, 0.96, 0.45] });
+  const outdoorOk = makeSyntheticReport({ cctK: 5800, illuminantLinear: [1.0, 1.0, 1.0] });
+  const fusedOk = fusePortraitReports(indoor, outdoorOk, { occasion: "daily", texture: "combination" });
+  assert.equal(fusedOk.fusion?.secondPhotoOutdoorCheck?.passesOutdoorCct, true);
+  assert.equal(fusedOk.fusion?.secondPhotoOutdoorCheck?.cctK, 5800);
+
+  const indoorWarm2 = makeSyntheticReport({ cctK: 3600, illuminantLinear: [1.26, 0.97, 0.52] });
+  const fusedFail = fusePortraitReports(indoor, indoorWarm2, { occasion: "daily", texture: "combination" });
+  assert.equal(fusedFail.fusion?.secondPhotoOutdoorCheck?.passesOutdoorCct, false);
+  assert.equal(fusedFail.fusion?.secondPhotoOutdoorCheck?.status, "fail_cct_warm");
 });

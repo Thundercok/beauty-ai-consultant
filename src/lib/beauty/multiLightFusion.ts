@@ -18,8 +18,17 @@ import type {
   MultiLightFusionStatus,
   MultiLightFusionSummary,
   OccasionType,
+  SecondPhotoLightingCriterion,
+  SecondPhotoOutdoorCheckResult,
+  SecondPhotoOutdoorCheckStatus,
   SkinTextureType,
 } from "./types";
+
+export const OUTDOOR_CCT_MIN_K = 5000;
+export const OUTDOOR_CCT_MAX_K = 6500;
+export const OUTDOOR_MAX_OFF_LOCUS_DEG = 5.0;
+export const OUTDOOR_MAX_EXPOSURE_GAIN = 1.55;
+export const OUTDOOR_MAX_SHADOW_ASYMMETRY = 0.25;
 
 export type LightingComplementIssue =
   | "side_shadow"
@@ -139,6 +148,165 @@ export function describeLightingEnvironmentVi(report: ConsultationReport): strin
 }
 
 /**
+ * Automatically verifies whether a candidate second photo meets outdoor natural daylight
+ * illumination (strictly CCT 5000K–6500K plus clean tint, exposure, side-shadow, and skin checks)
+ * BEFORE executing weighted multi-light fusion.
+ */
+export function evaluateSecondPhotoOutdoorLighting(
+  report: ConsultationReport
+): SecondPhotoOutdoorCheckResult {
+  const wb = report.whiteBalance;
+  const rawCct = wb.estimatedCctK;
+  const cctK = rawCct !== null && Number.isFinite(rawCct) ? Math.round(rawCct) : null;
+  const offLocus = wb.offLocusDeg ?? 0;
+  const isGreenCast = wb.duvTint === "green";
+  const gain = wb.brightness?.exposureGain ?? 1.0;
+  const exposureClamped = wb.brightness?.exposureGainClamped === true;
+  const asym = wb.sideShadowAsymmetry ?? 0;
+  const noSkin = report.skinEvidence?.usedRegionFallback === true;
+
+  const cctInRange =
+    cctK !== null && cctK >= OUTDOOR_CCT_MIN_K && cctK <= OUTDOOR_CCT_MAX_K;
+  const castClean = !isGreenCast && offLocus < OUTDOOR_MAX_OFF_LOCUS_DEG;
+  const exposureOk =
+    !exposureClamped && gain < OUTDOOR_MAX_EXPOSURE_GAIN && wb.lightingCondition !== "dim";
+  const shadowOk = asym < OUTDOOR_MAX_SHADOW_ASYMMETRY && wb.lightingCondition !== "side_lit";
+  const skinOk = !noSkin;
+
+  const deltaFromRangeK =
+    cctK === null
+      ? null
+      : cctK < OUTDOOR_CCT_MIN_K
+        ? cctK - OUTDOOR_CCT_MIN_K
+        : cctK > OUTDOOR_CCT_MAX_K
+          ? cctK - OUTDOOR_CCT_MAX_K
+          : 0;
+
+  const reasonCodes: SecondPhotoOutdoorCheckStatus[] = [];
+  if (!skinOk) reasonCodes.push("fail_no_skin");
+  if (cctK === null) reasonCodes.push("fail_cct_unknown");
+  else if (cctK < OUTDOOR_CCT_MIN_K) reasonCodes.push("fail_cct_warm");
+  else if (cctK > OUTDOOR_CCT_MAX_K) reasonCodes.push("fail_cct_cool");
+  if (!castClean) reasonCodes.push("fail_off_locus");
+  if (!exposureOk) reasonCodes.push("fail_dim");
+  if (!shadowOk) reasonCodes.push("fail_side_shadow");
+
+  const criteria: SecondPhotoLightingCriterion[] = [
+    {
+      id: "cct",
+      labelVi: "Nhiệt độ màu (CCT)",
+      measuredVi: cctK !== null ? `~${cctK}K` : "Chưa đo được",
+      targetVi: `${OUTDOOR_CCT_MIN_K}K–${OUTDOOR_CCT_MAX_K}K`,
+      passed: cctInRange,
+    },
+    {
+      id: "cast",
+      labelVi: "Độ tinh khiết sắc đèn",
+      measuredVi: isGreenCast
+        ? `Ám xanh (${offLocus.toFixed(1)}°)`
+        : `${offLocus.toFixed(1)}° lệch chuẩn`,
+      targetVi: `< ${OUTDOOR_MAX_OFF_LOCUS_DEG.toFixed(1)}°`,
+      passed: castClean,
+    },
+    {
+      id: "exposure",
+      labelVi: "Độ sáng khuôn mặt",
+      measuredVi: exposureClamped ? "Vượt ngưỡng bù sáng" : `Hệ số sáng ${gain.toFixed(2)}×`,
+      targetVi: `< ${OUTDOOR_MAX_EXPOSURE_GAIN.toFixed(2)}×`,
+      passed: exposureOk,
+    },
+    {
+      id: "shadow",
+      labelVi: "Cân bằng sáng 2 má",
+      measuredVi: `Lệch ${Math.round(asym * 100)}%`,
+      targetVi: `< ${Math.round(OUTDOOR_MAX_SHADOW_ASYMMETRY * 100)}%`,
+      passed: shadowOk,
+    },
+    {
+      id: "skin",
+      labelVi: "Vùng da mặt thật",
+      measuredVi: skinOk ? `${report.skinMetrics.sampleCount.toLocaleString()} px` : "Không đủ da",
+      targetVi: "Nhận rõ vùng da",
+      passed: skinOk,
+    },
+  ];
+
+  const passesOutdoorCct = reasonCodes.length === 0;
+  if (passesOutdoorCct) {
+    return {
+      passesOutdoorCct: true,
+      status: "pass",
+      cctK,
+      targetRangeK: [OUTDOOR_CCT_MIN_K, OUTDOOR_CCT_MAX_K],
+      deltaFromRangeK: 0,
+      reasonCodes: [],
+      criteria,
+      headlineVi: `Ảnh 2 đạt chuẩn ánh sáng ngoài trời (~${cctK}K)`,
+      detailVi: `Nhiệt độ màu nằm trong vùng chuẩn ban ngày ${OUTDOOR_CCT_MIN_K}K–${OUTDOOR_CCT_MAX_K}K, ít ám đèn và sáng đều 2 má. Đủ điều kiện ghép trọng số.`,
+      recommendedActionVi: "Đã tự động ghép trọng số và neo màu môi theo ảnh ngoài trời.",
+    };
+  }
+
+  const primaryStatus = reasonCodes[0];
+  let headlineVi = "Ảnh 2 chưa đạt chuẩn ánh sáng ngoài trời (5000K–6500K)";
+  let detailVi = "Hãy chụp hoặc chọn lại ảnh 2 dưới ánh sáng ban ngày ngoài trời râm hoặc sát cửa sổ.";
+  let recommendedActionVi = "Đứng gần cửa sổ ban ngày hoặc ngoài trời râm (5000K–6500K), tránh đèn phòng và bóng đổ.";
+
+  switch (primaryStatus) {
+    case "fail_no_skin":
+      headlineVi = "Ảnh 2 chưa nhận rõ vùng da mặt thật";
+      detailVi = "Không đo được đủ vùng da thật trên ảnh thứ 2 để ghép trọng số an toàn.";
+      recommendedActionVi = "Chụp rõ mặt chính diện ngoài trời râm, không bị tóc/tay che hoặc ngược sáng mạnh.";
+      break;
+    case "fail_cct_warm":
+      headlineVi = `Ảnh 2 đang quá ấm (~${cctK}K · dưới 5000K)`;
+      detailVi = `Nhiệt độ màu thấp hơn chuẩn ngoài trời ${Math.abs(deltaFromRangeK ?? 0)}K — dấu hiệu vẫn đang chụp dưới đèn vàng hoặc nắng gắt cuối ngày.`;
+      recommendedActionVi = "Tắt đèn vàng, bước ra gần cửa sổ ban ngày hoặc nơi râm mát để đạt dải 5000K–6500K.";
+      break;
+    case "fail_cct_cool":
+      headlineVi = `Ảnh 2 đang quá lạnh (~${cctK}K · trên 6500K)`;
+      detailVi = `Nhiệt độ màu cao hơn chuẩn ngoài trời ${Math.abs(deltaFromRangeK ?? 0)}K — dễ là đèn LED trắng xanh hoặc bóng râm quá xanh làm lệch tông da và son.`;
+      recommendedActionVi = "Di chuyển tới nơi có ánh sáng ban ngày trung tính gần cửa sổ (5000K–6500K).";
+      break;
+    case "fail_cct_unknown":
+      headlineVi = "Chưa xác định được nhiệt độ màu của ảnh 2";
+      detailVi = "Ảnh thiếu vùng tham chiếu ánh sáng nên chưa thể kiểm chứng có đạt chuẩn 5000K–6500K hay không.";
+      recommendedActionVi = "Chụp lại ở nơi đủ sáng tự nhiên ban ngày, thấy rõ hậu cảnh trung tính (tường trắng/cửa sổ).";
+      break;
+    case "fail_off_locus":
+      headlineVi = isGreenCast
+        ? "Ảnh 2 ám xanh đèn huỳnh quang"
+        : `Ảnh 2 lệch sắc đèn hỗn hợp (${offLocus.toFixed(1)}°)`;
+      detailVi = "Dù nhiệt độ màu gần dải chuẩn nhưng phổ ánh sáng bị ám đèn nhân tạo nên chưa an toàn để neo màu môi.";
+      recommendedActionVi = "Tránh đứng ngay dưới đèn tuýp/LED đổi màu; chọn ánh sáng cửa sổ tự nhiên một nguồn duy nhất.";
+      break;
+    case "fail_dim":
+      headlineVi = "Ảnh 2 còn thiếu sáng để ghép chuẩn";
+      detailVi = "Cảm biến phải tăng sáng mạnh khiến độ sáng da và sắc môi dễ bị nhiễu trước khi ghép.";
+      recommendedActionVi = "Ra sát cửa sổ ban ngày hoặc ngoài trời râm để ánh sáng chiếu thẳng đều khuôn mặt.";
+      break;
+    case "fail_side_shadow":
+      headlineVi = `Ảnh 2 bị đổ bóng một bên (lệch ${Math.round(asym * 100)}%)`;
+      detailVi = "Một bên má tối hơn rõ rệt nên chưa phù hợp làm ảnh chuẩn ngoài trời để ghép trọng số.";
+      recommendedActionVi = "Xoay mặt nhìn thẳng vào nguồn sáng tự nhiên sao cho hai bên má sáng đều nhau.";
+      break;
+  }
+
+  return {
+    passesOutdoorCct: false,
+    status: primaryStatus,
+    cctK,
+    targetRangeK: [OUTDOOR_CCT_MIN_K, OUTDOOR_CCT_MAX_K],
+    deltaFromRangeK,
+    reasonCodes,
+    criteria,
+    headlineVi,
+    detailVi,
+    recommendedActionVi,
+  };
+}
+
+/**
  * Inspect Photo 1's (or fused report's) lighting diagnostics and certainty score to decide:
  * 1. Whether the >= 75% certainty gate pauses definitive verdicts ("chỉ suy luận khi chắc chắn")
  * 2. Which specific complementary lighting and head-rotation guidance to display visually.
@@ -198,7 +366,7 @@ export function diagnoseLightingComplement(
       blockingReason: confidence.blockingReason,
       brighterSide,
       currentLightLabelVi: `${report.fusion.primaryLightingLabelVi} + ${report.fusion.secondLightingLabelVi}`,
-      targetLightShortVi: "Ngoài trời râm hoặc sát cửa sổ",
+      targetLightShortVi: "Ngoài trời 5000K–6500K hoặc sát cửa sổ",
       headlineVi: isConflict
         ? "2 ảnh lệch màu quá lớn — chưa thể chốt kết quả"
         : "Sau khi ghép vẫn chưa đủ sáng chuẩn để chốt màu",
@@ -207,13 +375,13 @@ export function diagnoseLightingComplement(
         : "Cả hai ảnh đều còn thiếu sáng hoặc nhiều nhiễu nên hệ thống chưa đủ chắc chắn để chốt mùa màu và màu son. Hãy đổi ảnh 2 bằng tấm ngoài trời/sát cửa sổ rõ mặt.",
       stepsVi: [
         "Tắt hoàn toàn filter làm đẹp / chỉnh màu da trên camera",
-        "Đứng cách cửa sổ hoặc ngoài trời râm 0.5–1m, ánh sáng chiếu thẳng đều 2 má",
+        "Đứng cách cửa sổ hoặc ngoài trời râm 0.5–1m, ánh sáng chiếu thẳng đều 2 má (5000K–6500K)",
         "Chọn «Đổi ảnh 2» bằng ảnh ngoài trời hoặc «Chụp lại nơi đủ sáng»",
       ],
-      sheetTitleVi: "Đổi ảnh thứ 2 bằng ánh sáng ngoài trời / cửa sổ",
+      sheetTitleVi: "Đổi ảnh thứ 2 đạt chuẩn ngoài trời (5000K–6500K)",
       sheetSubtitleVi:
-        "Chọn 1 ảnh mặt mộc ngoài trời râm hoặc gần cửa sổ sáng đều để vượt mốc chắc chắn 75%.",
-      cameraHintVi: "Ra gần cửa sổ ban ngày, giữ mặt sáng đều 2 bên và không dùng filter.",
+        "Hệ thống sẽ tự kiểm tra CCT 5000K–6500K trước khi ghép trọng số để không làm lệch màu da & son.",
+      cameraHintVi: "Ra gần cửa sổ ban ngày hoặc ngoài trời râm (5000K–6500K), sáng đều 2 má.",
       brightnessUncertaintyL: uncertaintyL,
       confidenceScore: confidence.score,
     };
@@ -669,6 +837,7 @@ export function fusePortraitReports(
   const primaryIsOutdoor = primaryEnvironment === "outdoor_daylight";
   const secondIsOutdoor = secondEnvironment === "outdoor_daylight";
   const isIndoorOutdoorPair = primaryIsOutdoor !== secondIsOutdoor;
+  const secondPhotoOutdoorCheck = evaluateSecondPhotoOutdoorLighting(second);
 
   // Measure genuine lighting diversity between the two captures
   const lightingDiversityScore = computeLightingDiversity(primary, second);
@@ -916,6 +1085,7 @@ export function fusePortraitReports(
     isIndoorOutdoorPair,
     lipAnchorSource,
     lipAnchorNoteVi,
+    secondPhotoOutdoorCheck,
     primaryIsCertain,
     secondIsCertain,
     postFusionConfidenceScore: 0,

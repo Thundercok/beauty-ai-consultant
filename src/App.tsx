@@ -65,6 +65,7 @@ import { applySkinShadePick } from "./lib/beauty/skinShadePick";
 import { mergePhotoPool } from "./lib/beauty/photoPool";
 import {
   diagnoseLightingComplement,
+  evaluateSecondPhotoOutdoorLighting,
   type LightingComplementAdvice,
 } from "./lib/beauty/multiLightFusion";
 import { matchProducts } from "./lib/beauty/productMatcher";
@@ -81,6 +82,7 @@ import type {
   MatchedProduct,
   OccasionType,
   SeasonName,
+  SecondPhotoOutdoorCheckResult,
   SkinTextureType,
   WhiteBalanceMethod,
 } from "./lib/beauty/types";
@@ -262,6 +264,15 @@ export default function App() {
   >([]);
   const [poolPromptDismissed, setPoolPromptDismissed] = useState(false);
   const [isCheckingSecondPhoto, setIsCheckingSecondPhoto] = useState(false);
+  const [pendingSecondCheck, setPendingSecondCheck] = useState<{
+    buffer: LoadedImageBuffer;
+    report: ConsultationReport;
+    landmarks: Array<[number, number, number]> | null;
+    faceBox: FaceLandmarksBox;
+    check: SecondPhotoOutdoorCheckResult;
+  } | null>(null);
+  const [lastOutdoorCheckPass, setLastOutdoorCheckPass] =
+    useState<SecondPhotoOutdoorCheckResult | null>(null);
   const [savedDrawerOpen, setSavedDrawerOpen] = useState(false);
   const [expertSettingsOpen, setExpertSettingsOpen] = useState(false);
   const [shareCardOpen, setShareCardOpen] = useState(false);
@@ -504,6 +515,8 @@ export default function App() {
       secondCheckTokenRef.current += 1;
       setSkinShadeId(null);
       setExtraPhotos([]);
+      setPendingSecondCheck(null);
+      setLastOutdoorCheckPass(null);
       setIsCheckingSecondPhoto(false);
       clearScanTimers();
       skipScanRequestedRef.current = false;
@@ -604,6 +617,8 @@ export default function App() {
     secondCheckTokenRef.current += 1;
     setSkinShadeId(null);
     setExtraPhotos([]);
+    setPendingSecondCheck(null);
+    setLastOutdoorCheckPass(null);
     setIsCheckingSecondPhoto(false);
     setActiveStep("photo");
     finishProgress();
@@ -645,11 +660,28 @@ export default function App() {
             seed: debugSeedOverride !== null ? debugSeedOverride : undefined,
           }
         );
-        // Merge silently: the pool line shows what was used and what was left out.
+        const outdoorCheck = evaluateSecondPhotoOutdoorLighting(secondReport);
+        if (!outdoorCheck.passesOutdoorCct) {
+          // Hold Photo 2 BEFORE weighted fusion so the user sees exact CCT 5000K-6500K diagnostics.
+          setLastOutdoorCheckPass(null);
+          setPendingSecondCheck({
+            buffer: buf,
+            report: secondReport,
+            landmarks: secondLandmarks,
+            faceBox: autoBox,
+            check: outdoorCheck,
+          });
+          showToast(outdoorCheck.headlineVi, "info");
+          return;
+        }
+        // Photo 2 passed outdoor daylight verification (CCT 5000K-6500K) -> proceed with merge/fusion.
+        setPendingSecondCheck(null);
+        setLastOutdoorCheckPass(outdoorCheck);
         setExtraPhotos((prev) => [
           ...prev,
           { buffer: buf, report: secondReport, landmarks: secondLandmarks, faceBox: autoBox },
         ]);
+        showToast(outdoorCheck.headlineVi, "success");
       } catch {
         if (checkToken === secondCheckTokenRef.current) {
           showToast("Không đọc được ảnh thứ 2 để đối chiếu.", "info");
@@ -662,6 +694,26 @@ export default function App() {
     },
     [wbMethod, occasion, texture, debugSeedOverride, showToast]
   );
+
+  const handleApprovePendingSecondPhoto = useCallback(() => {
+    if (!pendingSecondCheck) return;
+    const { buffer, report: secondReport, landmarks, faceBox: secondBox } = pendingSecondCheck;
+    setPendingSecondCheck(null);
+    setLastOutdoorCheckPass(null);
+    setExtraPhotos((prev) => [
+      ...prev,
+      { buffer, report: secondReport, landmarks, faceBox: secondBox },
+    ]);
+    showToast("Đã thêm ảnh 2 vào nhóm ảnh để đối chiếu thận trọng.", "info");
+  }, [pendingSecondCheck, showToast]);
+
+  const handleDismissPendingSecondPhoto = useCallback(() => {
+    setPendingSecondCheck(null);
+  }, []);
+
+  const handleDismissOutdoorCheckPass = useCallback(() => {
+    setLastOutdoorCheckPass(null);
+  }, []);
 
   const handleRemovePoolPhoto = useCallback(
     (index: number) => {
@@ -1800,6 +1852,11 @@ export default function App() {
               poolPromptDismissed={poolPromptDismissed}
               onDismissPoolPrompt={() => setPoolPromptDismissed(true)}
               onRemovePoolPhoto={handleRemovePoolPhoto}
+              pendingSecondOutdoorCheck={pendingSecondCheck?.check ?? null}
+              lastOutdoorCheckPass={lastOutdoorCheckPass}
+              onApprovePendingSecondPhoto={handleApprovePendingSecondPhoto}
+              onDismissPendingSecondPhoto={handleDismissPendingSecondPhoto}
+              onDismissOutdoorCheckPass={handleDismissOutdoorCheckPass}
               catalog={products}
               onTryLipstick={handleOpenProductInStudio}
               onTryBeautyStyle={(styleId) => {

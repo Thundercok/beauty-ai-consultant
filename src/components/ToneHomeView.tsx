@@ -8,8 +8,10 @@ import {
   ChevronLeft,
   ChevronRight,
   Heart,
+  Image as ImageIcon,
   Layers,
   Pipette,
+  Scan,
   Share2,
   SlidersHorizontal,
   Sun,
@@ -23,6 +25,7 @@ import {
 import { FaceSpotlightOverlay } from "./FaceSpotlightOverlay";
 import { InteractiveFaceGuideOverlay } from "./InteractiveFaceGuideOverlay";
 import { LowConfidenceLightingAlert } from "./LowConfidenceLightingAlert";
+import { SecondPhotoOutdoorCheckBanner } from "./SecondPhotoOutdoorCheckBanner";
 import { PersonalStyleGuideCard, type StyleTabId } from "./PersonalStyleGuideCard";
 import { PortraitCanvas, type ViewportMode } from "./PortraitCanvas";
 import {
@@ -42,6 +45,9 @@ import {
   toggleFaceGuideLayer,
   type FaceGuideZoneId,
 } from "../lib/beauty/faceGuideMap";
+import {
+  buildFaceAnatomyWireframe,
+} from "../lib/beauty/anatomyWireframe";
 import {
   buildFaceSpotlightMap,
   computeSmartFaceViewport,
@@ -75,6 +81,7 @@ import type {
   FaceLandmarksBox,
   MatchedProduct,
   OccasionType,
+  SecondPhotoOutdoorCheckResult,
   SkinTextureType,
 } from "../lib/beauty/types";
 
@@ -118,6 +125,11 @@ interface ToneHomeViewProps {
   poolPromptDismissed?: boolean;
   onDismissPoolPrompt?: () => void;
   onRemovePoolPhoto?: (index: number) => void;
+  pendingSecondOutdoorCheck?: SecondPhotoOutdoorCheckResult | null;
+  lastOutdoorCheckPass?: SecondPhotoOutdoorCheckResult | null;
+  onApprovePendingSecondPhoto?: () => void;
+  onDismissPendingSecondPhoto?: () => void;
+  onDismissOutdoorCheckPass?: () => void;
   /** Full catalogue, used for the held-answers panel on an uncertain photo. */
   catalog?: CatalogProduct[];
   onTryLipstick: (product: MatchedProduct | null) => void;
@@ -180,6 +192,11 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
   poolPromptDismissed = false,
   onDismissPoolPrompt,
   onRemovePoolPhoto,
+  pendingSecondOutdoorCheck = null,
+  lastOutdoorCheckPass = null,
+  onApprovePendingSecondPhoto,
+  onDismissPendingSecondPhoto,
+  onDismissOutdoorCheckPass,
   catalog = [],
   onTryLipstick,
   onTryBeautyStyle,
@@ -202,6 +219,7 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
   const [selectedEyePairingId, setSelectedEyePairingId] = useState<SeasonalEyeshadowPairingId>("soft_day");
   const [activeGuideLayers, setActiveGuideLayers] = useState<FaceGuideZoneId[]>([]);
   const [focusedGuideZone, setFocusedGuideZone] = useState<FaceGuideZoneId | null>(null);
+  const [showAnatomyMesh, setShowAnatomyMesh] = useState<boolean>(true);
 
   // Measure the live portrait viewport so canvas + spotlight + makeup blueprint lock 1:1
   const portraitFrameRef = useRef<HTMLDivElement | null>(null);
@@ -286,6 +304,18 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
   const spotlightMap = useMemo(() => {
     if (!report) return null;
     return buildFaceSpotlightMap({
+      width: report.width,
+      height: report.height,
+      neuralLandmarks: report.neuralLandmarks,
+      box: faceBox,
+      faceShape: report.faceShape.primary,
+      foreheadHairline: report.foreheadHairline ?? null,
+    });
+  }, [report, faceBox]);
+
+  const anatomyWireframe = useMemo(() => {
+    if (!report) return null;
+    return buildFaceAnatomyWireframe({
       width: report.width,
       height: report.height,
       neuralLandmarks: report.neuralLandmarks,
@@ -470,17 +500,17 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
         key={`fix-${item.id}`}
         data-testid={`diagnosis-fix-${item.rank}`}
         onClick={() => handleSelectSpot(idx)}
-        className={`px-3 py-2 transition-colors cursor-pointer border ${
+        className={`px-3.5 py-2.5 transition-colors cursor-pointer border-b ${
           isFocused
-            ? "bg-[#F7F6F2] border-[#0D0D0D]"
-            : "bg-white border-[#0D0D0D]/15 hover:border-[#0D0D0D]/60"
+            ? "bg-[#FAF9F5] border-[#0D0D0D]"
+            : "bg-white border-[#0D0D0D]/12 hover:bg-[#FAF9F5]/60 hover:border-[#0D0D0D]/35"
         }`}
       >
-        <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0 flex items-center gap-2">
+        <div className="flex items-center justify-between gap-2.5">
+          <div className="min-w-0 flex items-center gap-2.5">
             <span
               className={`font-mono text-[11px] font-semibold tabular-nums shrink-0 ${
-                isFocused ? "text-[#C81D2E]" : "text-[#7A7872]"
+                isFocused ? "text-[#C81D2E]" : "text-[#8A8882]"
               }`}
             >
               0{idx + 1}
@@ -512,8 +542,8 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
   };
 
   return (
-    <div className="max-w-5xl mx-auto w-full h-full min-h-0 flex flex-col gap-2">
-      {/* Slim Top Mode Strip — Flat Editorial Ink Rules */}
+    <div className="max-w-5xl mx-auto w-full h-full min-h-0 flex flex-col gap-2.5 sm:gap-3">
+      {/* Slim Top Mode Strip — Quiet Editorial Ink Rules */}
       <div className="shrink-0 flex items-center justify-between gap-2">
         {isCertainVerdict ? (
           <div
@@ -623,12 +653,14 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
 
       {/* ONE SEAMLESS EDITORIAL FRAME — Clean 1px Ink Rule, Zero Clipping */}
       <div className="flex-1 min-h-0 bg-white border border-[#0D0D0D] overflow-hidden flex flex-col lg:grid lg:grid-cols-12">
-        {/* Portrait Pane: flexible height on mobile so bottom CTA bar never clips */}
+        {/* Portrait Pane: compact on mobile during low-confidence alert so diagnostics scroll smoothly */}
         <div
           className={`${
-            showFullMobilePortrait
-              ? "flex-1 min-h-[126px] max-h-[38dvh] lg:max-h-none border-b lg:border-b-0"
-              : "hidden lg:flex lg:flex-col"
+            !isCertainVerdict
+              ? "h-[126px] sm:h-[164px] shrink-0 lg:h-full lg:max-h-none border-b lg:border-b-0"
+              : showFullMobilePortrait
+                ? "flex-1 min-h-[126px] max-h-[38dvh] lg:max-h-none border-b lg:border-b-0"
+                : "hidden lg:flex lg:flex-col"
           } lg:col-span-5 lg:h-full lg:border-r border-[#0D0D0D] relative bg-[#141413] overflow-hidden`}
         >
           <div ref={portraitFrameRef} className="relative w-full h-full">
@@ -642,31 +674,33 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
               containerClassName="h-full w-full"
             />
 
-            {/* Act 1: Restrained Hairline Contour & Quiet Index Pins */}
-            {spotlightMap && (
+            {/* Act 1: Editorial Anatomical Facial Wireframe & Hairline Callouts */}
+            {spotlightMap && anatomyWireframe && (
               <FaceSpotlightOverlay
                 spotlightMap={spotlightMap}
+                wireframe={anatomyWireframe}
                 issues={diagnosis.topIssues}
                 activeIndex={safeSpotIdx}
                 visible={showSpotlightOverlay}
+                showMesh={showAnatomyMesh}
                 viewportTransform={smartViewport}
                 onSelectSpot={handleSelectSpot}
               />
             )}
 
-            {/* Act 2: Anatomical Makeup Blueprint aligned 1:1 to Smart Face Viewport */}
+            {/* Act 2: Anatomical Makeup Blueprint synchronized with the same wireframe cage */}
             {faceGuideGeometry && faceGuideZones && (
               <div
                 className={`absolute inset-0 transition-opacity duration-200 ${
                   verdictAct === "fix" &&
-                  (fixBlueprintLayers.length > 0 || workspaceTab === "facemap")
+                  (fixBlueprintLayers.length > 0 || workspaceTab === "facemap" || showAnatomyMesh)
                     ? "opacity-100"
                     : "opacity-0 pointer-events-none"
                 }`}
                 aria-hidden={
                   !(
                     verdictAct === "fix" &&
-                    (fixBlueprintLayers.length > 0 || workspaceTab === "facemap")
+                    (fixBlueprintLayers.length > 0 || workspaceTab === "facemap" || showAnatomyMesh)
                   )
                 }
               >
@@ -682,13 +716,43 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
                   intensity="crisp"
                   showPins={false}
                   viewportTransform={smartViewport}
+                  wireframe={verdictAct === "fix" ? anatomyWireframe : null}
+                  showAnatomyMesh={verdictAct === "fix" && showAnatomyMesh}
                   onTapPin={handleTapIdlePin}
                 />
               </div>
             )}
 
-            {/* Quiet Top-Right Portrait Controls: 1-tap Original vs White-Balanced + Photo Switcher */}
-            <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5">
+            {/* Quiet Top-Right Translucent Control Strip: Anatomy Mesh · Lighting Balance · Switch Photo */}
+            <div className="absolute top-2.5 right-2.5 sm:top-3 sm:right-3 z-20 inline-flex items-center bg-[#0D0D0D]/68 backdrop-blur-md shadow-[0_1px_6px_rgba(0,0,0,0.22)] divide-x divide-white/20 text-white">
+              {isCertainVerdict && (
+                <button
+                  type="button"
+                  data-testid="verdict-mesh-toggle"
+                  aria-pressed={showAnatomyMesh}
+                  onClick={() => {
+                    triggerHaptic("soft");
+                    setShowAnatomyMesh((prev) => !prev);
+                  }}
+                  title={showAnatomyMesh ? "Ẩn lưới xương khuôn mặt" : "Hiện lưới xương khuôn mặt"}
+                  className={`min-h-[30px] sm:min-h-[32px] px-2.5 inline-flex items-center gap-1.5 font-mono text-[10px] font-medium tracking-[0.03em] transition-colors cursor-pointer ${
+                    showAnatomyMesh
+                      ? "text-white hover:bg-white/12"
+                      : "text-white/55 hover:text-white hover:bg-white/12"
+                  }`}
+                >
+                  <span className="relative inline-flex items-center justify-center shrink-0">
+                    <Scan className="w-3.5 h-3.5" />
+                    {showAnatomyMesh && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-[#FF3B4E] ring-1 ring-[#0D0D0D]"
+                      />
+                    )}
+                  </span>
+                  <span className="hidden sm:inline">Lưới</span>
+                </button>
+              )}
               {onViewportModeChange && (
                 <button
                   type="button"
@@ -703,34 +767,39 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
                       ? "Đang xem ảnh đã cân sáng D65 — bấm để đối chiếu ảnh gốc"
                       : "Đang xem ảnh gốc — bấm để xem ảnh đã cân sáng D65"
                   }
-                  className={`min-h-[28px] px-2.5 border font-mono text-[10px] font-medium tracking-wide transition-colors cursor-pointer ${
+                  className={`min-h-[30px] sm:min-h-[32px] px-2.5 inline-flex items-center gap-1.5 font-mono text-[10px] font-medium tracking-[0.03em] transition-colors cursor-pointer ${
                     viewportMode === "original"
-                      ? "bg-white text-[#0D0D0D] border-white"
-                      : "bg-[#0D0D0D]/80 hover:bg-[#0D0D0D] border-white/50 text-white"
+                      ? "bg-white text-[#0D0D0D]"
+                      : "text-white/95 hover:bg-white/12"
                   }`}
                 >
-                  {viewportMode === "corrected" ? "Cân sáng" : "Ảnh gốc"}
+                  <Sun className="w-3 h-3 shrink-0" />
+                  <span>{viewportMode === "corrected" ? "Cân sáng" : "Ảnh gốc"}</span>
                 </button>
               )}
               <button
                 type="button"
                 onClick={onOpenPhotoPicker}
-                className="min-h-[28px] px-2.5 bg-[#0D0D0D]/80 hover:bg-[#0D0D0D] border border-white/60 text-white font-mono text-[10px] font-medium tracking-wide transition-colors cursor-pointer"
+                title="Đổi ảnh khác"
+                className="min-h-[30px] sm:min-h-[32px] px-2.5 inline-flex items-center gap-1.5 font-mono text-[10px] font-medium tracking-[0.03em] text-white/95 hover:bg-white/12 transition-colors cursor-pointer"
               >
-                Đổi ảnh
+                <ImageIcon className="w-3 h-3 shrink-0" />
+                <span>Đổi ảnh</span>
               </button>
             </div>
 
             {isCertainVerdict && (
-              <div className="hidden lg:flex group absolute bottom-2.5 left-2.5 z-20 items-center gap-1.5 px-2 py-1 bg-[#0D0D0D]/82 border border-white/30 text-white font-mono text-[10px] font-medium tracking-wide">
-                <span
-                  className="w-2.5 h-2.5 border border-white/70 shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-125 hover:scale-125 motion-reduce:transition-none"
-                  style={{ backgroundColor: skinSwatchHex }}
-                  aria-hidden="true"
-                />
-                <span>
-                  {vnSkinLabel} · {shapeVi}
-                </span>
+              <div className="hidden lg:block absolute inset-x-0 bottom-0 z-10 pointer-events-none bg-gradient-to-t from-[#0D0D0D]/72 via-[#0D0D0D]/22 to-transparent pt-12 pb-3.5 px-4">
+                <div className="flex items-center gap-2 text-white/95 font-mono text-[10.5px] font-medium tracking-[0.04em]">
+                  <span
+                    className="w-2.5 h-2.5 rounded-full ring-1 ring-white/75 shrink-0"
+                    style={{ backgroundColor: skinSwatchHex }}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {vnSkinLabel} · {shapeVi}
+                  </span>
+                </div>
               </div>
             )}
           </div>
@@ -767,39 +836,47 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
           </div>
         )}
 
-        {/* Editorial Content Panel (Right on desktop, unclipped shrink-0 on mobile) */}
+        {/* Editorial Content Panel (Right on desktop, smoothly scrollable on mobile when paused <75%) */}
         <div
           className={`${
-            showFullMobilePortrait ? "shrink-0" : "flex-1 min-h-0"
-          } lg:col-span-7 lg:h-full bg-white px-3.5 py-2.5 sm:p-6 flex flex-col justify-between gap-2 sm:gap-4`}
+            !isCertainVerdict
+              ? "flex-1 min-h-0 overflow-y-auto no-scrollbar"
+              : showFullMobilePortrait
+                ? "shrink-0"
+                : "flex-1 min-h-0"
+          } lg:col-span-7 lg:h-full lg:overflow-y-auto lg:no-scrollbar bg-white px-4 py-3.5 sm:p-7 lg:p-8 flex flex-col justify-between gap-3 sm:gap-5`}
         >
-          {!isCertainVerdict && (
-            <HeldAnswersPanel
-              report={report}
-              catalog={catalog}
-              onTryLipstick={onTryLipstick}
-              skinShadeId={skinShadeId}
-              onPickSkinShade={onPickSkinShade}
-            />
-          )}
-          {/* CERTAINTY GATE (< 75%): Pause definitive season & lipstick verdicts until lighting is trustworthy */}
-          {photoPool && onStartSecondPhotoCheck && onDismissPoolPrompt && onRemovePoolPhoto && (
-            <PhotoPoolLine
-              pool={photoPool}
-              dismissed={poolPromptDismissed}
-              isChecking={isCheckingSecondPhoto}
-              onAdd={() => {
+          {/* Automatic Pre-Fusion Outdoor Daylight Verification Banner (CCT 5000K-6500K) */}
+          {pendingSecondOutdoorCheck && (
+            <SecondPhotoOutdoorCheckBanner
+              check={pendingSecondOutdoorCheck}
+              mode="blocked"
+              onRetakeSecond={() => {
                 triggerHaptic("selection");
-                onStartSecondPhotoCheck();
+                onStartSecondPhotoCheck?.();
               }}
-              onDismiss={onDismissPoolPrompt}
-              onRemove={onRemovePoolPhoto}
+              onForceInclude={onApprovePendingSecondPhoto}
+              onDismiss={() => onDismissPendingSecondPhoto?.()}
             />
           )}
-          {!photoPool && !isCertainVerdict && resolvedConfidence && resolvedComplement && (
+          {!pendingSecondOutdoorCheck && lastOutdoorCheckPass && (
+            <SecondPhotoOutdoorCheckBanner
+              check={lastOutdoorCheckPass}
+              mode="passed"
+              onRetakeSecond={() => {
+                triggerHaptic("selection");
+                onStartSecondPhotoCheck?.();
+              }}
+              onDismiss={() => onDismissOutdoorCheckPass?.()}
+            />
+          )}
+
+          {/* CERTAINTY GATE (< 75%): Always show animated light-rotation guide & in-depth diagnostics */}
+          {!isCertainVerdict && resolvedConfidence && resolvedComplement && (
             <LowConfidenceLightingAlert
               confidence={resolvedConfidence}
               complement={resolvedComplement}
+              report={report}
               hasFusion={Boolean(report.fusion)}
               isCheckingSecondPhoto={isCheckingSecondPhoto}
               onAddComplementPhoto={
@@ -817,18 +894,46 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
             />
           )}
 
+          {photoPool &&
+            (isCertainVerdict || photoPool.photos.length >= 2) &&
+            onStartSecondPhotoCheck &&
+            onDismissPoolPrompt &&
+            onRemovePoolPhoto && (
+              <PhotoPoolLine
+                pool={photoPool}
+                dismissed={poolPromptDismissed}
+                isChecking={isCheckingSecondPhoto}
+                onAdd={() => {
+                  triggerHaptic("selection");
+                  onStartSecondPhotoCheck();
+                }}
+                onDismiss={onDismissPoolPrompt}
+                onRemove={onRemovePoolPhoto}
+              />
+            )}
+
+          {!isCertainVerdict && (
+            <HeldAnswersPanel
+              report={report}
+              catalog={catalog}
+              onTryLipstick={onTryLipstick}
+              skinShadeId={skinShadeId}
+              onPickSkinShade={onPickSkinShade}
+            />
+          )}
+
           {/* ACT 1: SPOT-BY-SPOT EDITORIAL VERDICT (only shown when certainty >= 75%) */}
           {isCertainVerdict && verdictAct === "roast" && (
             <section
               data-testid="verdict-roast-view"
               aria-label="Nhận xét từng vùng trên khuôn mặt"
-              className="flex-1 min-h-0 flex flex-col justify-between gap-2 sm:gap-5 animate-view-enter"
+              className="flex-1 min-h-0 flex flex-col justify-between gap-3 sm:gap-6 animate-view-enter"
             >
-              {/* Clean 3-Column Spot Switcher */}
+              {/* Refined Editorial Hairline 3-Column Spot Switcher */}
               <div
                 role="tablist"
                 aria-label="Chọn vùng khuôn mặt để xem nhận xét"
-                className="grid grid-cols-3 border border-[#0D0D0D]/25 bg-white divide-x divide-[#0D0D0D]/20 shrink-0"
+                className="grid grid-cols-3 border-b border-[#0D0D0D]/15 bg-white shrink-0"
               >
                 {diagnosis.topIssues.map((spot, idx) => {
                   const active = idx === safeSpotIdx;
@@ -840,61 +945,67 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
                       data-testid={`diagnosis-issue-${spot.rank}`}
                       aria-selected={active}
                       onClick={() => handleSelectSpot(idx)}
-                      className={`min-h-[32px] sm:min-h-[34px] px-1.5 sm:px-2 py-1 text-[11px] sm:text-xs font-semibold truncate transition-colors cursor-pointer ${
+                      className={`relative min-h-[38px] sm:min-h-[42px] px-2 py-2 text-[11.5px] sm:text-xs font-semibold truncate transition-colors cursor-pointer ${
                         active
-                          ? "bg-[#0D0D0D] text-white"
-                          : "bg-white text-[#52524E] hover:text-[#0D0D0D]"
+                          ? "text-[#0D0D0D]"
+                          : "text-[#7A7872] hover:text-[#0D0D0D]"
                       }`}
                     >
                       <span
-                        className={`font-mono text-[10px] mr-1 tabular-nums ${
-                          active ? "text-[#E11D2E]" : "text-[#8A8882]"
+                        className={`font-mono text-[10px] mr-1.5 tabular-nums ${
+                          active ? "text-[#E11D2E] font-bold" : "text-[#A09D95]"
                         }`}
                       >
                         0{idx + 1}
                       </span>
                       {spot.spotLabelVi}
+                      <span
+                        aria-hidden="true"
+                        className={`absolute inset-x-0 bottom-[-1px] h-[2px] transition-opacity duration-150 ${
+                          active ? "bg-[#E11D2E] opacity-100" : "bg-transparent opacity-0"
+                        }`}
+                      />
                     </button>
                   );
                 })}
               </div>
 
-              {/* Clean Editorial Serif Verdict — Italic Crimson Accent, Unclipped Mobile Fit */}
+              {/* Clean Editorial Serif Verdict — Generous Breathing Room */}
               <div
                 key={activeSpot.id}
                 data-testid="active-spot-callout"
-                className="my-auto space-y-1 sm:space-y-3 animate-view-enter"
+                className="my-auto space-y-2 sm:space-y-4 animate-view-enter py-1 sm:py-3"
               >
-                <div className="text-[11px] sm:text-xs font-medium text-[#6B6A65] truncate">
+                <div className="font-mono text-[10.5px] sm:text-[11px] font-medium uppercase tracking-[0.06em] text-[#7A7872] truncate">
                   {activeSpot.detectedCueVi}
                 </div>
 
-                <h1 className="font-display text-[20px] sm:text-[34px] tracking-[-0.02em] text-[#0D0D0D] leading-[1.15] text-balance">
+                <h1 className="font-display text-[22px] sm:text-[36px] lg:text-[40px] tracking-[-0.025em] text-[#0D0D0D] leading-[1.12] text-balance">
                   <span className="block font-bold">
                     {activeSpot.calloutLeadVi}
                   </span>
-                  <span className="inline-block mt-0.5 italic font-semibold text-[#C81D2E] border-b border-[#E11D2E]/35 pb-0.5">
+                  <span className="inline-block mt-1 italic font-semibold text-[#C81D2E] border-b border-[#E11D2E]/30 pb-0.5">
                     {activeSpot.calloutHighlightVi}
                   </span>
                 </h1>
 
-                <p className="text-xs sm:text-sm text-[#3F3E3B] leading-snug sm:leading-relaxed max-w-lg line-clamp-2">
+                <p className="text-[12.5px] sm:text-[15px] text-[#3F3E3B] leading-relaxed max-w-lg line-clamp-3">
                   {activeSpot.whyItHurtsVi}
                 </p>
 
                 {activeSpot.avoidSwatches.length > 0 && (
-                  <div className="flex flex-nowrap sm:flex-wrap items-center gap-x-2.5 gap-y-1 py-1 overflow-x-auto no-scrollbar">
-                    <span className="font-mono text-[10px] font-semibold tracking-wider text-[#C81D2E] shrink-0">
-                      NÉ:
+                  <div className="flex flex-nowrap sm:flex-wrap items-center gap-x-3.5 gap-y-1.5 pt-2.5 border-t border-[#0D0D0D]/10 overflow-x-auto no-scrollbar">
+                    <span className="font-mono text-[10px] font-semibold tracking-[0.08em] text-[#C81D2E] shrink-0">
+                      NÉ
                     </span>
                     {activeSpot.avoidSwatches.slice(0, 3).map((sw) => (
                       <span
                         key={sw.name}
-                        className="group inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-medium text-[#0D0D0D] whitespace-nowrap shrink-0"
+                        className="group inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-medium text-[#2A2926] whitespace-nowrap shrink-0"
                       >
                         <span
                           data-testid="tone-swatch"
-                          className="relative w-3.5 h-3.5 border border-[#0D0D0D]/55 overflow-hidden shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-125 hover:scale-125 motion-reduce:transition-none"
+                          className="relative w-3.5 h-3.5 rounded-full border border-[#0D0D0D]/30 overflow-hidden shrink-0 transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-120 hover:scale-120 motion-reduce:transition-none"
                           style={{ backgroundColor: sw.hex }}
                           aria-hidden="true"
                         >
@@ -1057,12 +1168,12 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
               aria-label="Cách sửa và hành động chính"
               className="flex-1 min-h-0 flex flex-col justify-between gap-2.5 sm:gap-3.5 animate-view-enter"
             >
-              <div className="flex-1 min-h-0 flex flex-col gap-2.5 overflow-y-auto no-scrollbar">
-                {/* Flat 4-Tab Bar */}
+              <div className="flex-1 min-h-0 flex flex-col gap-3.5 overflow-y-auto no-scrollbar">
+                {/* Refined Editorial Hairline 4-Tab Bar */}
                 <div
                   role="tablist"
                   aria-label="Chọn mục xem cách sửa"
-                  className="grid grid-cols-4 border border-[#0D0D0D]/25 divide-x divide-[#0D0D0D]/20 shrink-0"
+                  className="grid grid-cols-4 border-b border-[#0D0D0D]/15 shrink-0"
                 >
                   {FIX_WORKSPACE_TABS.map((tab) => {
                     const active = workspaceTab === tab.id;
@@ -1074,13 +1185,19 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
                         data-testid={`upgrade-tab-${tab.id}`}
                         aria-selected={active}
                         onClick={() => handleSelectWorkspaceTab(tab.id)}
-                        className={`min-h-[34px] px-1 sm:px-2.5 text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                        className={`relative min-h-[38px] px-1.5 sm:px-3 text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                           active
-                            ? "bg-[#0D0D0D] text-white"
-                            : "bg-white text-[#52524E] hover:text-[#0D0D0D]"
+                            ? "text-[#0D0D0D]"
+                            : "text-[#7A7872] hover:text-[#0D0D0D]"
                         }`}
                       >
                         {tab.label}
+                        <span
+                          aria-hidden="true"
+                          className={`absolute inset-x-0 bottom-[-1px] h-[2px] transition-opacity duration-150 ${
+                            active ? "bg-[#E11D2E] opacity-100" : "bg-transparent opacity-0"
+                          }`}
+                        />
                       </button>
                     );
                   })}
@@ -1240,7 +1357,7 @@ export const ToneHomeView: React.FC<ToneHomeViewProps> = ({
                       </div>
                     )}
 
-                    <div className="space-y-1.5">
+                    <div className="divide-y divide-[#0D0D0D]/10 border-t border-[#0D0D0D]/12">
                       {diagnosis.topIssues.map((item, idx) => renderPairedFixRow(item, idx))}
                     </div>
                   </div>
